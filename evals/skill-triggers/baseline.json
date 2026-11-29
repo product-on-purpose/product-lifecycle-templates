@@ -2,7 +2,7 @@
   "wording": "v0.28.1",
   "model": "sonnet",
   "harness": "claude plugin eval 2.1.329, --ablation none",
-  "note": "Pass counts for the shipped wording, read from the 2026-11-25 and 2026-11-26 trial runs. The fragile pair is the 15-run round-5 result. A baseline ages: the data-dictionary case has ranged from 4 to 14 of 15 under identical wording, so a fragile case is always rerun on both wordings in one session rather than compared with this file.",
+  "note": "Pass counts for the shipped wording, read from the 2026-11-25 and 2026-11-26 trial runs. The empty-folder pair (data-dictionary, spike-report) is the 15-run round-5 result, and the pasted pair is the 2026-11-29 seeded run on v0.28.1. A baseline ages: the data-dictionary case has ranged from 4 to 14 of 15 under identical wording, so a fragile case is always rerun on both wordings in one session rather than compared with this file.",
   "cases": {
     "announcement": {
       "passed": 5,

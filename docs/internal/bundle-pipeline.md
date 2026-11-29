@@ -417,9 +417,10 @@ python tools/gen-bundle-build-report.py --ingest       # measured build cost -> 
 
 Before the skill-description step, place the new id in the `ORDER` table at the top of
 `tools/gen-skill-descriptions.py`, next to the types a requester would think of with it. That generator fails
-until the id is placed, and it also fails when a description would pass 1,024 characters. After v0.28.1 the
-descriptions have 11 and 3 characters to spare, so the 60th bundle will hit that failure. When it does, stop: the
-remedy is the split ADR 0093 leaves to a confirming test, and it is the maintainer's call.
+until the id is placed, and it also fails when a description would pass 1,024 characters. Since the split of
+ADR 0093 each family group has its own `ORDER` list and its own pair of skills, and the four descriptions measure
+538 to 614 characters. When a group's description reaches the cap, stop: moving a family between groups, or
+splitting a group again, is a new decision and the maintainer's call.
 
 Then: bump the README `<!-- bundle-count: N -->` marker and prose count, add the bundle to the README
 family table and the layout tree; update STATE.md (bundle count, family membership) and

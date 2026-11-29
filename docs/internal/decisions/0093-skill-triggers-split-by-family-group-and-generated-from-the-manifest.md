@@ -124,7 +124,8 @@ upload there.
 
 ## Decision Outcome
 
-**Chosen: option 7, with the split shape left to one confirming run.** The parts that hold whatever the shape, in
+**Chosen: option 7, with the split shape left to one confirming run** (settled 2026-11-29 as shape 7b; see "The
+confirming run, 2026-11-29"). The parts that hold whatever the shape, in
 the order they would be built:
 
 1. **A required meta field, `trigger_name`.** It holds the phrase a bundle is listed under, in the words a
@@ -211,7 +212,8 @@ Graders match a skill-name prefix, so shape 7b needs none changed, and shape 7c 
 Shape 7b was built from the generator's real output, with the groups of round 4 and the shipped order kept within
 each group. Every run used `claude plugin eval` on Sonnet (claude-sonnet-5-5 in every trace), with the fragile cases
 at 15 runs on 7b and on v0.28.1 in the same session. Spend was USD 40.97 in all. The results sit in the maintainer's
-local folder `_local/research/2026-11-29_adr-0093-shape-7b/`, each run with a reading rule written before it.
+local folder `_local/research/2026-11-29_adr-0093-shape-7b/`. Runs 1 and 2 were read by the shipped scorer's
+rule. Run 3 and the seeded pair also had a reading rule written down before they ran.
 
 | Run | 7b configuration | Data dictionary, base to 7b | Spike report, base to 7b | Suite |
 |---|---|---|---|---|
