@@ -199,7 +199,7 @@ step and not an afterthought.
 
 Recorded here rather than only in a commit message, because a reader of the skill cannot see the commit.
 
-1. **The skill is `plt-grade-doc`, not `grade-doc`.** The spec predates
+1. **The skill is `plt-grade-engineering-doc`, generated from `plt-grade-doc`; the spec called that one `grade-doc`.** The spec predates
    [ADR 0036](../../docs/internal/decisions/0036-library-prefix-and-skill-under-skills.md), which took the
    `plt-` prefix and requires a skill's `name` to match its directory.
 2. **Checklist rubrics are scored on a scale this skill supplies.** The spec assumed every guide carries a

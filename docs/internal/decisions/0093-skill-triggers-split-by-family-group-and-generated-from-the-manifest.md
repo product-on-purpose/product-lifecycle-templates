@@ -116,7 +116,7 @@ upload there.
 7. **Generate the descriptions, and split by family group (chosen).** Three split shapes were considered:
    - **7a. Split fill only, and shorten grade.** Tested in rounds 4 to 6. Rejected, because the short grade
      description lost the bug report, and a full grade list hits the same cap.
-   - **7b. Split both skills by the same family groups**, giving two fill skills and two grade skills. Untested. It
+   - **7b. Split both skills by the same family groups**, giving two fill skills and two grade skills. Untested when proposed; chosen after the 2026-11-29 run below. It
      makes the listing about 2,900 characters, against 2,034 today.
    - **7c. Two group skills, each of which fills and grades its group's types.** Each description would name its
      group's types once, with both kinds of verb. Untested. It keeps the listing near today's size, but it merges two
@@ -151,7 +151,7 @@ the order they would be built:
    - The cases known to be fragile, today data dictionary and spike report, run at 15 runs on both wordings in one
      session. A drop of three or more runs in 15 blocks the release until the maintainer reads it.
 
-**The confirming run.** It builds shapes 7b and 7c from the generator's real output, not hand-written text, and runs
+**The confirming run, as planned on 2026-11-26.** It builds shapes 7b and 7c from the generator's real output, not hand-written text, and runs
 each against the shipped wording. It uses the 53 cases of rounds 1 to 5, at 5 runs, plus the two fragile cases at
 15. The shipped wording already has results on all 53 cases, so only the fragile pair reruns it. The estimate is about
 $17 for one shape, or about $32 for both. The shape that holds the shipped wording's
@@ -187,7 +187,7 @@ rate, within the rule above, is the one this record adopts.
 ### What was built, 2026-11-26
 
 The maintainer chose to build parts 1 and 2 before the confirming run, because both hold whatever the shape.
-They shipped with this record, which stays proposed.
+They shipped with this record, which stayed proposed until the 2026-11-29 run.
 
 - **The field.** Every meta carries `trigger_name`, set to the phrase the v0.28.1 descriptions use, and the schema
   requires it. A name changes only after a test, so no name was improved on the way in.

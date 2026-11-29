@@ -4,8 +4,8 @@ title: "plt-grade-doc"
 
 # `plt-grade-doc`
 
-The library's second skill, and the first one that is worth something to a person who has not adopted the
-library. It takes a product document that already exists and grades it against that document type's own
+The library's grading skill for product documents, and the first skill that is worth something to a person
+who has not adopted the library. It takes a product document that already exists and grades it against that document type's own
 researched rubric, returning an itemized report card with the document's own text quoted as evidence.
 Engineering, quality, governance, process and communication documents trigger
 [`plt-grade-engineering-doc`](../plt-grade-engineering-doc/) instead, which is generated from this skill

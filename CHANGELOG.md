@@ -33,8 +33,8 @@ people who want every change, release notes are for people who want to know what
   The guide gains rubric row 12, and the full threshold moves from 16 of 22 to 18 of 24. Closes issue #368.
 
 - **The skill descriptions are generated from the manifest.** Each bundle's meta gains a required `trigger_name`,
-  the phrase both skill descriptions list it under, and `manifest.json` carries it. A new generator,
-  `tools/gen-skill-descriptions.py`, writes both descriptions from those phrases and a hand-chosen order table, and
+  the phrase its skill descriptions list it under, and `manifest.json` carries it. A new generator,
+  `tools/gen-skill-descriptions.py`, writes the descriptions from those phrases and a hand-chosen order table, and
   its output matches the v0.28.1 descriptions character for character, so no trigger moved. Two new CI steps run it
   with `--check` and run its fixture self-test. They fail when a bundle is missing from the list, and when a
   description would pass the 1,024-character cap, which is the signal to split the skills. Decision record:
@@ -42,7 +42,7 @@ people who want every change, release notes are for people who want to know what
   accepted with the four-skill split above.
 - **The skill-trigger suite moves into the repository**, at `evals/skill-triggers/`. Its requests, 55 since the pasted pair below, check which
   skill a fresh agent loads. `run.py --go` runs the procedure a description change needs: every request at 5 runs
-  on the new wording, and the two fragile requests at 15 runs on both the new wording and the latest release. Its
+  on the new wording, and the fragile requests at 15 runs on both the new wording and the latest release. Its
   scorer blocks the release when a fragile request drops 3 or more runs in 15. It costs an estimated USD 18 to 21 with four
   fragile requests, and `--smoke` proves the harness starts for USD 0.05.
 

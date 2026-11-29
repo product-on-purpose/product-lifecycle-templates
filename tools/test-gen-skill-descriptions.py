@@ -91,12 +91,14 @@ check("shared phrase across groups fails", any("used in groups" in x for x in e)
 
 # 11. Derivation: names swap, KEEP text survives, the retitle and the generated note land.
 src = ("---\nname: plt-grade-doc\ndescription: old\n---\n" + gsd.LICENSE_LINE + "\n# Grade a product document\n\n"
-       "See [`plt-fill-template`](../plt-fill-template/SKILL.md). The skill is `plt-grade-doc`, not `grade-doc`.\n")
+       "See [`plt-fill-template`](../plt-fill-template/SKILL.md). The skill is `plt-grade-doc`, not `grade-doc`.\n"
+       "grader: plt-grade-doc 0.3.1\n")
 out, e = gsd.derive(src, "SKILL.md", "plt-grade-engineering-doc", "new desc")
 check("derive has no errors", e == [])
 check("derive swaps the name", "name: plt-grade-engineering-doc\n" in out)
 check("derive swaps cross-links", "../plt-fill-engineering-doc/SKILL.md" in out and "../plt-fill-template/" not in out)
-check("derive leaves KEEP text alone", "The skill is `plt-grade-doc`, not `grade-doc`." in out)
+check("derive leaves KEEP text alone", "grader: plt-grade-doc 0.3.1" in out)
+check("derive rewrites the naming note", "generated from `plt-grade-doc`; the spec called that one `grade-doc`." in out)
 check("derive retitles", "# Grade an engineering document" in out and "# Grade a product document" not in out)
 check("derive adds the generated note", "Generated from skills/plt-grade-doc/" in out)
 check("derive writes the description", "description: new desc\n" in out)

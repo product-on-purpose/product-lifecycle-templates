@@ -108,12 +108,15 @@ DERIVED = {
 # Text the name swap must not touch: each records the product skill's own history, which stays true
 # of it, not of the derived skill. Each must appear in its source, or the check fails.
 KEEP = [
-    "The skill is `plt-grade-doc`, not `grade-doc`.",
     "grader: plt-grade-doc 0.3.1",
 ]
 # Per derived skill, exact replacements applied after the swap. Each must match exactly once.
 RETITLE = {
-    "plt-grade-engineering-doc": [("\n# Grade a product document\n", "\n# Grade an engineering document\n")],
+    "plt-grade-engineering-doc": [
+        ("\n# Grade a product document\n", "\n# Grade an engineering document\n"),
+        ("The skill is `plt-grade-engineering-doc`, not `grade-doc`.",
+         "The skill is `plt-grade-engineering-doc`, generated from `plt-grade-doc`; the spec called that one `grade-doc`."),
+    ],
 }
 GEN_NOTE = ("<!-- Generated from skills/{src}/ by tools/gen-skill-descriptions.py (ADR 0093). Edit that skill, "
             "then run the generator. A hand edit here fails --check. -->\n")
@@ -231,7 +234,8 @@ def derive(text, rel, dst, desc=None):
                               f"not once; update RETITLE")
             text = text.replace(old, new, 1)
         if text.count(LICENSE_LINE) != 1:
-            errors.append(f"{dst}: the source SKILL.md must carry the licence comment line exactly once")
+            errors.append(f"{dst}: the source SKILL.md must carry the licence comment line exactly once "
+                          f"(found {text.count(LICENSE_LINE)}; a CRLF working copy also fails this)")
         text = text.replace(LICENSE_LINE, LICENSE_LINE + note, 1)
         if desc is not None:
             m = DESC_RE.search(text)
@@ -270,7 +274,8 @@ def derive_all(descs):
                         stray.append(p)
     for k in KEEP:
         if k not in seen_keep:
-            errors.append(f"KEEP entry {k!r} appears in no source file; remove it from KEEP")
+            errors.append(f"KEEP entry {k!r} appears in no source file. Update it to the new text if the line "
+                          f"changed, or remove it once you have confirmed the name swap is intended there")
     return want, stray, errors
 
 
