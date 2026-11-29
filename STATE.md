@@ -5,9 +5,13 @@
 > Plans and briefs are dated projections. Where they disagree with this file, **this file wins**.
 >
 > This file exists because of audit finding G-01: the implementation plan's progress table said "Not started" for all seven phases while two of them were demonstrably complete, and it went stale within a week of being written. A plan that lies about the tree is worse than no plan. The fix is not "remember to update the plan"; it is to have one short file that is cheap to keep honest and that outranks everything else.
-<!-- counts: bundles=59, tier1=25, tier1remaining=2, statebuilt=59, statecandidate=153, stateoutofscope=2, commoncandidates=47, adrs=93, cisteps=34, checkk=170, checkformats=146, checklogs=121, logsgated=53, sourcesgated=2139 -->
+<!-- counts: bundles=59, tier1=25, tier1remaining=2, statebuilt=59, statecandidate=153, stateoutofscope=2, commoncandidates=47, adrs=93, cisteps=34, checkk=170, checkformats=146, checklogs=121, logsgated=53, sourcesgated=2140 -->
 
-**Last updated:** 2026-11-27 (**the skill-trigger suite is in the repository**, at `evals/skill-triggers/`.
+**Last updated:** 2026-11-28 (**`user-research-plan` 0.2.0 carries the diary block ADR 0092 ruled**, as a
+Diary Entries section in the full variant only. It asks when participants make an entry and the minimum entries
+owed for the incentive, the two of NN/g's nine diary items with no other home. The guide gains rubric row 12.
+Closes issue #368. Unreleased.)
+The previous entry read: **the skill-trigger suite is in the repository**, at `evals/skill-triggers/`.
 One command runs the test a description change needs, and its scorer blocks a release when a fragile request
 drops 3 or more runs in 15. That completes the parts of ADR 0093 that hold whatever the split shape. The shape
 still waits on its confirming test. Unreleased.)

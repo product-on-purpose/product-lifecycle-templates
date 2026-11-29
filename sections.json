@@ -14725,6 +14725,29 @@
               ],
               "has_row_hint": false,
               "has_table": false,
+              "id": "diary-entries",
+              "in_sizes": [
+                "full"
+              ],
+              "level": 2,
+              "placeholders": [
+                "entry_timing",
+                "not_diary_study_note",
+                "response_requirement"
+              ],
+              "title": "Diary Entries"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": false,
+              "has_table": false,
               "id": "roles-and-observers",
               "in_sizes": [
                 "full"
@@ -14780,6 +14803,7 @@
               "placeholders": [
                 "consent_form_doc",
                 "earlier_report_doc",
+                "participant_materials_doc",
                 "prototype_doc",
                 "screener_doc",
                 "session_guide_doc"
@@ -14793,7 +14817,7 @@
           ]
         }
       },
-      "template_version": "0.1.0"
+      "template_version": "0.2.0"
     },
     {
       "bundle": "user-research-report",
@@ -15276,5 +15300,5 @@
   ],
   "count": 59,
   "frontmatter_count": 354,
-  "section_count": 494
+  "section_count": 495
 }

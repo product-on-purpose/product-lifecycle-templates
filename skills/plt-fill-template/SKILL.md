@@ -173,8 +173,8 @@ bundle's family contract. Separately: every relative link resolves, every resear
 per-source retrieval status, no worked example cites a sibling dated later than itself, and no example
 reuses its own template's guidance text.
 
-<!-- counts: cisteps=34, logsgated=53, sourcesgated=2139 -->
-34 CI steps; 53 research logs gated, covering 2,139 sources.
+<!-- counts: cisteps=34, logsgated=53, sourcesgated=2140 -->
+34 CI steps; 53 research logs gated, covering 2,140 sources.
 
 **Not proved by anything:**
 

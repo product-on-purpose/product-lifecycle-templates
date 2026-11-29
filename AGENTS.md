@@ -72,10 +72,10 @@ single response returns: `search_templates` caps a response at 8 candidates, `de
 per-section detail was measured at 4.6x its size, which would have made the selection surface expensive
 to read for a question selection never asks.
 
-<!-- counts: bundles=59, sections=494, frontmatter=354 -->
+<!-- counts: bundles=59, sections=495, frontmatter=354 -->
 [`sections.json`](sections.json) answers **what is inside the one you picked**. It is generated the same
 way (from the template variants themselves, by [`tools/gen-sections.py`](tools/gen-sections.py), checked
-fresh in CI) and covers all 59 bundles: 494 sections and 354 frontmatter fill sites. Per bundle, per
+fresh in CI) and covers all 59 bundles: 495 sections and 354 frontmatter fill sites. Per bundle, per
 format, in document order, each section carries its `title` and heading `level`, the `in_sizes` that hold
 it, the `guidance_fields` its comment declares (WHAT, WHY, ASK, GOOD, WEAK, TRAP, and PRIORITY / ROW HINT
 on table sections), `has_table` and `has_row_hint`, and its `placeholders`.

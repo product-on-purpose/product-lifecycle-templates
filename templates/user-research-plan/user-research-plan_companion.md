@@ -90,9 +90,11 @@ short and long forms the sources actually publish. Section 4 states what that co
 
 ## 3. Anatomy (section by section)
 
-The full variant carries eleven sections. The lean variant carries the seven marked lean below, in the
+The full variant carries twelve sections. The lean variant carries the seven marked lean below, in the
 same name and order. Tasks and Measures is one of those seven: it is present at every size, and filled in
-only when the study is a usability test. The remaining four sections are full-variant only.
+only when the study is a usability test. The remaining five sections are full-variant only. One of them,
+Diary Entries, is filled in only when the study is a diary study. It was added in 0.2.0 (2026-11-28), after
+the eleven sections this bundle first shipped with.
 
 ### Why This Study, and the Decision It Informs (lean)
 
@@ -269,6 +271,45 @@ draw still has an echo in a second source: the retired usability.gov template's 
 identifying potential design concerns" [[18]](#ref-18), and on this research's own reading the first two
 of those read as summative goals, though usability.gov never uses either word itself.
 
+### Diary Entries (full only, diary studies only)
+
+When participants make an entry, and what they must submit in return for the incentive. A study that is
+not a diary study writes one line saying so, naming its method, and marks the two lines N/A.
+
+**Why a block, and not a separate document.** Nielsen Norman Group lists nine diary items and says to
+"document them in your study plan" [[38]](#ref-38). This library declined the diary study plan as a type
+of its own on that reading (ADR 0092), so its items join this plan instead. Two of the nine had no home in
+the eleven sections this bundle first shipped. "When Participants Should Create Diary Entries" is one, and
+"Incentives and response requirements" is the other [[38]](#ref-38). This plan already holds incentives
+under Participants and Recruiting. The response requirement is new.
+
+**When an entry is made.** Nielsen Norman Group names three ways to time an entry: "event-based,
+interval-based, and signal-based" [[38]](#ref-38). In the first, "Participants are asked to record an entry
+when an event of interest occurs" [[38]](#ref-38). In the second, "Participants are asked to report an
+entry at regular intervals" [[38]](#ref-38). The methods can be combined: "Many studies use a combination of
+these methods." [[38]](#ref-38).
+
+**What a participant must submit.** Nielsen Norman Group advises a minimum number of responses "you expect
+from participants in exchange for the study incentive", with a condition, "this minimum should be
+realistic" [[38]](#ref-38). Where extra entries earn more, "you should also designate a maximum number of
+responses that participants can submit, to avoid having respondents manufacture fake interactions to earn
+more money." [[38]](#ref-38).
+
+**Where the other seven items live.** This placement is the library's own arrangement, at medium
+confidence. The reporting period and the pilot sit in Schedule and Logistics, and so does the diary tool,
+as the place or tool. The participant count and profile sit in Participants and Recruiting, where the
+backup count carries the source's advice to "Consider overrecruiting in preparation for potential dropouts"
+[[38]](#ref-38). The pre-study brief and the post-study interview are both meetings with each participant,
+which NN/g calls the brief "a short meeting you conduct with participants in advance of the reporting
+period" [[38]](#ref-38), so they belong in Method's session format and in the schedule. The participant
+materials, the instructions and the reminder or check-in messages, are documents a reader follows a link
+to, under Related Documents, which gains a line for them in 0.2.0.
+
+**Why full only.** Lean is this bundle's default, and the block holds nothing for any study that is not a
+diary study. Tasks and Measures is at every size because the alias "usability test plan" promises it. No
+source this bundle's research or ADR 0092's sweep read states the same identity for a diary study, so
+"diary study plan" is not an alias here, and no alias promises this block in lean.
+
 ### Schedule and Logistics (lean)
 
 The dates, the session times, the place or tool, and how sessions are recorded and noted.
@@ -396,9 +437,9 @@ User Interviews' six-item minimum in substance; the seventh, Tasks and Measures,
 block the alias "usability test plan" promises a reader it will carry, filled in only for a usability
 test.
 
-**Full holds all eleven sections, in the order section 3 states.** It adds What We Already Know, Roles
-and Observers, Consent, Privacy and Ethics, and Related Documents. Its length sits near digital.gov's
-eleven sections and 18F's ten headings, without copying either one's exact wording.
+**Full holds all twelve sections, in the order section 3 states.** It adds What We Already Know, Diary
+Entries, Roles and Observers, Consent, Privacy and Ethics, and Related Documents. Its length sits near
+digital.gov's eleven sections and 18F's ten headings, without copying either one's exact wording.
 
 **The split itself is this library's own construction, not a documented pair.** Section 2 already states
 why: no source names a short and a long form of the same plan. What tips the balance toward shipping two
@@ -414,9 +455,9 @@ complex." [[13]](#ref-13).
 
 **How to choose.** Lean already carries the usability block, so a small usability test does not by itself
 call for full; that is the point of placing Tasks and Measures in both sizes. What tips a study to full is
-the four full-only sections: a study that needs prior research and assumptions summarized, several
-stakeholders briefed as roles and observers, consent and data handling documented in full, or related
-documents linked out in their own section.
+the five full-only sections: a diary study, a study that needs prior research and assumptions summarized,
+several stakeholders briefed as roles and observers, consent and data handling documented in full, or
+related documents linked out in their own section.
 
 ## 5. Methodology lineage
 
@@ -614,8 +655,8 @@ exploration was user research rather than technical feasibility" to a pm-skills 
 
 **Unbuilt candidates in this family's own catalog.** The interview guide and the survey instrument are
 used during a study rather than planning or reporting on one, so neither is admitted to this family yet.
-A diary study plan is a method-specific sibling this plan's structure could extend, if a later sweep finds
-it distinct enough to stand on its own. This plan links to an interview guide where one exists, under
+A diary study plan is not a sibling: ADR 0092 declined it as a separate type, and since 0.2.0 this plan
+carries its diary items in the full variant's Diary Entries section, per section 3. This plan links to an interview guide where one exists, under
 Related Documents, rather than holding the script itself, per section 3.
 
 **Standing documents this family excludes by name.** A service-wide research plan, like the one GOV.UK's
@@ -678,7 +719,8 @@ sources and 2026-10-24 for the other twenty; the research log does not say which
 stamp, so every entry below is dated 2026-10-24, the day this research closed. Every source was checked
 against its own stored text rather than a search summary or a retrieval tool's summary, except
 [[15]](#ref-15), which this research read only as an abstract; its own template and materials were not
-reached.
+reached. Source [[38]](#ref-38) was added in 0.2.0 and read on 2026-11-28, and its quotations were checked
+against a fresh raw fetch of the page that day.
 
 <a id="ref-1"></a>[1] 18F. "[Draft Web Design Standards Research Plan](https://raw.githubusercontent.com/18F/web-design-standards-ux/master/Background%20and%20Process/research-plan-template.md)." web-design-standards-ux repository (accessed 2026-10-24). Supports the full verbatim section-by-section structure of a blank fillable research plan, the day-of-testing consent and PII language, the opening script, and the observer name field ("* NAME (Lead moderator)"). [practitioner]
 
@@ -753,3 +795,5 @@ reached.
 <a id="ref-36"></a>[36] University of Westminster. "[Website user experience testing and research privacy statement](https://westminster.ac.uk/about-us/our-university/corporate-information/information-compliance-records-management-and-information-security/personal-data-protection/website-user-experience-testing-and-research-privacy-statement)." University of Westminster (accessed 2026-10-24). Supports a concrete, stated retention period for recordings and notes from one research program. [primary]
 
 <a id="ref-37"></a>[37] CleverX Team. "[Qualitative coding: a thematic analysis tutorial](https://cleverx.com/blog/qualitative-coding-thematic-analysis-tutorial-for-user-research/)." CleverX Blog (accessed 2026-10-24). Supports a null result: the article teaches post-collection coding and never frames stating an analysis method as something a plan should do. [vendor]
+
+<a id="ref-38"></a>[38] Kim Flaherty (Nielsen Norman Group). "[Diary Studies: Understanding Long-Term User Behavior and Experiences](https://www.nngroup.com/articles/diary-studies/)." nngroup.com, 2024-03-29 (accessed 2026-11-28). Supports the nine diary items a study plan documents, the three ways to time an entry, the minimum and maximum response requirement, and over-recruiting for drop-outs. [practitioner]

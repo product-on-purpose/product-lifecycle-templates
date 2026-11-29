@@ -67,11 +67,11 @@ Once the report is written, this plan stops changing.
 
 **Lean** carries the seven sections every size ships: Why This Study and the Decision It Informs, Goals
 and Research Questions, Method, Participants and Recruiting, Tasks and Measures, Schedule and Logistics,
-and What Happens to the Findings. **Full** adds four, in this order: What We Already Know, Roles and
-Observers, and Consent, Privacy and Ethics, each inserted among the lean seven, then Related Documents,
-appended after them.
+and What Happens to the Findings. **Full** adds five, in this order: What We Already Know, Diary
+Entries, Roles and Observers, and Consent, Privacy and Ethics, each inserted among the lean seven, then
+Related Documents, appended after them.
 
-Use full when at least one of these is true: earlier research or assumptions are worth summarizing
+Use full when at least one of these is true: the study is a diary study; earlier research or assumptions are worth summarizing
 before the sessions run; more than one person will moderate, take notes, or observe, and that needs
 writing down rather than assumed; consent, data handling, or retention needs its own section rather than
 one line inside Participants and Recruiting; or related materials, the session guide, the screener, the
@@ -86,6 +86,11 @@ identity rests on one publisher's sentence: "When planning a usability test, the
 referred to as a test plan." So this block is the clause that makes the alias true when it applies, never
 an optional extra once it does.
 
+**Diary Entries ships in full only, filled in only for a diary study.** It holds when participants make
+an entry and the minimum entries they owe for the incentive, the two diary items with no other home in
+this plan. No source this bundle's research read calls a diary study plan by this document's name, so no
+alias promises the block at every size, and lean stays free of it. A diary study therefore takes full.
+
 **The session script stays out of this plan at every size, and that exclusion is this library's own
 position, not a documented convention.** Most sources this bundle's research read put the moderator's
 opening, the consent wording, and the follow-up probes inside the plan itself; this library links them
@@ -97,10 +102,10 @@ received practice.
 
 ## The rubric
 
-Below 16 out of 22 on a full plan, a stakeholder reading it cannot tell what decision the study serves,
+Below 18 out of 24 on a full plan, a stakeholder reading it cannot tell what decision the study serves,
 whether the sessions will actually answer the questions set for them, or who is accountable for what
 happens once the findings come in, without asking the author questions this document should have
-answered on its own. Below 10 out of 14 on a lean plan, the same gap opens with four fewer sections
+answered on its own. Below 10 out of 14 on a lean plan, the same gap opens with five fewer sections
 standing between a weak answer and the people the plan is meant to align.
 
 | # | Criterion | 0 | 1 | 2 |
@@ -116,15 +121,18 @@ standing between a weak answer and the people the plan is meant to align.
 | 9 | **Roles are named people** *(full only)* | "The researcher will handle it," with no note taker or observer named | A moderator is named, but note-taking or observing is unaccounted for | Moderator and note taker are named (even as the same person, stated as such), and observers are named with how they watch, open to anyone willing and informed |
 | 10 | **Retention points to policy** *(full only)* | "Participants will sign something," with no mention of how long anything is kept | Consent is described, but a retention period is stated as this study's own figure rather than a pointer to policy | Consent and what participants are told are both concrete, and retention points to the organization's standing policy rather than restating a number as this study's own |
 | 11 | **Linked documents resolve** *(full only)* | "See the shared drive," or similar | Items are named, but not as something a reader could click through to | The session guide, screener, consent form, and test environment each resolve to a real link or an explicit "not applicable," and no moderator script is pasted in here instead of linked |
+| 12 | **Entries paced and bounded** *(full only)* | The study is a diary study and the section is blank, or the N/A line names no actual method | An entry trigger is named, but no minimum number of entries is set for the incentive | For a diary study, the trigger (event, interval, signal, or a mix) carries a reason, and the minimum is set, realistic, and paired with a maximum wherever extra entries earn more; for any other method, one line names the method actually used and the two lines read N/A, which scores the same |
 
-**Which rows apply to what.** Full ships all eleven rows, because a reader of a full plan can ask about
-earlier knowledge, named roles, consent and retention, and linked materials, as well as the seven every
-size must get right. Lean ships the first seven, every row the lean variant has a section to support.
+**Which rows apply to what.** Full ships all twelve rows, because a reader of a full plan can ask about
+earlier knowledge, diary pacing, named roles, consent and retention, and linked materials, as well as the
+seven every size must get right. Lean ships the first seven, every row the lean variant has a section to
+support. Row 12 was added in 0.2.0, and the full threshold rose from 16 of 22 to 18 of 24. That keeps the
+same six points of slack, because a study that is not a diary study scores row 12's 2 with one line.
 
 | Document | Rows | Maximum | Score against |
 |---|---|---|---|
 | lean | 1-7 | 14 | **10** |
-| full | all 11 | 22 | **16** |
+| full | all 12 | 24 | **18** |
 
 The test behind every row above: could someone satisfy the cell by adding words without the plan
 actually telling a reader more? Row 5's count, for instance, is never graded by how many participants are
