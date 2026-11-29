@@ -81,8 +81,8 @@ ORDER = {
         "experiment-design-doc", "experiment-readout",
     ],
     "engineering": [
-        "data-dictionary", "risk-register", "raid-log", "issue-log", "change-log", "kpi-dashboard",
-        "tracking-plan", "test-plan", "test-case", "requirements-traceability-matrix",
+        "risk-register", "raid-log", "issue-log", "change-log", "kpi-dashboard", "tracking-plan",
+        "data-dictionary", "test-plan", "test-case", "requirements-traceability-matrix",
         "platform-device-support-matrix", "bug-report", "test-summary-report", "adr", "rfc", "sdd",
         "spike-report", "trade-study", "definition-of-done", "definition-of-ready", "design-principles",
         "product-principles", "test-strategy", "runbook", "launch-coordination-checklist",

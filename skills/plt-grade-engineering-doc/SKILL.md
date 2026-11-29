@@ -1,6 +1,6 @@
 ---
 name: plt-grade-engineering-doc
-description: Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a data dictionary, risk register, RAID log, issue log, change log, KPI dashboard, tracking plan, test plan, test case, traceability matrix, browser or device support matrix, bug report, test summary report, ADR, RFC, software design document, spike report, trade study, definition of done or ready, design or product principles, test strategy, runbook, launch checklist, production readiness review, business continuity plan, incident postmortem, retrospective, or status report.
+description: Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a risk register, RAID log, issue log, change log, KPI dashboard, tracking plan, data dictionary, test plan, test case, traceability matrix, browser or device support matrix, bug report, test summary report, ADR, RFC, software design document, spike report, trade study, definition of done or ready, design or product principles, test strategy, runbook, launch checklist, production readiness review, business continuity plan, incident postmortem, retrospective, or status report.
 license: Apache-2.0
 metadata:
   version: "0.28.1"
