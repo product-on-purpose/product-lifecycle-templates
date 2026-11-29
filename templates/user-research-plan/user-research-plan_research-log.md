@@ -673,10 +673,10 @@ copy: 19 of 19 passed.
 | Post-study interview | Yes | Method | Already homed |
 
 **E4 (sized): full only.** Lean is the default and stays the default. Tasks and Measures ships at every size
-because the alias "usability test plan" promises it, and no source states that identity for a diary study.
-ADR 0092 declined "diary study plan" as an alias for that reason, so nothing promises the block in lean. The
-size call is the main loop's, made on the maintainer's delegation of 2026-11-28 ("move forward with
-everything"), and it is recorded in the history as a delegation.
+because the alias "usability test plan" promises it. No source the admission sweep or this research read
+states that identity for a diary study, and ADR 0092 declined "diary study plan" as an alias for that reason,
+so nothing promises the block in lean. The size call is the main loop's own and awaits the maintainer's
+confirmation, as the history's 0.2.0 entry records.
 
 **Not tested here.** The field-study and contextual-inquiry half of catalog entry 28, which ADR 0092 left
 open, and dscout's help-centre diary templates, which are ADR 0092's reopening condition.

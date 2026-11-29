@@ -304,8 +304,8 @@ materials are documents a reader follows a link to, under Related Documents.
 
 **Why full only.** Lean is this bundle's default, and the block holds nothing for any study that is not a
 diary study. Tasks and Measures is at every size because the alias "usability test plan" promises it. No
-source states the same identity for a diary study, so "diary study plan" is not an alias here, and no
-alias promises this block in lean.
+source this bundle's research or ADR 0092's sweep read states the same identity for a diary study, so
+"diary study plan" is not an alias here, and no alias promises this block in lean.
 
 ### Schedule and Logistics (lean)
 

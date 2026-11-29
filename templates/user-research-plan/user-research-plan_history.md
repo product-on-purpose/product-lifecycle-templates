@@ -29,10 +29,16 @@ diary block instead. The ruling landed, and the block did not, until this entry 
 with no home in the eleven shipped sections, and the other seven already had homes (research log, Finding 12).
 This matches the admission sweep's provisional reading of 2026-11-14.
 
-**Delegation recorded.** The size call (E4: full only, not every size) was the main loop's, made on the
-maintainer's "move forward with everything" of 2026-11-28 rather than on a ruling. Its reason: Tasks and
-Measures ships at every size because an alias promises it, and no alias promises a diary block. Overruling it
-means moving the section into lean at the same position and adding row 12 to the lean rubric.
+**Three calls await the maintainer's confirmation.** The main loop made them itself while building the
+block, and no ruling covers them.
+
+- **The size (E4): full only.** Its reason: Tasks and Measures ships at every size because an alias promises
+  it, and no alias promises a diary block. Overruling it means moving the section into lean at the same
+  position and adding row 12 to the lean rubric.
+- **Rubric row 12 and its wording.** Overruling it means deleting the row, or folding diary pacing into
+  another row.
+- **The full threshold of 18 of 24.** It keeps the old six points of slack. No rule in the methodology fixes
+  how a threshold is set, so another figure is equally open.
 
 **What did not change.** The example stays at `source_template_version: 0.1.0`, the stamp it was filled from.
 It plans interview sessions, not a diary study, so it gains no Diary Entries section. The `research-docs`

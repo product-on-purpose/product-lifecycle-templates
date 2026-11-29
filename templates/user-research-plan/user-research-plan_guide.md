@@ -88,8 +88,8 @@ an optional extra once it does.
 
 **Diary Entries ships in full only, filled in only for a diary study.** It holds when participants make
 an entry and the minimum entries they owe for the incentive, the two diary items with no other home in
-this plan. No source calls a diary study plan by this document's name, so no alias promises the block at
-every size, and lean stays free of it. A diary study therefore takes full.
+this plan. No source this bundle's research read calls a diary study plan by this document's name, so no
+alias promises the block at every size, and lean stays free of it. A diary study therefore takes full.
 
 **The session script stays out of this plan at every size, and that exclusion is this library's own
 position, not a documented convention.** Most sources this bundle's research read put the moderator's
