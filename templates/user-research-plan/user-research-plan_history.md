@@ -3,6 +3,42 @@
 Change log for the `user-research-plan` bundle. Each entry records what changed and why, so a reader can
 tell a correction from a preference.
 
+## 0.2.0 - 2026-11-28 - a conditional Diary Entries block, in full only
+
+**Why.** [ADR 0092](../../docs/internal/decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md)
+declined the diary study plan as a type of its own on 2026-11-14 and ruled that this plan gains a conditional
+diary block instead. The ruling landed, and the block did not, until this entry (issue #368).
+
+**What changed.**
+
+- `_template-full.md` gains a twelfth section, **Diary Entries**, after Tasks and Measures. It holds two fields:
+  when participants make an entry (event, interval, signal, or a mix) and the response requirement (the minimum
+  entries for the incentive, and any maximum). A study that is not a diary study writes one N/A line, the same
+  shape as Tasks and Measures.
+- The full preamble now counts five inserted sections, and its fill step names the new N/A case. The lean
+  preamble says lean is for a study that is not a diary study and lists Diary Entries among the full additions.
+- The guide's rubric gains row 12, **Entries paced and bounded** *(full only)*. The full threshold moves from 16
+  of 22 to 18 of 24, which keeps the same six points of slack.
+- The companion gains an anatomy entry for the section, updates the section 3 and section 4 counts to twelve and
+  five, and replaces the section 8 line that called a diary study plan a possible sibling.
+- The research log gains Finding 12 (the element test) and source [38], NN/g's diary-studies article, with 19
+  Quotable lines that passed a fresh raw fetch on 2026-11-28.
+- The meta's `sizing_guidance` names a diary study as a reason to use full.
+
+**How the fields were chosen.** Decision procedure 12's element test ran on NN/g's nine items. Two cleared E1
+with no home in the eleven shipped sections, and the other seven already had homes (research log, Finding 12).
+This matches the admission sweep's provisional reading of 2026-11-14.
+
+**Delegation recorded.** The size call (E4: full only, not every size) was the main loop's, made on the
+maintainer's "move forward with everything" of 2026-11-28 rather than on a ruling. Its reason: Tasks and
+Measures ships at every size because an alias promises it, and no alias promises a diary block. Overruling it
+means moving the section into lean at the same position and adding row 12 to the lean rubric.
+
+**What did not change.** The example stays at `source_template_version: 0.1.0`, the stamp it was filled from.
+It plans interview sessions, not a diary study, so it gains no Diary Entries section. The `research-docs`
+contract needs no change, since its membership clause already names diary studies as a method. This is a
+minor `template_version` bump inside the bundle, not a library release.
+
 ## 0.1.0, reviewed 2026-10-27 - drop the `future:` prefix now that the report is built
 
 **No template change, so `template_version` stays 0.1.0.** `related_templates` named

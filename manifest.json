@@ -1923,7 +1923,7 @@
         "research protocol"
       ],
       "approx_tokens": {
-        "full": 6900,
+        "full": 7550,
         "lean": 4900
       },
       "default_size": "lean",
@@ -1935,7 +1935,7 @@
         "lean",
         "full"
       ],
-      "sizing_guidance": "Use lean (the seven sections every size ships: Why This Study and the Decision It Informs, Goals and Research Questions, Method, Participants and Recruiting, Tasks and Measures, Schedule and Logistics, and What Happens to the Findings) when one person moderates, consent follows the team's usual practice, and nothing needs linking beyond the session guide itself. Use full when earlier research or assumptions are worth summarizing before the sessions run, more than one person moderates, takes notes, or observes, consent or data handling needs its own section, or related materials are worth linking in their own place: it inserts What We Already Know, Roles and Observers, Consent, Privacy and Ethics, and Related Documents among the lean seven, each in the same place in both sizes.",
+      "sizing_guidance": "Use lean (the seven sections every size ships: Why This Study and the Decision It Informs, Goals and Research Questions, Method, Participants and Recruiting, Tasks and Measures, Schedule and Logistics, and What Happens to the Findings) when one person moderates, consent follows the team's usual practice, and nothing needs linking beyond the session guide itself. Use full when the study is a diary study, earlier research or assumptions are worth summarizing before the sessions run, more than one person moderates, takes notes, or observes, consent or data handling needs its own section, or related materials are worth linking in their own place: it inserts What We Already Know, Diary Entries (filled only for a diary study), Roles and Observers, Consent, Privacy and Ethics, and Related Documents among the lean seven, each in the same place in both sizes.",
       "status": "beta",
       "summary": "The document written before one study of the people a product serves: why the study runs, which decision its findings will inform, what the team must learn, from whom, how, and when. For a usability test it also carries the tasks and the measures, which is why one source calls it a \"usability test plan\".",
       "tags": [

@@ -8,27 +8,27 @@ last_updated: "{{date}}"
 doc_type: user-research-plan
 size: full
 source_template: user-research-plan
-source_template_version: 0.1.0
+source_template_version: 0.2.0
 ---
 
 <!--
 FULL USER RESEARCH PLAN. Everything the lean variant carries, plus What We Already Know (after Goals
-and Research Questions), Roles and Observers and Consent, Privacy and Ethics (both after Schedule and
-Logistics), and Related Documents (after What Happens to the Findings). Tasks and Measures sits in the
-same place as in lean: the alias "usability test plan" promises a reader that block is there at every
-size.
+and Research Questions), Diary Entries (after Tasks and Measures), Roles and Observers and Consent,
+Privacy and Ethics (both after Schedule and Logistics), and Related Documents (after What Happens to
+the Findings). Tasks and Measures sits in the same place as in lean: the alias "usability test plan"
+promises a reader that block is there at every size. Diary Entries is filled only for a diary study.
 
 THIS VARIANT IS A STRICT ORDERED SUPERSET OF THE LEAN ONE. The seven lean sections appear here under
-the same headings, in the same order, with the same placeholders; four sections are inserted among
+the same headings, in the same order, with the same placeholders; five sections are inserted among
 them. If you started lean, grow into this without rewriting anything you already filled in.
 
-WHY FOUR MORE SECTIONS, AND WHY THE SPLIT IS THIS LIBRARY'S OWN. No source names a short and a long
+WHY FIVE MORE SECTIONS, AND WHY THE SPLIT IS THIS LIBRARY'S OWN. No source names a short and a long
 form of the same plan: the short form's named minimums (Nielsen Norman Group's four items, User
 Interviews' six) and government digital services' long forms (18F's ten headings, digital.gov's
 eleven sections) are two different published lengths, never a documented pair. Every section this
 full variant adds has its own named source, so it is sourced content, not an invented one. What tips a
-study from lean to full: earlier research and assumptions worth summarizing, several stakeholders
-briefed as roles and observers, consent and data handling that needs its own section, or related
+study from lean to full: a diary study, earlier research and assumptions worth summarizing, several
+stakeholders briefed as roles and observers, consent and data handling that needs its own section, or related
 documents worth linking in their own place. See user-research-plan_companion.md section 4.
 
 WHAT A USER RESEARCH PLAN IS, AND IS NOT
@@ -63,8 +63,9 @@ HOW TO FILL THIS IN
    to avoid. For the Tasks and Measures table, PRIORITY explains the ordering rule and ROW HINT says
    what a good row contains.
 2. Replace each {{placeholder}} with your content.
-3. If a section does not apply, including Tasks and Measures when this study is not a usability test,
-   write "N/A" and one line of why, rather than deleting the section.
+3. If a section does not apply, including Tasks and Measures when this study is not a usability test
+   and Diary Entries when it is not a diary study, write "N/A" and one line of why, rather than
+   deleting the section.
 4. Before you share this plan with stakeholders: self-grade against user-research-plan_guide.md, then
    DELETE every HTML comment. They are guidance, not content.
 -->
@@ -254,6 +255,37 @@ If this study is not a usability test, say so, name the method, and mark the tab
 
 - Measures this session will collect: {{measures}}
 - When questions run (before, between tasks, after, or both): {{questionnaire_timing}}
+
+## Diary Entries
+
+<!-- WHAT  For a diary study: when participants make an entry, and what they must submit in return for
+           the incentive. For any other method, one line saying so, with the two lines below marked N/A.
+     WHY   Nielsen Norman Group lists the diary items to "document them in your study plan", and two
+           have no other home here: "When Participants Should Create Diary Entries" and "Incentives and
+           response requirements." Its timing methods are "event-based, interval-based, and
+           signal-based," and "Many studies use a combination of these methods." It advises a minimum
+           number of responses "you expect from participants in exchange for the study incentive," and,
+           where extra entries earn more, a maximum "to avoid having respondents manufacture fake
+           interactions." Its other seven items already have homes: the reporting period and the pilot
+           in Schedule and Logistics, over-recruiting for drop-outs in Participants and Recruiting, the
+           tool in Schedule and Logistics, the post-study interview in Method, and the brief and
+           participant materials in Related Documents. Deep dive: user-research-plan_companion.md
+           section 3 (Anatomy > Diary Entries).
+     ASK   Is this a diary study? If not, name the method and mark the rest N/A. If so: is an entry
+           triggered by an event, an interval, a signal, or a mix, and why does that fit the behaviour?
+           What is the minimum number of entries for the incentive, is it realistic, and is there a
+           maximum?
+     GOOD  "Event-based: an entry each time a shopper picks a delivery slot, since slot choices happen
+           a few times a week. Minimum 6 entries over the two weeks for the full incentive; a maximum
+           of 12, so nobody invents orders to earn more."
+     WEAK  "Participants will log their experiences regularly." (no trigger, no minimum, no reason)
+     TRAP  Setting a minimum so high that participants log for the incentive rather than when the
+           behaviour happens. NN/g: "this minimum should be realistic." -->
+
+If this study is not a diary study, say so, name the method, and mark the two lines below N/A: {{not_diary_study_note}}
+
+- When participants make an entry (event, interval, signal, or a mix), and why: {{entry_timing}}
+- Response requirement (the minimum entries for the incentive, and any maximum): {{response_requirement}}
 
 ## Schedule and Logistics
 

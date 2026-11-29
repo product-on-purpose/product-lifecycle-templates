@@ -8,16 +8,16 @@ last_updated: "{{date}}"
 doc_type: user-research-plan
 size: lean
 source_template: user-research-plan
-source_template_version: 0.1.0
+source_template_version: 0.2.0
 ---
 
 <!--
 LEAN USER RESEARCH PLAN. The shortest form that still says why one study runs, what it must learn,
 who takes part, and what the sessions will do, with the usability block (Tasks and Measures) carried
 at every size because the alias "usability test plan" promises a reader it is there. Use it for a
-study with no need to document earlier assumptions, roles, consent detail, or related links in their
-own sections. To add What We Already Know, Roles and Observers, Consent, Privacy and Ethics, and
-Related Documents, see user-research-plan_template-full.md. Never rename or reorder the sections
+study that is not a diary study and has no need to document earlier assumptions, roles, consent
+detail, or related links in their own sections. To add What We Already Know, Diary Entries, Roles and
+Observers, Consent, Privacy and Ethics, and Related Documents, see user-research-plan_template-full.md. Never rename or reorder the sections
 below; the full variant is a strict ordered superset of this one.
 
 WHAT A USER RESEARCH PLAN IS, AND IS NOT

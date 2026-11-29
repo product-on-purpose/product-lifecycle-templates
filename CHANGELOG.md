@@ -14,6 +14,13 @@ people who want every change, release notes are for people who want to know what
 
 ### Added
 
+- **`user-research-plan` 0.2.0 gains a Diary Entries section**, in the full variant only, as
+  [ADR 0092 (diary study plan declined as a separate type)](docs/internal/decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md)
+  ruled. For a diary study it asks when participants make an entry (event, interval, signal, or a mix) and the
+  minimum entries owed for the incentive, with any maximum. Any other study writes one N/A line. These are the two
+  of Nielsen Norman Group's nine diary items with no other home in the plan; the other seven already had homes.
+  The guide gains rubric row 12, and the full threshold moves from 16 of 22 to 18 of 24. Closes issue #368.
+
 - **The skill descriptions are generated from the manifest.** Each bundle's meta gains a required `trigger_name`,
   the phrase both skill descriptions list it under, and `manifest.json` carries it. A new generator,
   `tools/gen-skill-descriptions.py`, writes both descriptions from those phrases and a hand-chosen order table, and

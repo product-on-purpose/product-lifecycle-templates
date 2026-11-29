@@ -458,7 +458,8 @@ does not admit the interview guide or the survey instrument without an amendment
 study rather than planning or reporting on one. The diary study plan is therefore the cheapest re-test in this
 subsection. *(2026-11-14: re-tested at admission sweep 8 and declined as a separate type by
 [ADR 0092](decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md). `user-research-plan` gains a
-conditional diary block instead.)*
+conditional diary block instead. 2026-11-28: built, as the full variant's Diary Entries section in
+`user-research-plan` 0.2.0.)*
 
 The ranking also found no family for win-loss analysis (15), pricing and packaging (16), the voice-of-customer
 report (17), cohort retention analysis (145), funnel analysis (146), the model card (149), the customer journey

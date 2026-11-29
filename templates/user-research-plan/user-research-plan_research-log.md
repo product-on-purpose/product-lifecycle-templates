@@ -14,14 +14,15 @@ government services, `dim2.md` the library chain and `dim3.md` vendors. `dim4.md
 `dim5.md` practice and `dim6.md` the gap question. The headers inside the files carry yet other numbers, so go by
 file name.
 
-**37 sources are recorded below, and all 37 are fetched-and-verified.** By tier they are 21 practitioner, 8
-vendor, 4 standards, 3 academic and 1 primary. The four standards sources are GOV.UK's two Service Manual pages
+**38 sources are recorded below, and all 38 are fetched-and-verified.** The 38th, [38], was added in 0.2.0 on
+2026-11-28 for the diary block (Finding 12); the rest of this paragraph describes the original 37. By tier
+they are 21 practitioner, 8 vendor, 4 standards, 3 academic and 1 primary. The four standards sources are GOV.UK's two Service Manual pages
 [4], [21], the GOV.UK Design System [20] and Defra's Digital Service Manual [22]. The three academic sources are
 course pages from the University of Washington [15], the University of Calgary [16] and Michigan Tech [17]. The
 primary source is the University of Westminster's privacy statement for its UX research [36]. Two fetched sources
 carry little. Washington's page is an abstract that links to a template nobody opened [15]. CleverX's
 thematic-analysis tutorial is a negative result, read for something it did not contain, and carries no quotation
-[37]. **473 Quotable lines remain.** Quotable lines render the sources' long dashes as hyphens and keep their curly
+[37]. **473 Quotable lines remain** among those 37, and [38] adds 19, for 492. Quotable lines render the sources' long dashes as hyphens and keep their curly
 apostrophes; copy them as they stand.
 
 **Every quotation was checked against the source's raw text**, not against a retrieval tool's summary. Five
@@ -649,6 +650,36 @@ These are candidates for a dated note in the spec, not a silent rewrite. Each is
   questions." [2].
 - `:7100`, Participants and Recruiting's payment clause, now sourced [10], [2].
 - `:7103-7104`, Roles and Observers and Consent, Privacy and Ethics, toward high (Finding 10).
+
+### 12. The diary block, added in 0.2.0 (2026-11-28, issue #368)
+
+ADR 0092 (the diary study plan is declined as a separate type) ruled on 2026-11-14 that this plan gains a
+conditional diary block, and that decision procedure 12's element test decides which of Nielsen Norman
+Group's nine diary items join it. NN/g puts the items in the plan itself: "After defining the goals of the
+study, you will need to consider a few important aspects (and document them in your study plan):" [38]. Every
+quotation below was checked on 2026-11-28 against a fresh raw fetch of the page, not the 2026-10-23 cached
+copy: 19 of 19 passed.
+
+| NN/g item [38] | E1 (sourced) | E3 (homed) | Result |
+|---|---|---|---|
+| When participants should create diary entries | Yes, the item and its three methods | No section held it | **New field** in Diary Entries |
+| Incentives and response requirements | Yes, the minimum and the maximum | Incentives sit in Participants and Recruiting; the response requirement had no home | **New field** in Diary Entries |
+| Length of the diary study | Yes | Schedule and Logistics, dates | Already homed |
+| Number of participants and their profile | Yes, with over-recruiting for drop-outs | Participants and Recruiting, count and backup | Already homed |
+| Tools | Yes | Schedule and Logistics, place or tool | Already homed |
+| Communication templates and supporting materials | Yes | Related Documents | Already homed |
+| Pilot study | Yes | Schedule and Logistics, pilot | Already homed |
+| Pre-study brief | Yes | Related Documents | Already homed |
+| Post-study interview | Yes | Method | Already homed |
+
+**E4 (sized): full only.** Lean is the default and stays the default. Tasks and Measures ships at every size
+because the alias "usability test plan" promises it, and no source states that identity for a diary study.
+ADR 0092 declined "diary study plan" as an alias for that reason, so nothing promises the block in lean. The
+size call is the main loop's, made on the maintainer's delegation of 2026-11-28 ("move forward with
+everything"), and it is recorded in the history as a delegation.
+
+**Not tested here.** The field-study and contextual-inquiry half of catalog entry 28, which ADR 0092 left
+open, and dscout's help-centre diary templates, which are ADR 0092's reopening condition.
 
 ---
 
@@ -1447,3 +1478,28 @@ Quotable: "Personal information and audio recordings will be retained for 12 mon
 **[37] CleverX Team, "Qualitative coding: a thematic analysis tutorial" (CleverX Blog).** vendor. **fetched-and-verified.**
 `https://cleverx.com/blog/qualitative-coding-thematic-analysis-tutorial-for-user-research/`
 Supports: NULL RESULT: read in full looking for an analysis/synthesis method stated as a pre-fieldwork plan element; the article teaches how to code and theme transcripts after collection but never frames stating an analysis approach as something that belongs in the plan written before the study runs
+
+### Added in 0.2.0: the diary block
+
+**[38] Kim Flaherty (Nielsen Norman Group) - "Diary Studies: Understanding Long-Term User Behavior and Experiences".** practitioner. **fetched-and-verified.**
+`https://www.nngroup.com/articles/diary-studies/`
+Supports: The nine diary items a study plan documents, the three ways to time an entry, the minimum and maximum response requirement tied to the incentive, and over-recruiting for drop-outs. Read 2026-11-28; every quotation passed a fresh raw fetch that day.
+Quotable: "After defining the goals of the study, you will need to consider a few important aspects (and document them in your study plan):"
+Quotable: "When Participants Should Create Diary Entries"
+Quotable: "Length of the diary study"
+Quotable: "Number of participants and their profile"
+Quotable: "Incentives and response requirements"
+Quotable: "Communication templates and supporting materials"
+Quotable: "Pilot study"
+Quotable: "Pre-study brief"
+Quotable: "Post-study interview"
+Quotable: "There are three common methods for gathering insights during diary studies: event-based, interval-based, and signal-based."
+Quotable: "Many studies use a combination of these methods."
+Quotable: "Participants are asked to record an entry when an event of interest occurs."
+Quotable: "Participants are asked to report an entry at regular intervals."
+Quotable: "Be clear and specific about what participants need to do in your diary study so that people understand what is expected of them and you get the data that you need."
+Quotable: "you expect from participants in exchange for the study incentive"
+Quotable: "this minimum should be realistic"
+Quotable: "you should also designate a maximum number of responses that participants can submit, to avoid having respondents manufacture fake interactions to earn more money."
+Quotable: "Consider overrecruiting in preparation for potential dropouts so that you have enough data points in the end."
+Quotable: "Do you have specific questions that each participant should answer about each interaction they report?"

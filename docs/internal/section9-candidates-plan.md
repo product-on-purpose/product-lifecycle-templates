@@ -9,7 +9,8 @@
 > - **Competitive analysis (#361):** specced and ruled, and it waits for a build request in the maintainer's words. Its
 >   spec, not this plan, holds the build's stops, including the maintainer's read of the contract's section 4 sentence.
 > - **The diary block (C1):** [ADR 0092](decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md) ruled that
->   `user-research-plan` gains a conditional diary block. The block has not been built; it is tracked as issue #368.
+>   `user-research-plan` gains a conditional diary block. *(Built 2026-11-28: `user-research-plan` 0.2.0 carries it as
+>   Diary Entries, in the full variant only, closing issue #368.)*
 > - **The canvas pair (C4, D6):** not yet re-read. The terms rule this plan's S0 and the "barred" list below rest on was
 >   lifted on 2026-11-14 ([`bundle-pipeline.md`](bundle-pipeline.md), "The terms rule"), so a fresh read starts from
 >   the current access rule, not from this plan's sweep design. Admission stays per candidate
@@ -120,7 +121,8 @@ take it without amendment?
   53 passed and 2 failed, and neither failure is load-bearing (`_local/research/2026-10-23_research-plan-placement/`,
   gitignored: `placement-digest.md` lines 6 and 53 to 61, `p3-study-candidates.json`).
 - The shipped bundle states the same position: "A diary study plan is a method-specific sibling this plan's
-  structure could extend" (`user-research-plan_companion.md`, line 617).
+  structure could extend" (`user-research-plan_companion.md`, line 617). *(2026-11-28: that sentence was replaced
+  in `user-research-plan` 0.2.0, which carries the diary block ADR 0092 ruled.)*
 - Both hosts, nngroup.com and userinterviews.com, are cleared in S0.
 - **The usability test plan is an alias of `user-research-plan`, and the diary study plan is not, for a stated
   reason.** NN/g gives the diary plan its own structure: entry timing, diary format, logging technique and a
@@ -308,7 +310,7 @@ The maintainer answered the batched read in two messages on 2026-11-14 and 2026-
 
 | Item | Ruling | Record |
 |---|---|---|
-| D1, diary study plan | Declined as a separate type; `user-research-plan` gains a conditional diary block | [ADR 0092](decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md) |
+| D1, diary study plan | Declined as a separate type; `user-research-plan` gained a conditional diary block in 0.2.0 (2026-11-28) | [ADR 0092](decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md) |
 | D2, product principles | A type of its own | [ADR 0090](decisions/0090-product-principles-joins-standing-standards-as-a-foundation.md), #360 |
 | D3, design principles | `standing-standards`, `foundation`, with section 1 widened | [ADR 0089](decisions/0089-design-principles-joins-standing-standards-as-a-foundation.md), #359 |
 | D4, product principles' family | `standing-standards`, beside design principles | ADR 0090 |
