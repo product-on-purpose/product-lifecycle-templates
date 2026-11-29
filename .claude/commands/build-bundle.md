@@ -129,61 +129,66 @@ Gate green, links resolve, counts agree, CI green, PR merged with `Closes #N` fo
 
 ## What this costs
 
-Measured, not estimated: roughly 6M-16M weighted token-equivalents per bundle, or $12-$41 at API list
-rates, depending mostly on which model drafts (launch-coordination-checklist 7,108,920, $14.22, every agent
-on Sonnet as this workflow pins; issue-log $14.29 and definition-of-ready $11.69, a single-size bundle, for
-the same 15 build agents; announcement-internal-comms 8,495,731, $16.99, a second single-size bundle, and
-change-request 7,203,075, $14.41, both for the same 15 build agents - **this time the single-size bundle
-was the dearer one**, its drafting stage costing $8.58 against change-request's two-template $5.78, mostly
-cache reads; change-log 8,472,610, $16.95, for the same 15, its two-template drafting $8.14;
-production-readiness-review 7,876,892, $15.75, for the same 15, its two-template drafting $8.35;
-project-brief 7,120,610, $14.24, for the same 15, its two-template drafting $5.72;
-experiment-design-doc 6,674,388, $13.35, for the same 15, its two-template drafting $5.90;
-experiment-readout 6,480,996, $12.96, for the same 15, its two-template drafting $5.06;
-tracking-plan 7,440,790, $14.88, for the same 15, its two-template drafting $8.57;
-problem-statement 10,533,753, $21.07, for 19, the usual 15 plus a three-agent gap-fill research pass and
-one fact check of it, its two-template drafting $9.06;
-business-continuity-plan 10,284,679, $20.57, for the same 15, its two-template drafting $10.10;
-data-dictionary 8,859,179, $17.72, for 16, the usual 15 plus a seventh research dimension, its
-two-template drafting $7.71;
-use-case-specification 8,370,585, $16.74, for the same 15, its two-template drafting $7.77;
-trade-study 10,479,257, $20.96, for 16, the usual 15 plus a seventh research dimension, its
-two-template drafting $10.47;
-test-strategy 16,344,533, $35.11, and positioning-statement 13,476,852, $30.25, for 18 each, each with
-an Opus head writer and a fix agent run through the Agent tool, without which they read $20.20 and $16.25;
-design-brief 11,563,997, $25.38, for 16, the usual 15 plus an Opus head writer ($8.89) run through the
-Agent tool, without which it reads $16.49, its two-template drafting $6.66;
-user-research-plan 14,890,444, $32.47, for 16, the usual 15 plus an Opus head writer ($8.99) run through
-the Agent tool, without which it reads $23.48, its two-template drafting $15.21, $9.86 of it the companion;
-user-research-report 19,270,748, $38.54, for 23, all Sonnet: a research run of two passes, with all six
-dimensions in both, then the usual draft and review, plus a research agent ($2.99) and a fact checker ($1.10)
-run through the Agent tool, without which it reads $34.45, its two-template drafting $18.54, $9.24 of it the
+<!-- Write every amount in this section as "USD 0.68", never with a dollar sign before a digit.
+Claude Code reads a dollar sign followed by a digit in a command body as a positional argument
+and replaces it, so on 2026-11-22 a trim cost of zero dollars sixty-eight reached the build agent
+as "competitive-analysis.68". -->
+
+Measured, not estimated: roughly 6M-16M weighted token-equivalents per bundle, or USD 12-41 at API list
+rates, depending mostly on which model drafts (launch-coordination-checklist 7,108,920, USD 14.22, every agent
+on Sonnet as this workflow pins; issue-log USD 14.29 and definition-of-ready USD 11.69, a single-size bundle, for
+the same 15 build agents; announcement-internal-comms 8,495,731, USD 16.99, a second single-size bundle, and
+change-request 7,203,075, USD 14.41, both for the same 15 build agents - **this time the single-size bundle
+was the dearer one**, its drafting stage costing USD 8.58 against change-request's two-template USD 5.78, mostly
+cache reads; change-log 8,472,610, USD 16.95, for the same 15, its two-template drafting USD 8.14;
+production-readiness-review 7,876,892, USD 15.75, for the same 15, its two-template drafting USD 8.35;
+project-brief 7,120,610, USD 14.24, for the same 15, its two-template drafting USD 5.72;
+experiment-design-doc 6,674,388, USD 13.35, for the same 15, its two-template drafting USD 5.90;
+experiment-readout 6,480,996, USD 12.96, for the same 15, its two-template drafting USD 5.06;
+tracking-plan 7,440,790, USD 14.88, for the same 15, its two-template drafting USD 8.57;
+problem-statement 10,533,753, USD 21.07, for 19, the usual 15 plus a three-agent gap-fill research pass and
+one fact check of it, its two-template drafting USD 9.06;
+business-continuity-plan 10,284,679, USD 20.57, for the same 15, its two-template drafting USD 10.10;
+data-dictionary 8,859,179, USD 17.72, for 16, the usual 15 plus a seventh research dimension, its
+two-template drafting USD 7.71;
+use-case-specification 8,370,585, USD 16.74, for the same 15, its two-template drafting USD 7.77;
+trade-study 10,479,257, USD 20.96, for 16, the usual 15 plus a seventh research dimension, its
+two-template drafting USD 10.47;
+test-strategy 16,344,533, USD 35.11, and positioning-statement 13,476,852, USD 30.25, for 18 each, each with
+an Opus head writer and a fix agent run through the Agent tool, without which they read USD 20.20 and USD 16.25;
+design-brief 11,563,997, USD 25.38, for 16, the usual 15 plus an Opus head writer (USD 8.89) run through the
+Agent tool, without which it reads USD 16.49, its two-template drafting USD 6.66;
+user-research-plan 14,890,444, USD 32.47, for 16, the usual 15 plus an Opus head writer (USD 8.99) run through
+the Agent tool, without which it reads USD 23.48, its two-template drafting USD 15.21, USD 9.86 of it the companion;
+user-research-report 19,270,748, USD 38.54, for 23, all Sonnet: a research run of two passes, with all six
+dimensions in both, then the usual draft and review, plus a research agent (USD 2.99) and a fact checker (USD 1.10)
+run through the Agent tool, without which it reads USD 34.45, its two-template drafting USD 18.54, USD 9.24 of it the
 companion;
-lean-ux-canvas 8,760,076, $17.52, for the same 15, all Sonnet, its single-template drafting $6.84;
-requirements-traceability-matrix 6,798,369, $10.92, for the same 15, all on Sonnet 5.5, which reads cache at
-half Sonnet 5's price, its two-template drafting $5.33;
-lean-canvas 11,063,489, $22.96, for 16, the usual 15 on Sonnet plus an Opus head writer ($2.48) run through
-the Agent tool, without which it reads $20.48, its single-template drafting $9.81;
-platform-device-support-matrix 7,243,091, $11.55, for 16, the usual 15 plus one agent ($1.03) run through the
-Agent tool, all on Sonnet 5.5, without which it reads $10.52, its single-template drafting $5.27;
-design-principles 7,151,784, $11.60, for 17, the usual 15 plus a fix agent ($1.05) and a landing sweep ($0.80)
+lean-ux-canvas 8,760,076, USD 17.52, for the same 15, all Sonnet, its single-template drafting USD 6.84;
+requirements-traceability-matrix 6,798,369, USD 10.92, for the same 15, all on Sonnet 5.5, which reads cache at
+half Sonnet 5's price, its two-template drafting USD 5.33;
+lean-canvas 11,063,489, USD 22.96, for 16, the usual 15 on Sonnet plus an Opus head writer (USD 2.48) run through
+the Agent tool, without which it reads USD 20.48, its single-template drafting USD 9.81;
+platform-device-support-matrix 7,243,091, USD 11.55, for 16, the usual 15 plus one agent (USD 1.03) run through the
+Agent tool, all on Sonnet 5.5, without which it reads USD 10.52, its single-template drafting USD 5.27;
+design-principles 7,151,784, USD 11.60, for 17, the usual 15 plus a fix agent (USD 1.05) and a landing sweep (USD 0.80)
 run through the Agent tool, all on Sonnet 5.5; the sweep's prompt lacked the words the report keys on, so it
-sits inside the totals, and without both it reads $9.75, its single-template drafting $4.82;
-product-principles 8,609,453, $13.85, for 17, the usual 15 plus a fix agent ($1.40) and a template trim ($0.68)
-run through the Agent tool, all on Sonnet 5.5, without which it reads $11.77, its single-template drafting $5.79,
-with its landing sweep ($1.21) filed outside the totals;
-competitive-analysis 9,243,418, $15.99, for 17, the usual 15 on Sonnet 5.5 plus an Opus head writer ($2.69) and a
-fix agent ($1.03) run through the Agent tool, without which it reads $12.27, its two-template drafting $6.45,
-with its landing sweep ($1.03) filed outside the totals;
-test-summary-report 12,123,040, $41.22, and spike-report 9,881,764, $33.21,
+sits inside the totals, and without both it reads USD 9.75, its single-template drafting USD 4.82;
+product-principles 8,609,453, USD 13.85, for 17, the usual 15 plus a fix agent (USD 1.40) and a template trim (USD 0.68)
+run through the Agent tool, all on Sonnet 5.5, without which it reads USD 11.77, its single-template drafting USD 5.79,
+with its landing sweep (USD 1.21) filed outside the totals;
+competitive-analysis 9,243,418, USD 15.99, for 17, the usual 15 on Sonnet 5.5 plus an Opus head writer (USD 2.69) and a
+fix agent (USD 1.03) run through the Agent tool, without which it reads USD 12.27, its two-template drafting USD 6.45,
+with its landing sweep (USD 1.03) filed outside the totals;
+test-summary-report 12,123,040, USD 41.22, and spike-report 9,881,764, USD 33.21,
 both drafted on Opus by per-bundle scripts that pinned no model; weighted means input x1.0, cache write
 x1.25, cache read x0.1, output x5.0). Subagents only: the orchestrator's own spend is not measured.
 Agent-tool subagents count only when their session also built the bundle in a workflow. Build
 agents only, too (the maintainer's rule, 2026-09-29): agents that sweep counts at landing are stated on their
 own line in the report and left out of every figure here, which is why issue-log and definition-of-ready read
-$14.29 and $11.69 rather than their with-sweep $16.76 and $13.89. Source:
+USD 14.29 and USD 11.69 rather than their with-sweep USD 16.76 and USD 13.89. Source:
 [`bundle-builds/INDEX.md`](../../bundle-builds/INDEX.md). By stage, for test-summary-report: draft
-5,656,564 ($28.28), research 3,874,729 ($7.75), lens 2,591,747 ($5.18) - drafting is the largest stage by
+5,656,564 (USD 28.28), research 3,874,729 (USD 7.75), lens 2,591,747 (USD 5.18) - drafting is the largest stage by
 both measures, and in dollars it is over two thirds of the build, because its five agents resolved to Opus
 while the other ten resolved to Sonnet. *(Corrected 2026-09-22: this paragraph quoted figures about twice
 these, from a generator that counted each API response two to three times, and said the review was under
