@@ -13,6 +13,11 @@ Two jobs.
    - A case tagged `fragile` that ran 15 times on both wordings BLOCKS when the new wording loads
      the right skill on 3 or more fewer runs. Five runs cannot separate a regression from noise on
      these cases, which is why they run at 15, on both wordings, in one session.
+   - A fragile case also tagged `empty-folder` prints READ instead of BLOCK. Those two requests ask
+     for a document while the test folder is empty, so the agent often searches for the material
+     and stops. They stay in the run because they are the suite's most wording-sensitive probe,
+     but a request with nothing to work from is not how the skills are used. Their `-pasted`
+     twins carry the material in the request, and those block (ADR 0093, 2026-11-29).
    - Any other case is compared with `baseline.json`. A drop of 2 or more runs in 5 is printed as
      READ: it does not block, because a 5-run result is noisy, but the maintainer reads it.
 
@@ -93,7 +98,9 @@ def main():
             status = 1
         # A filter that selected nothing must not read as a pass: every fragile case must be in both files.
         with open(os.path.join(HERE, "cases.json"), encoding="utf-8") as f:
-            fragile = {c["name"] for c in json.load(f)["cases"] if "fragile" in c["tags"]}
+            all_cases = json.load(f)["cases"]
+        fragile = {c["name"] for c in all_cases if "fragile" in c["tags"]}
+        empty_folder = {c["name"] for c in all_cases if "empty-folder" in c["tags"]}
         for label, got in (("--base", base), ("--new", new)):
             missing = sorted(fragile - set(got))
             if missing:
@@ -107,7 +114,10 @@ def main():
                 continue
             drop = b["passed"] - n["passed"]
             verdict = "BLOCK" if drop >= BLOCK_DROP else "ok"
-            print(f"{verdict:5} {name}: base {b['passed']}/15, new {n['passed']}/15")
+            if verdict == "BLOCK" and name in empty_folder:
+                verdict = "READ"
+            note = " (empty-folder probe: reported, does not block)" if name in empty_folder else ""
+            print(f"{verdict:5} {name}: base {b['passed']}/15, new {n['passed']}/15{note}")
             if verdict == "BLOCK":
                 status = 1
 

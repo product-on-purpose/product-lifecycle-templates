@@ -69,9 +69,9 @@ def main():
         jobs = [("smoke", "new", ["--case", "prd", "--runs", "1", "-j", "1", "--max-cost-usd", "1"])]
     else:
         jobs = [
-            ("suite-new", "new", ["--runs", "5", "-j", "2", "--max-cost-usd", "15"]),
-            ("fragile-new", "new", ["--tag", "fragile", "--runs", "15", "-j", "2", "--max-cost-usd", "4"]),
-            ("fragile-base", "base", ["--tag", "fragile", "--runs", "15", "-j", "2", "--max-cost-usd", "4"]),
+            ("suite-new", "new", ["--runs", "5", "-j", "2", "--max-cost-usd", "17"]),
+            ("fragile-new", "new", ["--tag", "fragile", "--runs", "15", "-j", "2", "--max-cost-usd", "7"]),
+            ("fragile-base", "base", ["--tag", "fragile", "--runs", "15", "-j", "2", "--max-cost-usd", "7"]),
         ]
     cap = sum(float(j[2][j[2].index("--max-cost-usd") + 1]) for j in jobs)
     print(f"plan: {len(jobs)} eval(s), cost caps total USD {cap:.0f}; new wording = working tree, base = {base}; out = {out}")
