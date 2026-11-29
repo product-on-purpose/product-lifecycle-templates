@@ -22,7 +22,7 @@ course pages from the University of Washington [15], the University of Calgary [
 primary source is the University of Westminster's privacy statement for its UX research [36]. Two fetched sources
 carry little. Washington's page is an abstract that links to a template nobody opened [15]. CleverX's
 thematic-analysis tutorial is a negative result, read for something it did not contain, and carries no quotation
-[37]. **473 Quotable lines remain** among those 37, and [38] adds 19, for 492. Quotable lines render the sources' long dashes as hyphens and keep their curly
+[37]. **473 Quotable lines remain** among those 37, and [38] adds 20, for 493. Quotable lines render the sources' long dashes as hyphens and keep their curly
 apostrophes; copy them as they stand.
 
 **Every quotation was checked against the source's raw text**, not against a retrieval tool's summary. Five
@@ -617,7 +617,9 @@ a candidate for the maintainer; none is applied here.**
 - **The session script is excluded at every size against most sources read** (Finding 3). The ruling stands as a
   labelled POSITION.
 
-**Nothing argues for a new section.** Every candidate that clears E1 already has a home in the eleven. The rest
+**Nothing argues for a new section.** Every candidate that clears E1 already has a home in the eleven. *(2026-11-28:
+true of the candidates this research weighed. Finding 12 adds a Diary Entries section in 0.2.0 for two diary items
+that research did not weigh.)* The rest
 fail E3, are quality properties, or are unsupported.
 
 ### 11. Spec sentences this research tests
@@ -658,7 +660,7 @@ conditional diary block, and that decision procedure 12's element test decides w
 Group's nine diary items join it. NN/g puts the items in the plan itself: "After defining the goals of the
 study, you will need to consider a few important aspects (and document them in your study plan):" [38]. Every
 quotation below was checked on 2026-11-28 against a fresh raw fetch of the page, not the 2026-10-23 cached
-copy: 19 of 19 passed.
+copy: 19 of 19 passed, and a twentieth, added after review, matched the same fresh text.
 
 | NN/g item [38] | E1 (sourced) | E3 (homed) | Result |
 |---|---|---|---|
@@ -667,10 +669,10 @@ copy: 19 of 19 passed.
 | Length of the diary study | Yes | Schedule and Logistics, dates | Already homed |
 | Number of participants and their profile | Yes, with over-recruiting for drop-outs | Participants and Recruiting, count and backup | Already homed |
 | Tools | Yes | Schedule and Logistics, place or tool | Already homed |
-| Communication templates and supporting materials | Yes | Related Documents | Already homed |
+| Communication templates and supporting materials | Yes | Related Documents, which gains one link line for them | Homed, with a link line added |
 | Pilot study | Yes | Schedule and Logistics, pilot | Already homed |
-| Pre-study brief | Yes | Related Documents | Already homed |
-| Post-study interview | Yes | Method | Already homed |
+| Pre-study brief | Yes, and NN/g calls it "a short meeting" | Method, session format; Schedule and Logistics, dates | Already homed |
+| Post-study interview | Yes | Method, session format; Schedule and Logistics, dates | Already homed |
 
 **E4 (sized): full only.** Lean is the default and stays the default. Tasks and Measures ships at every size
 because the alias "usability test plan" promises it. No source the admission sweep or this research read
@@ -1503,3 +1505,4 @@ Quotable: "this minimum should be realistic"
 Quotable: "you should also designate a maximum number of responses that participants can submit, to avoid having respondents manufacture fake interactions to earn more money."
 Quotable: "Consider overrecruiting in preparation for potential dropouts so that you have enough data points in the end."
 Quotable: "Do you have specific questions that each participant should answer about each interaction they report?"
+Quotable: "a short meeting you conduct with participants in advance of the reporting period"

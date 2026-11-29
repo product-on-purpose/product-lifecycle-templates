@@ -105,7 +105,7 @@ received practice.
 Below 18 out of 24 on a full plan, a stakeholder reading it cannot tell what decision the study serves,
 whether the sessions will actually answer the questions set for them, or who is accountable for what
 happens once the findings come in, without asking the author questions this document should have
-answered on its own. Below 10 out of 14 on a lean plan, the same gap opens with four fewer sections
+answered on its own. Below 10 out of 14 on a lean plan, the same gap opens with five fewer sections
 standing between a weak answer and the people the plan is meant to align.
 
 | # | Criterion | 0 | 1 | 2 |

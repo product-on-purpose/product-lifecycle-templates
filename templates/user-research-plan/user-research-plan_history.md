@@ -21,8 +21,11 @@ diary block instead. The ruling landed, and the block did not, until this entry 
   of 22 to 18 of 24, which keeps the same six points of slack.
 - The companion gains an anatomy entry for the section, updates the section 3 and section 4 counts to twelve and
   five, and replaces the section 8 line that called a diary study plan a possible sibling.
-- The research log gains Finding 12 (the element test) and source [38], NN/g's diary-studies article, with 19
+- The research log gains Finding 12 (the element test) and source [38], NN/g's diary-studies article, with 20
   Quotable lines that passed a fresh raw fetch on 2026-11-28.
+- Related Documents gains one link line, participant materials for a diary study, the home of NN/g's
+  "Communication templates and supporting materials". The pre-study brief and post-study interview, both
+  meetings, sit in Method's session format.
 - The meta's `sizing_guidance` names a diary study as a reason to use full.
 
 **How the fields were chosen.** Decision procedure 12's element test ran on NN/g's nine items. Two cleared E1

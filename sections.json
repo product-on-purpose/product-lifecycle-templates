@@ -14803,6 +14803,7 @@
               "placeholders": [
                 "consent_form_doc",
                 "earlier_report_doc",
+                "participant_materials_doc",
                 "prototype_doc",
                 "screener_doc",
                 "session_guide_doc"

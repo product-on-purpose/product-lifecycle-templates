@@ -299,8 +299,11 @@ more money." [[38]](#ref-38).
 confidence. The reporting period and the pilot sit in Schedule and Logistics, and so does the diary tool,
 as the place or tool. The participant count and profile sit in Participants and Recruiting, where the
 backup count carries the source's advice to "Consider overrecruiting in preparation for potential dropouts"
-[[38]](#ref-38). The post-study interview is part of the method. The pre-study brief and the participant
-materials are documents a reader follows a link to, under Related Documents.
+[[38]](#ref-38). The pre-study brief and the post-study interview are both meetings with each participant,
+which NN/g calls the brief "a short meeting you conduct with participants in advance of the reporting
+period" [[38]](#ref-38), so they belong in Method's session format and in the schedule. The participant
+materials, the instructions and the reminder or check-in messages, are documents a reader follows a link
+to, under Related Documents, which gains a line for them in 0.2.0.
 
 **Why full only.** Lean is this bundle's default, and the block holds nothing for any study that is not a
 diary study. Tasks and Measures is at every size because the alias "usability test plan" promises it. No

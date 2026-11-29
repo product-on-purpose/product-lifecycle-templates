@@ -268,8 +268,9 @@ If this study is not a usability test, say so, name the method, and mark the tab
            where extra entries earn more, a maximum "to avoid having respondents manufacture fake
            interactions." Its other seven items already have homes: the reporting period and the pilot
            in Schedule and Logistics, over-recruiting for drop-outs in Participants and Recruiting, the
-           tool in Schedule and Logistics, the post-study interview in Method, and the brief and
-           participant materials in Related Documents. Deep dive: user-research-plan_companion.md
+           tool in Schedule and Logistics, the pre-study brief and post-study interview (both
+           meetings) in Method's session format, and the participant materials in Related Documents.
+           Deep dive: user-research-plan_companion.md
            section 3 (Anatomy > Diary Entries).
      ASK   Is this a diary study? If not, name the method and mark the rest N/A. If so: is an entry
            triggered by an event, an interval, a signal, or a mix, and why does that fit the behaviour?
@@ -411,7 +412,8 @@ If this study is not a diary study, say so, name the method, and mark the two li
            embedding them." Deep dive: user-research-plan_companion.md section 3 (Anatomy > Related
            Documents), section 8.
      ASK   Where does the session guide live? The screener? The consent form? The prototype or test
-           account participants will see? Any earlier report this follows up on?
+           account participants will see? Any earlier report this follows up on? For a diary study,
+           where do the participant instructions and reminder or check-in messages live?
      GOOD  "Session guide: linked. Screener: linked. Consent form: linked. Test account: linked.
            Follows up on the January support-ticket review, linked here."
      WEAK  "See the shared drive." (nothing a reader can actually open)
@@ -422,3 +424,4 @@ If this study is not a diary study, say so, name the method, and mark the two li
 - Consent form: {{consent_form_doc}}
 - Prototype or test environment: {{prototype_doc}}
 - Earlier report(s) this follows up on: {{earlier_report_doc}}
+- Participant materials, for a diary study (instructions, reminder and check-in messages): {{participant_materials_doc}}
