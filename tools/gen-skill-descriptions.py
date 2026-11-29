@@ -42,40 +42,49 @@ MANIFEST_PATH = os.path.join(ROOT, "manifest.json")
 
 CAP = 1024
 
-# One group today. A split would add groups, each naming the families it holds and its own ORDER.
+# Shape 7b of ADR 0093: two family groups. Each skill lists one group.
 GROUPS = {
-    "all": {"families": "*"},
+    "product": {"families": ["strategy-docs", "discovery-docs", "research-docs", "experimentation-docs", "delivery-docs"]},
+    "engineering": {"families": ["decision-docs", "qa-docs", "governance-docs", "standing-standards", "process-docs", "communication-docs"]},
 }
 
 # Each skill: the group whose types it lists, and the sentence around the list. {count} is the
 # number of bundles in the manifest, and {list} is the group's phrases.
 SKILLS = {
     "plt-fill-template": {
-        "group": "all",
-        "text": "Selects and fills a product-document template from a {count}-bundle library, then grades it "
-                "on that type's rubric. Use when writing a {list}.",
+        "group": "product",
+        "text": "Selects and fills a product-document template from a {count}-bundle library, then grades it on that type's rubric. Use when writing a {list}.",
     },
     "plt-grade-doc": {
-        "group": "all",
-        "text": "Grades a product document on its type's rubric, with three fixes worth an hour. Use for a "
-                "review, critique, second opinion or score of a {list}.",
+        "group": "product",
+        "text": "Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a {list}.",
+    },
+    "plt-fill-engineering-doc": {
+        "group": "engineering",
+        "text": "Selects and fills a product-document template from a {count}-bundle library, then grades it on that type's rubric. Use when writing a {list}.",
+    },
+    "plt-grade-engineering-doc": {
+        "group": "engineering",
+        "text": "Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a {list}.",
     },
 }
 
 # The order the list names types in, as shipped in v0.28.1. Hand-chosen: do not sort it.
 ORDER = {
-    "all": [
+    "product": [
         "prd", "epic", "user-stories", "use-case-specification", "acceptance-criteria",
         "product-backlog", "sprint-backlog", "change-request", "release-notes",
-        "announcement-internal-comms", "risk-register", "raid-log", "issue-log", "change-log",
-        "kpi-dashboard", "tracking-plan", "data-dictionary", "test-plan", "test-case",
-        "requirements-traceability-matrix", "platform-device-support-matrix", "bug-report",
-        "test-summary-report", "adr", "rfc", "sdd", "spike-report", "trade-study", "product-vision",
-        "product-strategy", "product-roadmap", "lean-canvas", "lean-ux-canvas",
-        "positioning-statement", "competitive-analysis", "okrs", "north-star-metrics",
-        "problem-statement", "design-brief", "user-research-plan", "user-research-report",
-        "project-brief", "business-case", "user-persona", "experiment-design-doc",
-        "experiment-readout", "definition-of-done", "definition-of-ready", "design-principles",
+        "announcement-internal-comms", "product-vision", "product-strategy", "product-roadmap",
+        "lean-canvas", "lean-ux-canvas", "positioning-statement", "competitive-analysis", "okrs",
+        "north-star-metrics", "problem-statement", "design-brief", "user-research-plan",
+        "user-research-report", "project-brief", "business-case", "user-persona",
+        "experiment-design-doc", "experiment-readout",
+    ],
+    "engineering": [
+        "risk-register", "raid-log", "issue-log", "change-log", "kpi-dashboard", "tracking-plan",
+        "data-dictionary", "test-plan", "test-case", "requirements-traceability-matrix",
+        "platform-device-support-matrix", "bug-report", "test-summary-report", "adr", "rfc", "sdd",
+        "spike-report", "trade-study", "definition-of-done", "definition-of-ready", "design-principles",
         "product-principles", "test-strategy", "runbook", "launch-coordination-checklist",
         "production-readiness-review", "business-continuity-plan", "incident-postmortem",
         "sprint-retrospective-notes", "project-milestone-retrospective", "status-report",

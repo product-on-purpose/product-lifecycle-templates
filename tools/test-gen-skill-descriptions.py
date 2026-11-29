@@ -94,7 +94,8 @@ with open(os.path.join(gsd.ROOT, "manifest.json"), encoding="utf-8") as f:
     live = json.load(f)["bundles"]
 d, e = gsd.build(live)
 check("live tree builds with no errors", e == [])
-check("live ORDER covers every bundle once", sorted(gsd.ORDER["all"]) == sorted(x["id"] for x in live))
+placed = [i for seq in gsd.ORDER.values() for i in seq]
+check("live ORDER covers every bundle once", sorted(placed) == sorted(x["id"] for x in live))
 
 print(f"{'OK' if not failed else 'FAIL'}  gen-skill-descriptions self-test: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)
