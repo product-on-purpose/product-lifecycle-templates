@@ -61,11 +61,11 @@ SKILLS = {
     },
     "plt-fill-engineering-doc": {
         "group": "engineering",
-        "text": "Selects and fills a document template from a {count}-bundle library, then grades it on that type's rubric. Use when writing a {list}.",
+        "text": "Selects and fills a product-document template from a {count}-bundle library, then grades it on that type's rubric. Use when writing a {list}.",
     },
     "plt-grade-engineering-doc": {
         "group": "engineering",
-        "text": "Grades a document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a {list}.",
+        "text": "Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a {list}.",
     },
 }
 
