@@ -59,7 +59,7 @@ checks the counts in markers, and it never reads whether a page names the bundle
 |---|---|
 | User | `README.md` (status line, at-a-glance table, library table by family), `docs/tutorials/getting-started.md`, `docs/how-to/`, `docs/reference/choosing-a-template.md`, `templates/README.md`, the site's `index.mdx` |
 | Technical | `STATE.md`, `docs/explanation/`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `docs/internal/backlog.md` (refresh its issue counts from GitHub) |
-| Agent | `AGENTS.md`, both skills' `SKILL.md` descriptions and bodies, the `plugin.json` and `library.json` descriptions, `INDEX.md` (regenerate it, never edit it), and the registry listing in `agent-plugins` |
+| Agent | `AGENTS.md`, the four skills' `SKILL.md` descriptions and bodies (the two engineering skills are generated from the product pair, so read the product pair and run the generator), the `plugin.json` and `library.json` descriptions, `INDEX.md` (regenerate it, never edit it), and the registry listing in `agent-plugins` |
 
 Two checks find most gaps. First, list every one of those files that names an older bundle but not the
 newest ones, and read each hit:
@@ -79,13 +79,14 @@ for the types its description names and missed the ones it left out. A short cat
 reached 89 of 110 runs, and the full list reached 101. Shortening a name can break its trigger as well. "Test plan,
 case" stopped matching a test-case request, and "readiness review" matched one of five production-readiness
 requests. Before shortening a name to make room, run the test against that name.)*
-**Since 2026-11-26 the two descriptions are generated, so do not edit them by hand.** Each bundle's
-`trigger_name` holds its phrase, and the `ORDER` table in `tools/gen-skill-descriptions.py` holds the list's
-order. Run `python tools/gen-skill-descriptions.py` to write them, and CI's `--check` fails if either drifts or a
-bundle is missing. Any change to a phrase or to the order is a trigger change, so it needs the trigger test above
+**Since 2026-11-26 the descriptions are generated, so do not edit them by hand.** Each bundle's
+`trigger_name` holds its phrase, and the `ORDER` table in `tools/gen-skill-descriptions.py` holds each family
+group's list order. Since the split of ADR 0093 there are four skills, a fill and a grade skill per group, and the
+engineering pair's bodies are generated from the product pair's. Run `python tools/gen-skill-descriptions.py` to
+write them, and CI's `--check` fails if any drifts or a bundle is missing. Any change to a phrase or to the order is a trigger change, so it needs the trigger test above
 ([ADR 0093 (generated skill descriptions)](decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)).
 That test lives at [`evals/skill-triggers/`](../../evals/skill-triggers/README.md) since 2026-11-27. Run
-`python evals/skill-triggers/run.py --go`, at about USD 12 to 14, and put its result in the release note. A
+`python evals/skill-triggers/run.py --go`, at an estimated USD 18 to 21, and put its result in the release note. A
 `BLOCK` line from it stops the release until the maintainer reads the result.
 
 ### 2. Read the downstream contract BEFORE choosing the version

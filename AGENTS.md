@@ -50,7 +50,7 @@ checked fresh in CI) and it is the whole selection surface. Each entry carries:
 | `approx_tokens` | An estimated token count **per size variant**, keyed by size (and by format, for the few bundles that ship more than one format; see below). Budget context before loading anything. |
 | `status` | Maturity. Every bundle in this library is currently `beta`: offered for use, not yet settled. |
 | `tags`, `aliases` | Match these against the job you were asked to do. `aliases` covers what practitioners actually call the type ("decision record" for `adr`, "cost-benefit analysis" for `business-case`). |
-| `trigger_name` | The phrase both skill descriptions list the type under. Two bundles can share one phrase, such as "product or sprint backlog", so it is not an identifier. Use `id` for that. |
+| `trigger_name` | The phrase its group's two skill descriptions list the type under. Two bundles can share one phrase, such as "product or sprint backlog", so it is not an identifier. Use `id` for that. |
 
 ### If you have the MCP server, you can skip the file reads
 
@@ -221,7 +221,7 @@ readable with nothing more than a file-read tool.
 
 **There is an install step, and which one you use decides whether the bundles are present at all.** The
 Claude Code plugin route clones the whole repository, so everything above is on disk. The
-`npx skills add` route installs the **two skills only**, about 47 KB, and none of the 59 bundles; each
+`npx skills add` route installs the **four skills only**, 16 files and about 107 KB, and none of the 59 bundles; each
 skill detects this and stops rather than writing a document it has no template for. The routes and how to
 verify each are in [`docs/how-to/installing.md`](docs/how-to/installing.md).
 

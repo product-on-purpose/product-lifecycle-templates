@@ -99,8 +99,9 @@ python tools/check-bundles.py          # the structural bundle gate (files, dash
 python tools/check-links.py            # every relative link and in-page anchor resolves
 python tools/gen-manifest.py --check   # manifest.json and the README bundle-count marker are fresh
 python tools/gen-atlas.py --check      # the atlas's built flags match the bundles on disk
-python tools/gen-skill-descriptions.py --check  # both skill descriptions match each bundle's
-                                        # trigger_name, every bundle is named, and none passes the cap
+python tools/gen-skill-descriptions.py --check  # all four skill descriptions match each bundle's
+                                        # trigger_name, every bundle is named, none passes the cap,
+                                        # and the two engineering skills match what they derive from
 python tools/check-adr-index.py        # the decision-record index lists every ADR
 python tools/check-changelog.py        # every decision record since the last release is in CHANGELOG.md
 python tools/check-research-logs.py    # every research log meets the source-record contract

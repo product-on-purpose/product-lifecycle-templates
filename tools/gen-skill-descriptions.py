@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen-skill-descriptions.py - write (or verify) both skill descriptions from manifest.json.
+"""gen-skill-descriptions.py - write (or verify) every skill description from manifest.json.
 
 WHY THIS EXISTS.
 An agent decides whether to load a skill by reading its description, and each description here
@@ -7,7 +7,7 @@ lists every document type by name. That list is the trigger: a type it leaves ou
 the skill (measured on 2026-11-25 and 2026-11-26; see ADR 0093). Until this script, the two lists
 were hand-written copies of each other, kept in step by a release-process reminder. Now each
 bundle's `trigger_name` meta field holds the phrase it is listed under, and this script writes
-both descriptions from manifest.json, so a new bundle reaches the trigger list the way it already
+every description from manifest.json, so a new bundle reaches the trigger list the way it already
 reaches the manifest.
 
 WHAT IT DOES NOT DECIDE.

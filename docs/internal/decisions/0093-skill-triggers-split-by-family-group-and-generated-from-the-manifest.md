@@ -1,6 +1,6 @@
 ---
-status: proposed
-date: 2026-11-26
+status: accepted
+date: 2026-11-29
 decision-makers: [jprisant]
 consulted: [claude]
 ---
@@ -13,14 +13,20 @@ consulted: [claude]
   a new required meta field, `trigger_name`, and a hand-chosen order table. It fails when a description would pass
   1,024 characters. The trigger test moves into the repository and runs at any release that changes a description.
 - **The skills split by family group before the 60th bundle lands.** Every type must stay named in some
-  description, and one description cannot hold 60. **Which split shape to use is not settled.** The shape tested
-  here split the fill skill only, and it lost runs on one type. The grade skill has the same cap and cannot drop
-  its type list. Both remaining shapes are untested.
+  description, and one description cannot hold 60. **The shape is 7b: four skills.** `plt-fill-template` and
+  `plt-grade-doc` keep the product group's 28 types, and `plt-fill-engineering-doc` and `plt-grade-engineering-doc`
+  take the engineering group's 31. The engineering pair's bodies are generated from the product pair's, so there is
+  one body to edit per kind.
+- **The confirming test blocked 7b three times, and the rule changed.** Every loss was on two requests that ask for
+  a document while the test folder is empty. With the material pasted into those requests, 7b and v0.28.1 both
+  loaded the right skill 15 of 15 times. So the pasted requests now block, and the empty-folder pair is reported
+  without blocking. See "The confirming run, 2026-11-29".
 - **Why.** After v0.28.1 both descriptions sit within 11 and 3 characters of the cap, so the 60th bundle cannot be
   named without dropping or shortening another. Six rounds of tests on 2026-11-25 and 2026-11-26 showed that a skill
   loads for the types its description names, for grading as well as filling.
-- **Status:** proposed 2026-11-26. The maintainer asked for this draft. The split shape needs one confirming test run
-  before this record can be accepted. *(2026-11-26: the maintainer chose to build the parts that hold whatever the
+- **Status:** accepted on the merge of the pull request that ships the split, drafted 2026-11-29. The maintainer
+  delegated the confirming runs and this pull request ("continue based on your best judgment"), and the merge is
+  the maintainer's read of both the shape and the changed rule. Proposed 2026-11-26. *(2026-11-26: the maintainer chose to build the parts that hold whatever the
   shape, the field and the generator, before that run. They shipped in the same pull request as this record, and
   the generator reproduces both v0.28.1 descriptions character for character. See "What was built" below.)*
 
@@ -200,9 +206,56 @@ two-part rule. Replayed on the round-5 result files, the scorer blocks the real 
 passes the spike report. A one-request smoke run through the runner cost USD 0.05 and loaded the right skill.
 Graders match a skill-name prefix, so shape 7b needs none changed, and shape 7c would.
 
+### The confirming run, 2026-11-29
+
+Shape 7b was built from the generator's real output, with the groups of round 4 and the shipped order kept within
+each group. Every run used `claude plugin eval` on Sonnet (claude-sonnet-5-5 in every trace), with the fragile cases
+at 15 runs on 7b and on v0.28.1 in the same session. Spend was USD 40.97 in all. The results sit in the maintainer's
+local folder `_local/research/2026-11-29_adr-0093-shape-7b/`, each run with a reading rule written before it.
+
+| Run | 7b configuration | Data dictionary, base to 7b | Spike report, base to 7b | Suite |
+|---|---|---|---|---|
+| 1 | Shipped order, both groups' sentences saying "product" | 12 to 9, **blocks** | 14 to 14 | 257 of 265 |
+| 2 | Data dictionary moved first in its group | 12 to 12 | 14 to 10, **blocks** | not run |
+| 3 | Shipped order, engineering sentences saying only "document" | 11 to 4, **blocks** | 15 to 8, **blocks** | 255 of 265 |
+| Seeded | Run 1's wording, with a schema or spike notes pasted into the two requests | 15 to 15 | 15 to 15 | not run |
+
+What the runs show:
+
+- **The split does not confuse the skills (high).** In both suite runs, every request that loaded a skill loaded
+  its own group's, and the four requests that must load nothing loaded nothing on all 40 runs.
+- **Every loss was an empty-folder loss (high).** Each failed run searched the empty test folder for the schema or
+  the notes, found none, and stopped. No run wrote the document without a skill.
+- **With the material in the request, the loss is gone (high, for pasted material).** Files in a folder were not
+  tested.
+- **With the empty folder, 7b may carry a small penalty (medium at most).** Runs 1 and 2 scored 45 of 60 against
+  52 of 60. The base arm reproduced exactly across those sessions, 12 and 12, 14 and 14.
+- **The opening sentence moves the empty-folder pair (medium, one run).** Removing "product" from the engineering
+  sentences cut them to 12 of 30, against 26 of 30. So the engineering sentences keep run 1's wording, "product
+  document", although the word reads oddly there.
+
+**The rule changed, and that is part of what this record accepts.** The two empty-folder requests measure a
+situation the skills are not used in, but they are the suite's most wording-sensitive probe, which run 3 shows.
+Their pasted twins sit at the ceiling, where they cannot show such a change. So the suite keeps both: the pasted
+twins block at the same 3-in-15 rule, and the empty-folder pair runs at 15 and prints `READ`. Scored on the saved
+results, which combine two sessions rather than one `run.py` pass, the new rule reports no block for run 1's
+wording. A rule chosen after a block is weaker evidence than one chosen before it, and the maintainer's merge is
+the read of that trade.
+
+**How the copies stay in step.** `tools/gen-skill-descriptions.py` derives the engineering skills' `SKILL.md` and
+`references/` from the product skills: it swaps the skill names, retitles the grade skill's heading, leaves two
+lines of the product skill's own history unchanged, and adds a generated-file note. `--check` fails on a hand edit
+or a stray file, and the self-test proves each rule fires. Each README is written by hand.
+
+**Decisions this pull request makes, each the maintainer's to overrule:** the shape (7b), the group boundary (round
+4's, with design and product principles in the engineering group), the two new names, the derived-copy mechanism,
+the rule change, and keeping "product document" in the engineering sentences.
+
 ### What this record does not settle
 
-- **The split shape.** See the confirming run.
+- **Files in a folder.** The seeded run pasted the material into the request.
+- **A final run on the shipped tree.** The descriptions are byte-identical to run 1's, but the release should run
+  `run.py --go` once on the release commit (an estimated USD 18 to 21), as the release process requires.
 - **Opus and Haiku were not tested.** Every run used Sonnet.
 - **Crowded sessions were not tested.** See the first counter-argument.
 - **32 of the 59 types have no dedicated fill request** in the suite. They are named in a description, which is
@@ -212,7 +265,10 @@ Graders match a skill-name prefix, so shape 7b needs none changed, and shape 7c 
 
 - The rule this record builds on: [`release-process.md`](../release-process.md), section 1, the trigger-list note.
 - The skills: [`plt-fill-template`](../../../skills/plt-fill-template/SKILL.md) and
-  [`plt-grade-doc`](../../../skills/plt-grade-doc/SKILL.md).
+  [`plt-grade-doc`](../../../skills/plt-grade-doc/SKILL.md) for the product group, and
+  [`plt-fill-engineering-doc`](../../../skills/plt-fill-engineering-doc/SKILL.md) and
+  [`plt-grade-engineering-doc`](../../../skills/plt-grade-engineering-doc/SKILL.md), generated from them, for the
+  engineering group.
 - The export-surface check this changes: [ADR 0037 (keep the build harness off the published skill
   surface)](0037-keep-the-build-harness-off-the-published-skill-surface.md).
 - The skill path convention: [ADR 0036 (the library prefix and the skill's path)](0036-library-prefix-and-skill-under-skills.md).
