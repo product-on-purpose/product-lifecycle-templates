@@ -171,6 +171,100 @@ and `source_template_version` frontmatter. What is left should read like an ordi
 project, with no trace that it started as a template, except that it will be a better-shaped one than
 most.
 
+## How to tell it worked
+
+A fill has worked when five things are true of the file you are about to ship. You can check all five
+by reading it, with no tools:
+
+1. **No `{{` is left anywhere.** Search the file for two opening braces. Every placeholder is replaced,
+   or its section says "N/A" with one line of why.
+2. **No `<!--` is left anywhere.** Every guidance comment is gone, including the preamble at the top.
+3. **Every heading the template gave you is still there, under its original name.** A section you
+   added is fine. A section you deleted or renamed is not, because a reader cannot tell it from one
+   nobody considered.
+4. **The frontmatter still names its source.** `source_template` and `source_template_version` are
+   present and unchanged.
+5. **You ran the guide's rubric against the text.** Each item you ticked points at a sentence you can
+   find.
+
+The first four are about shape, and a script can check them. The fifth is about whether the document
+says anything worth reading, and only you or a reviewer can check it.
+
+### The optional check, if you have the repository and Python
+
+The clone ships two tools that do checks 1 to 4 for you. Run them from the repository root, against
+your file wherever it lives:
+
+```bash
+python tools/strip-template.py ~/my-project/docs/my-feature-prd.md --filled-by "Your Name"
+python tools/validate-fill.py ~/my-project/docs/my-feature-prd.stripped.md
+```
+
+`strip-template.py` removes every guidance comment and writes the result beside your file, as
+`my-feature-prd.stripped.md`. It refuses to finish while any placeholder is left. It also stamps three
+frontmatter fields: `filled_by`, `fill_method` and `fill_date`. `validate-fill.py` finds the template
+your document came from through its frontmatter, then checks the document against it. A document that
+has worked looks like this, and the command exits with status 0:
+
+```text
+my-feature-prd.stripped.md
+  PASS  all 7 declared section(s) present
+  PASS  no unfilled placeholders
+  PASS  no guidance comments remain
+  PASS  provenance complete (source_template, source_template_version, filled_by, fill_method, fill_date)
+
+OK  the document is structurally complete.
+      not verified: whether any section says anything worth reading. This checks
+      that the shape survived the fill, never that the content is good. That is the
+      guide's rubric and a reader, not a script.
+```
+
+The last three lines are part of the output, and they are accurate. A pass here means checks 1 to 4
+hold. It says nothing about check 5.
+
+If you deleted the comments by hand instead, `validate-fill.py` reports `provenance incomplete`.
+That is expected, because only `strip-template.py` stamps the three fill fields. Either run the strip
+step, or treat that one line as a known gap rather than a failure of the fill.
+
+## When it does not work
+
+Most failures are one of a few kinds, and each has a fix.
+
+**The guide says this is the wrong document.** Stop and choose another type. The guide's "when not to
+use" list exists for this moment. [`docs/choosing-a-template.md`](../reference/choosing-a-template.md)
+turns the job you have into a bundle name.
+
+**You cannot answer a section's questions.** The `ASK` questions in a section's comment are what its
+content is made of. If you cannot answer them, that is a finding. Either the section does not apply,
+and it gets "N/A" with one line of why, or the answer is not known yet, and the section should say
+what is unknown and who can answer it. Do not fill it with plausible prose. That is the one result
+worse than an empty section, because it looks finished.
+
+**A check from `validate-fill.py` fails.** Each failure line names its own fix:
+
+| The line says | What happened | What to do |
+|---|---|---|
+| `missing 1 of 7 declared section(s): Summary` | A heading the template declares is gone, usually because it was deleted or renamed. A `NOTE extra section(s)` line beside it names what the heading became. | Put the heading back under its original name. If the section does not apply, write "N/A" under it. |
+| `NOTE  extra section(s) not in the template` on its own | You added a section. | Nothing. Adding a section is allowed; only a missing one fails. |
+| `13 unfilled placeholder(s): date, doc_version, ...` | A `{{placeholder}}` is still in the text. | Replace each one, or mark its section "N/A" with a reason. |
+| `8 guidance comment(s) remain` | Guidance comments are still in the file. | Run `strip-template.py`, or delete them by hand. |
+| `provenance incomplete, missing filled_by, fill_method, fill_date` | Nobody stamped who filled the document and when. | Run `strip-template.py --filled-by "Your Name"`. |
+| `no YAML frontmatter, so there is nothing to say where this came from` | The frontmatter block at the top was deleted, so the tool cannot find the template. | Restore it from the template you copied, then re-check. |
+
+**`strip-template.py` prints `REFUSED`.** It found placeholders left in the file, and it lists them.
+Fill them, or mark their sections "N/A". If you are saving a half-finished document to come back to,
+`--allow-placeholders` writes it anyway and keeps the guidance comments, so the next session knows what
+each section wants.
+
+**A section is reported missing that you never had.** `validate-fill.py` checks your document against
+the bundle's current template, not the version your document records in `source_template_version`. If
+the bundle gained a section since you copied it, that section shows as missing. The bundle's
+`_history.md` lists what changed in each version. Either add the new section, or leave the document as
+it is and keep the version it records.
+
+Agents filling a document reach the same two checks through the skills or the MCP server's
+`validate_fill` and `stamp_and_strip` tools. [`AGENTS.md`](../../AGENTS.md) describes both routes.
+
 ## What this cannot tell you
 
 Everything above describes the mechanics of filling a template well: the comments, the rubric, the

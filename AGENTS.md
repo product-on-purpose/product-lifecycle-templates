@@ -150,6 +150,18 @@ Once every section is filled, the guidance comments are meant to be stripped bef
 Keep the `source_template` and `source_template_version` frontmatter fields: they are the only record of
 which bundle and which version produced the document.
 
+**Check a fill before you report it done.** `python tools/strip-template.py FILE --filled-by <identity>`
+strips the comments, refuses while any `{{placeholder}}` remains, and stamps `filled_by`, `fill_method` and
+`fill_date`. `python tools/validate-fill.py FILE --json` then checks the stripped file against its current
+template and exits 0 only when every declared section is present under its original heading, nothing is
+unfilled, no comment remains and provenance is complete. The MCP server's `stamp_and_strip` and
+`validate_fill` tools wrap the same two scripts. A pass is structural only: it never says the content is
+right, so report the rubric result beside it rather than instead of it. Two traps: the check compares
+against the bundle's **current** template, so a document stamped with an older `source_template_version`
+can report a section added since as missing; and no worked example passes it, because no example carries a fill
+stamp, so never use an example to test the check. [`docs/how-to/filling-a-template.md`](docs/how-to/filling-a-template.md#when-it-does-not-work)
+maps each failure line to its fix.
+
 ## Families and the two axes
 
 Every bundle belongs to one of 11 families (`family` in the manifest), and every bundle is gated on
