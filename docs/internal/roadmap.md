@@ -17,8 +17,8 @@
 > - **Section 4's week-by-week timeline**, which is a historical calendar. It is marked as such in place.
 > - **M2 is complete**, and its exit act was not the `v0.2.0` this file names. See the milestone table.
 >
-> This file was written 2026-07-10 and last cites **ADR 0020**; there are now **92** decision records, and
-> sixty-eight of them (0021 through 0088) postdate it and change
+> This file was written 2026-07-10 and last cites **ADR 0020**; there are now **93** decision records, and
+> seventy-three of them (0021 through 0093) postdate it and change
 > the plan it describes.
 >
 > Recorded as finding **DF-3 (gated documents stay fresh, ungated ones drift)** in STATE.md. This file is
@@ -452,7 +452,7 @@ Ongoing  [M6: pull-gated families, quarterly freshness, contribution]
 |---|---|---|
 | Layer 1 generator (D1) | Decision gate unanswered: one-time vs recurring customization | Two or more families shipped AND a real org customization request |
 | Tier-3 regulated packs (D4) | Blank-but-wrong regulated templates are worse than none; QMSR currency burden | Explicit appetite decision + a regulated-domain user |
-| Coverage-first breadth | Named "the seductive wrong answer" in the strategy brief; still true | Never (pull-gated forever) |
+| Coverage-first breadth | Named "the seductive wrong answer" in the strategy brief | Never (pull-gated forever). *(2026-11-30: overtaken. The build order is the maintainer's own preference by [ADR 0041](decisions/0041-maintainer-preference-sets-the-build-order.md), and an outside request is weighed but not waited for. The Tier-1 floor is complete, and Tier 2 and Tier 3 types have been built beyond it.)* |
 | Multi-language variants, audience rendering | Original design spec deferral stands | Real demand via pull queue |
 | Decoupling pm-skills bundled templates | Additive posture decided in design spec section 4 | Maintenance pain from duplication, evidenced |
 
