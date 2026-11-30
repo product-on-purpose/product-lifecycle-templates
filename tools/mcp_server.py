@@ -603,6 +603,8 @@ def stamp_and_strip(path, filled_by, fill_method="manual", out=None, allow_place
     Wraps `tools/strip-template.py` by calling its `main()`, so its refusal rules ARE the rules here.
     In particular the placeholder refusal scans the STRIPPED body, because guidance comments name
     placeholders as instruction and scanning raw text would refuse every document forever.
+    With `allow_placeholders` and placeholders left, it is a partial save: the document is written back
+    with its guidance comments kept and nothing stamped (fixed 2026-11-30; it used to strip them).
     """
     if not os.path.isfile(path):
         return _err(ERR_NO_SUCH_FILE, "no such file: " + str(path))
