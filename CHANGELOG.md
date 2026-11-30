@@ -23,6 +23,13 @@ people who want every change, release notes are for people who want to know what
   `AGENTS.md`, which also names three traps: the check compares against the bundle's current template, no worked
   example passes it, and `--allow-placeholders` strips the guidance.
 
+### Changed
+
+- **The backlog records the fresh read of the two Strategyzer canvases**, which the maintainer asked for on
+  2026-11-14. It recommends admitting the Business Model Canvas and parking the Value Proposition Canvas. Nothing
+  is admitted, queued or opened: both rulings and both licences wait on the maintainer.
+  `docs/internal/backlog.md` sections 9.1 and 9.4 and `docs/internal/section9-candidates-plan.md` carry dated notes.
+
 ### Fixed
 
 - **The two fill skills no longer tell an agent to save a draft with `--allow-placeholders`.** Their text said the

@@ -15,7 +15,12 @@
 >   lifted on 2026-11-14 ([`bundle-pipeline.md`](bundle-pipeline.md), "The terms rule"), so a fresh read starts from
 >   the current access rule, not from this plan's sweep design. Admission stays per candidate
 >   ([ADR 0078](decisions/0078-maps-canvases-and-session-records-are-templatable-through-their-written-form.md)), and
->   the critic should judge the raw-checked evidence, not the readers' returns.
+>   the critic should judge the raw-checked evidence, not the readers' returns. *(2026-11-30: the fresh read ran,
+>   with five readers, a critic, a main-loop raw re-check of every quote and a Codex adversarial review. It
+>   recommends admitting the Business Model Canvas and parking the Value Proposition Canvas. Both rulings, and
+>   both licences, wait on the maintainer. The record is
+>   [`backlog.md` section 9](backlog.md#9-researched-types-with-no-issue-and-no-decision), and the digest is
+>   gitignored at `_local/research/2026-11-30_canvas-fresh-read/`.)*
 > - **Merging (D7):** never ruled. In practice the principles PRs (#364 to #367) each merged once CI was green, as
 >   [`release-process.md`](release-process.md) says: "A green bundle PR merges on its own authority". The "stricter
 >   batch review" below did not hold.
@@ -315,7 +320,7 @@ The maintainer answered the batched read in two messages on 2026-11-14 and 2026-
 | D3, design principles | `standing-standards`, `foundation`, with section 1 widened | [ADR 0089](decisions/0089-design-principles-joins-standing-standards-as-a-foundation.md), #359 |
 | D4, product principles' family | `standing-standards`, beside design principles | ADR 0090 |
 | D5, competitive analysis | `strategy-docs`, `utility`, by an eighth question | [ADR 0091](decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md), #361 |
-| D6, both canvases | A fresh read with Strategyzer open, then a decision on that evidence | Not yet run |
+| D6, both canvases | A fresh read with Strategyzer open, then a decision on that evidence | Read run 2026-11-30; the decision waits on the maintainer ([`backlog.md` section 9](backlog.md#9-researched-types-with-no-issue-and-no-decision)) |
 | D7, terms | The terms rule is lifted for public pages and the maintainer's own books | [`bundle-pipeline.md`](bundle-pipeline.md), "The terms rule" |
 | D7, other items | Codex review: the maintainer will sign in to Codex later. Merging: unanswered, so the stricter batch review holds | None yet |
 
