@@ -106,7 +106,8 @@ line explaining why it does not apply, and leave the heading in place.
 This is not a formality. A deleted section and a considered "N/A" mean opposite things to a reader:
 one says nobody thought about this, the other says someone did and decided it did not apply, here is
 why. `tools/validate-fill.py` can tell a deleted heading from a kept one. No script can tell an honest
-"N/A" from a lazy one, because that judgment needs a human reader, so the discipline is yours to keep. It is also the difference between a document a reviewer trusts and one they have to
+"N/A" from a lazy one, because that judgment needs a human reader, so the discipline is yours to
+keep. It is also the difference between a document a reviewer trusts and one they have to
 cross-examine.
 
 ## Choosing and growing: lean, full, and when to move
@@ -257,7 +258,7 @@ worse than an empty section, because it looks finished.
 | The line says | What happened | What to do |
 |---|---|---|
 | `missing 1 of 7 declared section(s): Summary` | A heading the template declares is gone, usually because it was deleted or renamed. | Put the heading back under its original name. If the section does not apply, replace its blank content with "N/A" and a reason. |
-| `missing 10 of 17 declared section(s): ...`, far more than you touched | The tool is comparing against the wrong variant. The `size` or `format` field in the frontmatter was removed or changed, so it fell back to every section the bundle has. | Restore `size` (and `format`, if the template had one) to the value the copied template carried. Do not add sections to satisfy the list. |
+| `missing 10 of 17 declared section(s): ...`, far more than you touched | The tool is comparing against the wrong variant. With no `size` field, it compares against every section the bundle has, full-only ones included. With no `format` field, it compares against the bundle's default format, and a `format` changed to another real format compares against that one. | Restore `size` (and `format`, if the template had one) to the value the copied template carried. Do not add sections to satisfy the list. |
 | `NOTE  extra section(s) not in the template: ...` | A heading in your document matches no section the template declares. It may be one you added, or the new name of one you renamed. | Nothing, if you added it: adding a section is allowed. If it is a renamed heading, a `missing` line will name the original; restore that name. |
 | `13 unfilled placeholder(s): date, doc_version, ...` | A `{{placeholder}}` is still in the text. | Replace each one, or replace its section's blank content with "N/A" and a reason. |
 | `8 guidance comment(s) remain` | Guidance comments are still in the file. | Run `strip-template.py`, or delete them by hand. |
