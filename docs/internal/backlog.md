@@ -1,7 +1,7 @@
 # Build backlog: where it lives, what is outstanding, and what comes next
 
-**This page is a dated snapshot, taken 2026-10-20 and refreshed 2026-10-29, 2026-10-30, 2026-11-04, 2026-11-05, 2026-11-06, 2026-11-07, 2026-11-08 and 2026-11-09.** The issue counts in section 2 were
-read from GitHub on 2026-11-09, and no gate checks them, so they go stale as issues move. The catalog
+**This page is a dated snapshot, taken 2026-10-20 and refreshed 2026-10-29, 2026-10-30, 2026-11-04, 2026-11-05, 2026-11-06, 2026-11-07, 2026-11-08, 2026-11-09 and 2026-11-30.** The issue counts in section 2 were
+read from GitHub on 2026-11-30, and no gate checks them, so they go stale as issues move. The catalog
 counts in section 3 sit under a counts marker that [`tools/check-counts.py`](../../tools/check-counts.py)
 gates, so CI fails when they drift.
 [`STATE.md`](../../STATE.md) outranks this page wherever the two disagree.
@@ -287,6 +287,17 @@ ADR 0077 keeps in `deliver`.
 
 ## 6. What comes next, in order
 
+**Where the next bundles come from, as of 2026-11-30.** No candidate is queued, and the four open candidate
+issues are parked (section 2). `v0.29.0` split the skills into four by family group, by [ADR 0093](decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md),
+so a 60th bundle no longer fails the skill-description cap. On 2026-11-30 the maintainer chose to find the next
+bundles by running three deep-research prompts through outside research tools. The prompts are held locally, in
+`_local/research/2026-11-24_deep-research-prompts/`. Their answers are leads, not rulings: each quoted heading is
+checked against its raw page before a shortlist goes to the maintainer, who sets the order by [ADR 0041](decisions/0041-maintainer-preference-sets-the-build-order.md).
+When the answers arrive, treat them as a research run that has ended (section 7): every type they recommend that
+the maintainer does not queue goes into section 9. Section 9's rows and the parked issues remain the alternatives.
+
+The numbered list below is the Define work, which has not moved since 2026-11-09.
+
 1. **The five candidates that return outside Define, only when the maintainer chooses them.** These are the four
    from the 2026-10-20 re-score and the device support matrix from the 2026-11-08 reads. None is urgent.
    *(2026-11-09: the device support matrix is admitted and queued as #353, so four remain.)*
@@ -370,7 +381,7 @@ column is the run's own.
 | Type | Named source | Run | Confidence | What the run left open | Proposed next step |
 |---|---|---|---|---|---|
 | Product handover document | Mind the Product | Standard | medium | It is written when a role changes hands, so neither a phase nor a classification fits cleanly | Sweep, with a placement read first |
-| Value Proposition Canvas | Strategyzer | Standard | medium | *(2026-11-14: admission sweep 8 recommended parking it with `business-model-canvas`, because Strategyzer's terms then barred reading. The maintainer lifted the terms rule that day and asked for a fresh read of both canvases with Strategyzer open.)* One usable source; a second copy was gated, which is not a contradiction. The run found no catalog type naming both of its sides, the closest being `business-model-canvas` (catalog 4) | Sweep beside `business-model-canvas`; [ADR 0078](decisions/0078-maps-canvases-and-session-records-are-templatable-through-their-written-form.md) admits canvases through their written form |
+| Value Proposition Canvas | Strategyzer | Standard | medium | *(2026-11-14: admission sweep 8 recommended parking it with `business-model-canvas`, because Strategyzer's terms then barred reading. The maintainer lifted the terms rule that day and asked for a fresh read of both canvases with Strategyzer open.)* *(2026-11-30: that read has not run. Since 2026-11-22 both Strategyzer books, "Business Model Generation" and "Value Proposition Design", are available to read, so it no longer depends on the website.)* One usable source; a second copy was gated, which is not a contradiction. The run found no catalog type naming both of its sides, the closest being `business-model-canvas` (catalog 4) | Sweep beside `business-model-canvas`; [ADR 0078](decisions/0078-maps-canvases-and-session-records-are-templatable-through-their-written-form.md) admits canvases through their written form |
 | LLM-as-judge rubric (critique shadowing record) | Hamel Husain | Standard | medium | Whether it and the error-mode taxonomy are one artifact at two stages | Sweep the two together as one candidate |
 | Error-mode taxonomy (open-coding log) | Hamel Husain | Standard | low | A narrated practice at one company; no published shape was verified | Fold into the rubric's sweep |
 | A/B testing roadmap (experimentation backlog) | CXL | Standard | medium | It plans many tests, so it is distinct from `experiment-design-doc`, which plans one | Sweep against the [`experimentation-docs`](contracts/experimentation-docs.md) contract |
@@ -444,7 +455,7 @@ happened to them since.
 
 | Type | Catalog | What the ranking found | Proposed next step |
 |---|---|---|---|
-| Business model canvas | 4 | No family admitted it cleanly, but its admission prior is strong, because `methodology.md` names Osterwalder as Tier 1. *(2026-11-14: admission sweep 8 recommended parking it with the Value Proposition Canvas, because Strategyzer's terms then barred reading. The maintainer lifted the terms rule that day and asked for a fresh read of both canvases with Strategyzer open.)* | Sweep with the Value Proposition Canvas (9.1); `lean-canvas`, a canvas the same ranking also placed nowhere, has since joined `strategy-docs` by [ADR 0083](decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md) |
+| Business model canvas | 4 | No family admitted it cleanly, but its admission prior is strong, because `methodology.md` names Osterwalder as Tier 1. *(2026-11-14: admission sweep 8 recommended parking it with the Value Proposition Canvas, because Strategyzer's terms then barred reading. The maintainer lifted the terms rule that day and asked for a fresh read of both canvases with Strategyzer open.)* *(2026-11-30: not yet run; see the Value Proposition Canvas row in 9.1.)* | Sweep with the Value Proposition Canvas (9.1); `lean-canvas`, a canvas the same ranking also placed nowhere, has since joined `strategy-docs` by [ADR 0083](decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md) |
 | Empathy map | 20 | No family admits it, and no admission prior was found beyond `user-persona`'s guide treating it as complementary | Re-test under ADR 0078, which postdates the ranking, against the interview snapshot (9.1) |
 | Product operating model / team topology doc | 7 | `standing-standards` admits it by analogy, with an unclear falsifier; admission prior unknown | Sweep |
 | Strategic theme / portfolio vision | 9 | `strategy-docs` admits it by analogy, strained against the four-question chain | Sweep |
@@ -459,7 +470,7 @@ study rather than planning or reporting on one. The diary study plan is therefor
 subsection. *(2026-11-14: re-tested at admission sweep 8 and declined as a separate type by
 [ADR 0092](decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md). `user-research-plan` gains a
 conditional diary block instead. 2026-11-28: built, as the full variant's Diary Entries section in
-`user-research-plan` 0.2.0.)*
+`user-research-plan` 0.2.0, which `v0.29.0` released on 2026-11-30.)*
 
 The ranking also found no family for win-loss analysis (15), pricing and packaging (16), the voice-of-customer
 report (17), cohort retention analysis (145), funnel analysis (146), the model card (149), the customer journey
