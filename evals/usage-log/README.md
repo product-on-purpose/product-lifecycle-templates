@@ -7,7 +7,7 @@ title: "Usage log"
 **Empty, and that is the honest state.** Nobody outside this library's author has graded a document with
 it. When that changes, the entries land here.
 
-This is where [`plt-grade-doc`](../../skills/plt-grade-doc/) writes an EV-3 feedback record after grading a
+This is where [`plt-grade-doc`](../../skills/plt-grade-doc/), or `plt-grade-engineering-doc`, which is generated from it, writes an EV-3 feedback record after grading a
 real document for a real person. One file per grading, named `YYYY-MM-DD_<type>.md`. The entry format and
 the five questions behind it are in
 [`feedback-form.md`](../../skills/plt-grade-doc/references/feedback-form.md).

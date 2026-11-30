@@ -17,8 +17,8 @@ anywhere else because it was only discovered on 2026-08-08, by running the insta
 
 | Route | What you get | Use it when |
 |---|---|---|
-| **Claude Code plugin** | both skills **and** all 59 bundles | you want the library to work. **This is the recommended route** |
-| **`npx skills add`** | the two skills only, about 47 KB | you use a non-Claude agent, or you want them to fetch what they need on demand |
+| **Claude Code plugin** | all four skills **and** all 59 bundles | you want the library to work. **This is the recommended route** |
+| **`npx skills add`** | the four skills only, about 107 KB | you use a non-Claude agent, or you want them to fetch what they need on demand |
 | **`git clone`** | everything, unmanaged | you are contributing, or you want to read the research |
 
 **If you only read one line: use the plugin route unless you have a reason not to.**
@@ -93,7 +93,7 @@ still works.
 npx skills add product-on-purpose/product-lifecycle-templates
 ```
 
-**This installs the skills and not the library.** Eight files land, about 47 KB, and none of the 59
+**This installs the skills and not the library.** Sixteen files land, about 107 KB, and none of the 59
 bundles come with them. That is not a bug in this repository and it is not a bug in the CLI: a skill is a
 directory containing `SKILL.md`, the installer copies that directory, and this library's knowledge lives
 outside it in `templates/`.
@@ -101,8 +101,9 @@ outside it in `templates/`.
 **What the skills do about it.** Each one's first instruction is to check whether `manifest.json` is
 reachable and to **stop and tell you** if it is not, rather than working from memory. If you have
 network access each fetches the manifest plus the one file it needs, pinned to the release tag
-matching its own version: `plt-fill-template` takes a template, `plt-grade-doc` takes that type's
-guide. **Two requests either way**, rather than a repository sync.
+matching its own version: a fill skill takes a template, and a grade skill takes that type's guide.
+The fill skills are `plt-fill-template` for product documents and `plt-fill-engineering-doc` for
+engineering ones, and the grade skills are `plt-grade-doc` and `plt-grade-engineering-doc`. **Two requests either way**, rather than a repository sync.
 
 **What you should expect.** A skill that says "the library is not installed" is behaving correctly. A
 skill that cheerfully produces a PRD without ever reading a template is the failure this design exists to
@@ -116,12 +117,16 @@ worked.
 npx skills add product-on-purpose/product-lifecycle-templates --list
 ```
 
-**It should report exactly two skills, `plt-fill-template` and `plt-grade-doc`.** If it reports any other
+**It should report exactly four skills: `plt-fill-template`, `plt-grade-doc`, `plt-fill-engineering-doc`
+and `plt-grade-engineering-doc`.** If it reports any other
 set, that is a defect in this repository, and [`tools/check-export-surface.py`](../../tools/check-export-surface.py)
 exists to make it impossible: it fails CI whenever the set of skills the installer would export stops
 matching the set [`library.json`](../../library.json) declares. It was written on 2026-08-08, the day
 an install reported two skills while `library.json` declared one, the extra being a maintainer-internal
-build harness. **Two is now the correct answer**, which is why that sentence needed a date.
+build harness. **Four is now the correct answer**, since the skills split by family group under
+[ADR 0093](../internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md),
+which is why that sentence needed a date. *(The 16 files and 107 KB above were measured from the `skills/`
+folder on 2026-11-29, not from a fresh install.)*
 
 ---
 

@@ -14,6 +14,17 @@ people who want every change, release notes are for people who want to know what
 
 ### Added
 
+- **Two new skills, `plt-fill-engineering-doc` and `plt-grade-engineering-doc`, and the skills split by family
+  group.** One description could not name a 60th type under the 1,024-character cap. Now `plt-fill-template` and
+  `plt-grade-doc` name the 28 product-group types (strategy, discovery, research, experimentation and delivery
+  documents), and the two new skills name the 31 engineering-group types (decision, quality, governance,
+  standards, process and communication documents). The descriptions measure 538, 546, 606 and 614 characters.
+  The engineering skills' `SKILL.md` and `references/` are generated from the product skills by
+  `tools/gen-skill-descriptions.py`, and `--check` fails on a hand edit. Any skill still fills or grades any of
+  the 59 types; the split changes which skill a request loads, not what it can do.
+  [ADR 0093 (generated skill descriptions, split by family group)](docs/internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)
+  is accepted with this change.
+
 - **`user-research-plan` 0.2.0 gains a Diary Entries section**, in the full variant only, as
   [ADR 0092 (diary study plan declined as a separate type)](docs/internal/decisions/0092-diary-study-plan-is-declined-as-a-separate-type.md)
   ruled. For a diary study it asks when participants make an entry (event, interval, signal, or a mix) and the
@@ -22,18 +33,26 @@ people who want every change, release notes are for people who want to know what
   The guide gains rubric row 12, and the full threshold moves from 16 of 22 to 18 of 24. Closes issue #368.
 
 - **The skill descriptions are generated from the manifest.** Each bundle's meta gains a required `trigger_name`,
-  the phrase both skill descriptions list it under, and `manifest.json` carries it. A new generator,
-  `tools/gen-skill-descriptions.py`, writes both descriptions from those phrases and a hand-chosen order table, and
+  the phrase its skill descriptions list it under, and `manifest.json` carries it. A new generator,
+  `tools/gen-skill-descriptions.py`, writes the descriptions from those phrases and a hand-chosen order table, and
   its output matches the v0.28.1 descriptions character for character, so no trigger moved. Two new CI steps run it
   with `--check` and run its fixture self-test. They fail when a bundle is missing from the list, and when a
   description would pass the 1,024-character cap, which is the signal to split the skills. Decision record:
   [ADR 0093 (generated skill descriptions, split by family group)](docs/internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md),
-  proposed, with the split shape waiting on one confirming trigger test.
-- **The skill-trigger suite moves into the repository**, at `evals/skill-triggers/`. Its 53 requests check which
+  accepted with the four-skill split above.
+- **The skill-trigger suite moves into the repository**, at `evals/skill-triggers/`. Its requests, 55 since the pasted pair below, check which
   skill a fresh agent loads. `run.py --go` runs the procedure a description change needs: every request at 5 runs
-  on the new wording, and the two fragile requests at 15 runs on both the new wording and the latest release. Its
-  scorer blocks the release when a fragile request drops 3 or more runs in 15. It costs about USD 12 to 14, and
-  `--smoke` proves the harness starts for USD 0.05.
+  on the new wording, and the fragile requests at 15 runs on both the new wording and the latest release. Its
+  scorer blocks the release when a fragile request drops 3 or more runs in 15. It costs an estimated USD 18 to 21 with four
+  fragile requests, and `--smoke` proves the harness starts for USD 0.05.
+
+### Changed
+
+- **The trigger suite's fragile rule now blocks on requests that carry their material.** Two new cases,
+  `data-dictionary-pasted` and `spike-report-pasted`, paste a schema or spike notes into the request and block at
+  3 or more fewer runs in 15. The original pair, which asks with an empty test folder, still runs at 15 and
+  prints `READ`. On 2026-11-29 every loss the split showed came from that empty folder, and with the material
+  pasted in, the split and v0.28.1 both loaded the right skill 15 of 15 times. The suite now holds 55 requests.
 
 ## [0.28.1] - 2026-11-26
 

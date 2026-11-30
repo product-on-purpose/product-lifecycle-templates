@@ -4,9 +4,13 @@ title: "plt-grade-doc"
 
 # `plt-grade-doc`
 
-The library's second skill, and the first one that is worth something to a person who has not adopted the
-library. It takes a product document that already exists and grades it against that document type's own
+The library's grading skill for product documents, and the first skill that is worth something to a person
+who has not adopted the library. It takes a product document that already exists and grades it against that document type's own
 researched rubric, returning an itemized report card with the document's own text quoted as evidence.
+Engineering, quality, governance, process and communication documents trigger
+[`plt-grade-engineering-doc`](../plt-grade-engineering-doc/) instead, which is generated from this skill
+([ADR 0093](../../docs/internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)),
+so an edit to this `SKILL.md` or its `references/` reaches both.
 
 [`plt-fill-template`](../plt-fill-template/) runs template to document. This runs document to rubric. The
 knowledge lives in the bundles under [`templates/`](../../templates/); this skill is the reading of them.

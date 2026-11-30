@@ -89,12 +89,43 @@ S3 = {"s1": {"group": "g1", "text": "One {list}."}, "s2": {"group": "g2", "text"
 d, e = gsd.build(bs3, G2, S3, {"g1": ["a"], "g2": ["x"]})
 check("shared phrase across groups fails", any("used in groups" in x for x in e))
 
-# 11. The live tree: every bundle placed once, and the real ORDER covers the manifest exactly.
+# 11. Derivation: names swap, KEEP text survives, the retitle and the generated note land.
+src = ("---\nname: plt-grade-doc\ndescription: old\n---\n" + gsd.LICENSE_LINE + "\n# Grade a product document\n\n"
+       "See [`plt-fill-template`](../plt-fill-template/SKILL.md). The skill is `plt-grade-doc`, not `grade-doc`.\n"
+       "grader: plt-grade-doc 0.3.1\n")
+out, e = gsd.derive(src, "SKILL.md", "plt-grade-engineering-doc", "new desc")
+check("derive has no errors", e == [])
+check("derive swaps the name", "name: plt-grade-engineering-doc\n" in out)
+check("derive swaps cross-links", "../plt-fill-engineering-doc/SKILL.md" in out and "../plt-fill-template/" not in out)
+check("derive leaves KEEP text alone", "grader: plt-grade-doc 0.3.1" in out)
+check("derive rewrites the naming note", "generated from `plt-grade-doc`; the spec called that one `grade-doc`." in out)
+check("derive retitles", "# Grade an engineering document" in out and "# Grade a product document" not in out)
+check("derive adds the generated note", "Generated from skills/plt-grade-doc/" in out)
+check("derive writes the description", "description: new desc\n" in out)
+out2, _ = gsd.derive("# The report card format\n", "references/x.md", "plt-grade-engineering-doc")
+check("a reference file gets the note first", out2.startswith("<!-- Generated from skills/plt-grade-doc/"))
+
+# 12. Derivation fails when the source loses what it relies on.
+_, e = gsd.derive(src.replace("# Grade a product document", "# Grade a document"), "SKILL.md",
+                  "plt-grade-engineering-doc", "d")
+check("a retitle that no longer matches fails", any("retitle" in x for x in e))
+_, e = gsd.derive(src.replace(gsd.LICENSE_LINE, ""), "SKILL.md", "plt-grade-engineering-doc", "d")
+check("a missing licence line fails", any("licence comment" in x for x in e))
+
+# 13. The live tree: every derived file matches what its source derives, and none is stray.
+d, e = gsd.build(json.load(open(os.path.join(gsd.ROOT, "manifest.json"), encoding="utf-8"))["bundles"])
+want, stray, errs = gsd.derive_all(d)
+check("live derivation has no errors", errs == [])
+check("live derived skills hold no stray file", stray == [])
+check("live derived files are fresh", all(open(p, "rb").read().decode("utf-8") == t for p, t in want.items()))
+
+# 14. The live tree: every bundle placed once, and the real ORDER covers the manifest exactly.
 with open(os.path.join(gsd.ROOT, "manifest.json"), encoding="utf-8") as f:
     live = json.load(f)["bundles"]
 d, e = gsd.build(live)
 check("live tree builds with no errors", e == [])
-check("live ORDER covers every bundle once", sorted(gsd.ORDER["all"]) == sorted(x["id"] for x in live))
+placed = [i for seq in gsd.ORDER.values() for i in seq]
+check("live ORDER covers every bundle once", sorted(placed) == sorted(x["id"] for x in live))
 
 print(f"{'OK' if not failed else 'FAIL'}  gen-skill-descriptions self-test: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

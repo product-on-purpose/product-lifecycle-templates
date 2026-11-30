@@ -2,7 +2,7 @@
 
 This file is the entry point for an LLM agent operating on this repository directly (cloned, opened in
 an editor, or handed a working directory), as distinct from [`README.md`](README.md), which is written
-for a human reader, and [`skills/plt-fill-template/SKILL.md`](skills/plt-fill-template/SKILL.md), which packages the same library for an agent framework
+for a human reader, and [`skills/plt-fill-template/SKILL.md`](skills/plt-fill-template/SKILL.md) (one of four skills, see below), which packages the same library for an agent framework
 that loads skills by convention. If you are an agent and you are reading this file first, everything
 below is enough to select a bundle, size it to your context budget, and fill it correctly without
 reading anything else first.
@@ -50,7 +50,7 @@ checked fresh in CI) and it is the whole selection surface. Each entry carries:
 | `approx_tokens` | An estimated token count **per size variant**, keyed by size (and by format, for the few bundles that ship more than one format; see below). Budget context before loading anything. |
 | `status` | Maturity. Every bundle in this library is currently `beta`: offered for use, not yet settled. |
 | `tags`, `aliases` | Match these against the job you were asked to do. `aliases` covers what practitioners actually call the type ("decision record" for `adr`, "cost-benefit analysis" for `business-case`). |
-| `trigger_name` | The phrase both skill descriptions list the type under. Two bundles can share one phrase, such as "product or sprint backlog", so it is not an identifier. Use `id` for that. |
+| `trigger_name` | The phrase its group's two skill descriptions list the type under. Two bundles can share one phrase, such as "product or sprint backlog", so it is not an identifier. Use `id` for that. |
 
 ### If you have the MCP server, you can skip the file reads
 
@@ -221,7 +221,7 @@ readable with nothing more than a file-read tool.
 
 **There is an install step, and which one you use decides whether the bundles are present at all.** The
 Claude Code plugin route clones the whole repository, so everything above is on disk. The
-`npx skills add` route installs the **two skills only**, about 47 KB, and none of the 59 bundles; each
+`npx skills add` route installs the **four skills only**, 16 files and about 107 KB, and none of the 59 bundles; each
 skill detects this and stops rather than writing a document it has no template for. The routes and how to
 verify each are in [`docs/how-to/installing.md`](docs/how-to/installing.md).
 
@@ -230,7 +230,9 @@ verify each are in [`docs/how-to/installing.md`](docs/how-to/installing.md).
 - [`README.md`](README.md) - the human-facing entry point: quick start, what makes a bundle
   best-in-class, and the full library table by family.
 - [`skills/plt-fill-template/SKILL.md`](skills/plt-fill-template/SKILL.md) - the same library packaged for an agent framework that discovers and loads
-  skills by convention, with a fill-and-grade workflow.
+  skills by convention, with a fill-and-grade workflow. It is one of four skills: `plt-fill-template` and
+  `plt-grade-doc` cover product documents, and `plt-fill-engineering-doc` and `plt-grade-engineering-doc`,
+  generated from them, cover engineering documents. Each can fill or grade any of the 59 types.
 - [`templates/methodology.md`](templates/methodology.md) - the authoring process and per-bundle
   Definition of Done that every bundle in this library is held to.
 - [`STATE.md`](STATE.md) - what is actually true of this repository today. Outranks every other document,

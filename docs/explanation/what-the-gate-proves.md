@@ -73,8 +73,9 @@ by itself, most of them opened by a real defect that shipped past a green gate f
   committed; these steps regenerate both in memory and fail if the committed copy has drifted.
 - **Skill description freshness** (`tools/gen-skill-descriptions.py --check`, plus its own self-test).
   Each skill's description is the list of type names an agent reads to decide whether to load it, so a
-  type missing from it may never trigger the skill. Both descriptions are generated from each bundle's
-  `trigger_name` and a hand-chosen order table, and this step fails if a description has drifted, if a
+  type missing from it may never trigger the skill. All four descriptions are generated from each bundle's
+  `trigger_name` and a hand-chosen order table, each listing its own family group's types, and this step fails
+  if a description has drifted, if a generated engineering skill file differs from what it derives from, if a
   bundle is missing from the order, or if a description would pass the 1,024-character cap. It proves
   every bundle is named, not that the name triggers: that takes a paid model run
   ([ADR 0093](../internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)).

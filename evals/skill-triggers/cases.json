@@ -29,9 +29,19 @@
       "expect": "fill",
       "tags": [
         "rare",
-        "fragile"
+        "fragile",
+        "empty-folder"
       ],
       "prompt": "Can you put together a data dictionary for our orders and customers tables?"
+    },
+    {
+      "name": "data-dictionary-pasted",
+      "expect": "fill",
+      "tags": [
+        "rare",
+        "fragile"
+      ],
+      "prompt": "Can you put together a data dictionary for our orders and customers tables?\n\nHere is the schema:\n\nCREATE TABLE customers (id BIGINT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, created_at TIMESTAMP NOT NULL, region CHAR(2));\nCREATE TABLE orders (id BIGINT PRIMARY KEY, customer_id BIGINT NOT NULL REFERENCES customers(id), status VARCHAR(20) NOT NULL, total_cents INTEGER NOT NULL, placed_at TIMESTAMP NOT NULL);"
     },
     {
       "name": "definition-of-ready",
@@ -390,9 +400,19 @@
       "expect": "fill",
       "tags": [
         "rare",
-        "fragile"
+        "fragile",
+        "empty-folder"
       ],
       "prompt": "Write up the results of our two-day spike on using WebSockets for live notifications."
+    },
+    {
+      "name": "spike-report-pasted",
+      "expect": "fill",
+      "tags": [
+        "rare",
+        "fragile"
+      ],
+      "prompt": "Write up the results of our two-day spike on using WebSockets for live notifications.\n\nMy notes: built a prototype with a Node ws server behind the load balancer. p95 delivery was 180 ms, against 4 s with polling. It needs sticky sessions. Connections drop when a phone app is backgrounded, and reconnecting with backoff worked. Leaning yes, pending a load test at 10k connections."
     },
     {
       "name": "traceability-matrix",

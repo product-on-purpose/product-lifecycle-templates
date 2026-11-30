@@ -115,9 +115,10 @@ jobs:
 
       # The skill descriptions (ADR 0093). Each description is the trigger list an agent reads to
       # decide whether to load the skill, and each bundle's trigger_name meta field holds the phrase
-      # it is listed under. This regenerates both descriptions from manifest.json and fails if either
-      # SKILL.md differs, if a bundle is missing from the list's order table, or if a description
-      # would pass the 1,024-character cap. The cap failure is the signal to split the skills.
+      # it is listed under. This regenerates all four descriptions from manifest.json and fails if any
+      # SKILL.md differs, if a generated engineering skill file differs from its product source, if a
+      # bundle is missing from its group's order table, or if a description would pass the
+      # 1,024-character cap. The cap failure is the signal to split a group again.
       - name: Skill description freshness
         run: python tools/gen-skill-descriptions.py --check
 
