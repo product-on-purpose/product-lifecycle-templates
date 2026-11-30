@@ -2606,7 +2606,7 @@ business case, arriving four days later: nothing here is invented for the brief 
 **phase measure**, sizes `[lean, full]` **provisional**, methodology **`growth/dual-track`** (the
 catalog's own value; descriptive only, not gated, per [the contract](contracts/experimentation-docs.md)
 section 2). Catalog id `experiment-design-doc` (catalog row 142, `docs/internal/catalog.md:217`; verbatim
-at `atlas/catalog-data.json:3615`). Catalog name "Experiment Design doc". Catalog aliases: `A/B test plan`,
+at `atlas/catalog-data.json:3627` as of `35c568bf`). Catalog name "Experiment Design doc". Catalog aliases: `A/B test plan`,
 `experiment brief`, `test design`. Catalog category: Analytics / Measurement. Catalog owner: PM / Data
 Scientist. Catalog purpose: "Define hypothesis, variants, metrics, and analysis for an experiment."
 Catalog contents: hypothesis, variants, primary/guardrail metrics, sample size, duration. Catalog
@@ -2616,7 +2616,10 @@ Catalog contents: hypothesis, variants, primary/guardrail metrics, sample size, 
 
 **`experiment-readout`** (shortened from the catalog id; see Bundle ids) - `experimentation-docs`, **phase measure**, sizes `[lean, full]` **provisional**, methodology
 **`growth`** (catalog value; descriptive only). Catalog id `experiment-readout-results-report` (catalog
-row 143, `docs/internal/catalog.md:218`; verbatim at `atlas/catalog-data.json:3641`). Catalog name
+row 143, `docs/internal/catalog.md:218`; verbatim at `atlas/catalog-data.json:3653` as of `35c568bf`; *(2026-11-30: this
+citation and the design doc's above it were remapped from lines 3641 and 3615, which were right when written at
+`cef91e55` and drifted as catalog rows were added above them; the commit pin keeps the next addition from
+breaking them silently.)*). Catalog name
 "Experiment Readout / Results report". Catalog aliases: `A/B test results`, `experiment analysis`.
 Catalog category: Analytics / Measurement. Catalog owner: Data Scientist / PM. Catalog purpose: "Report
 experiment outcomes and decision." Catalog contents: results, significance, learnings, decision, next

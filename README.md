@@ -106,6 +106,8 @@ Each section carries an HTML comment with what it wants, why it matters, guiding
 
 Strip the `<!-- ... -->` blocks once each section is written. Keep the `source_template` and `source_template_version` frontmatter: it is how anyone (including you, in six months) can tell where the document came from and which version of the shape it used.
 
+**How you know it worked:** no `{{` and no `<!--` are left, every heading the template gave you is still there under its own name, and you ran the guide's rubric against the text. If you have Python, `python tools/validate-fill.py <your file>` checks the shape for you, and `python tools/strip-template.py` does the stripping and stamps who filled it. Neither judges the content. [Filling a template](docs/how-to/filling-a-template.md#how-to-tell-it-worked) shows a passing run, and lists each failure and its fix.
+
 > **Filling one with an agent?** Point it at the bundle folder, not just the template. The `_guide.md` tells it when the type applies; the `_example.md` shows it what good looks like. To pick the right bundle in the first place, an agent reads [`manifest.json`](manifest.json), the machine catalog of every bundle's selectable fields (phase or classification, family, tags, sizes, aliases), generated from the metas and kept fresh by the gate. Installing the library as a unit **is** possible, and which route you pick decides whether the bundles come with it: see [`docs/how-to/installing.md`](docs/how-to/installing.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

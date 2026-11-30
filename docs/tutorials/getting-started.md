@@ -18,7 +18,9 @@ should have picked a template, filled it, and know whether you did it well.
 
 ## What a bundle is, and why there are eight files
 
-Pick any folder under [`templates/`](../../templates/) and you get eight files, not one. Using
+Pick any folder under [`templates/`](../../templates/) and you typically get eight files, not one. A bundle
+that ships a single size has seven, because it has no `_template-full.md`, and a bundle that ships more than one
+format, such as `product-vision`, has a template file per format. Using
 [`templates/prd/`](../../templates/prd/) (Product Requirements Document) as the running example:
 
 | File | What it is for |
@@ -75,9 +77,25 @@ metric, defined before build." Run down it before you call the document done.
 written. Keep the `source_template` and `source_template_version` fields in the frontmatter: they are how
 anyone, including you in six months, can tell which shape the document came from.
 
+**How you know it worked.** Search the file for `{{` and for `<!--`, and find neither. Check that every
+heading the template gave you is still there under its original name, and that you ran the rubric
+against the text. If you have Python, the clone can check the shape for you:
+
+```bash
+python tools/strip-template.py ~/my-project/docs/my-feature-prd.md --filled-by "Your Name"
+python tools/validate-fill.py ~/my-project/docs/my-feature-prd.stripped.md
+```
+
+The second command prints `OK  the document is structurally complete.` when the shape survived the fill,
+followed by three lines saying what it did not check. It does not judge the content; the rubric in step 5 does
+that, and its shape checks are looser than your own read. If a check fails, or the guide tells you this
+is the wrong document, [Filling a template](../how-to/filling-a-template.md#when-it-does-not-work) lists each
+failure and its fix.
+
 ## Lean or full: how to choose
 
-Every bundle ships at least two sizes, and the full variant's sections are always an ordered superset of
+Most bundles ship two sizes. Some ship only `lean`, because the type does not earn a second size, and
+their `_guide.md` explains why in its section on choosing a variant. Where both exist, the full variant's sections are always an ordered superset of
 the lean one's: nothing is renamed or reordered between them, so a lean document grows into a full one by
 adding sections, never by rewriting what is already there.
 
