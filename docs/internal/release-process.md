@@ -86,7 +86,7 @@ engineering pair's bodies are generated from the product pair's. Run `python too
 write them, and CI's `--check` fails if any drifts or a bundle is missing. Any change to a phrase or to the order is a trigger change, so it needs the trigger test above
 ([ADR 0093 (generated skill descriptions)](decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)).
 That test lives at [`evals/skill-triggers/`](../../evals/skill-triggers/README.md) since 2026-11-27. Run
-`python evals/skill-triggers/run.py --go`, at an estimated USD 18 to 21, and put its result in the release note. A
+`python evals/skill-triggers/run.py --go`, at an estimated USD 18 to 22 (USD 21.50 at v0.29.0), and put its result in the release note. A
 `BLOCK` line from it stops the release until the maintainer reads the result.
 
 ### 2. Read the downstream contract BEFORE choosing the version

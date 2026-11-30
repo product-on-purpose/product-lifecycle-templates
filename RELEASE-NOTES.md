@@ -6,6 +6,16 @@ library's own `release-notes` template, read [`docs/releases/`](docs/releases/).
 
 Newest first.
 
+## v0.29.0
+
+**The skills split into four, so new document types fit again.** Each skill's description lists the types it
+loads for, under a 1,024-character cap, and the two lists were full. Now `plt-fill-template` and `plt-grade-doc`
+list the 28 product-group types, and two new skills, `plt-fill-engineering-doc` and `plt-grade-engineering-doc`,
+list the 31 engineering-group types. Any of the four still fills or grades all 59 types. `user-research-plan`
+0.2.0 also gains a Diary Entries section. No MCP tool or install route changed.
+
+---
+
 ## v0.28.1
 
 **A patch: both skills now load for a competitive analysis.** In v0.28.0 neither skill's description named the new
