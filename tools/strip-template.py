@@ -13,7 +13,9 @@ A template that ships with `{{owner}}` still in it is the failure this whole lib
 a document that looks complete and is not. The methodology's own rule is that an inapplicable section
 gets "N/A" plus one line of why, never deletion and never a leftover placeholder. So an unfilled
 placeholder is an error by default, and `--allow-placeholders` exists only for the partial-save
-workflow, where the comments are the resume state and the document is not being shipped yet.
+workflow, where the comments are the resume state and the document is not being shipped yet. A partial
+save writes the document back unchanged, comments and all, and stamps nothing (fixed 2026-11-30; before
+that it stripped the comments, contrary to this paragraph).
 
 WHY THE COMMENTS ARE THE RESUME STATE.
 Guidance comments are what tells an author what each section wants. Stripping them is irreversible
@@ -175,6 +177,26 @@ def main(argv=None):
               "\n        for a partial save (which keeps the guidance comments as resume state)." + OFF)
         return 2
 
+    # A PARTIAL SAVE writes the document back with every guidance comment in place and stamps nothing.
+    # Until 2026-11-30 this path stripped the comments anyway, while this module's docstring, the refusal
+    # message above, the 0.6.0 changelog and both fill skills all said it kept them: a "saved" draft came
+    # back with its placeholders and without the guidance that says what each one wants, so it could be
+    # neither shipped nor resumed. No test checked it. The fill stamps are skipped too, because a draft
+    # that still carries placeholders has not been filled, and `fill_date` would record a fill that did
+    # not happen. A document with no placeholders left takes the normal path whether or not the flag is set.
+    if remaining:
+        target = args.file if args.in_place else (args.out or _default_out(args.file))
+        write(target, text)
+        kept = len(COMMENT_RE.findall(text))
+        print(GREEN + "OK" + OFF + "  " + os.path.basename(target) + ": partial save, "
+              + str(kept) + " guidance comment(s) kept as resume state, " + str(len(remaining))
+              + " placeholder(s) remaining, nothing stamped.")
+        print(DIM + "      Placeholders still unfilled: " + ", ".join(remaining[:8])
+              + ("..." if len(remaining) > 8 else "")
+              + ("\n      --filled-by was ignored: the fill stamps are written when the document ships."
+                 if args.filled_by else "") + OFF)
+        return 0
+
     today = datetime.date.today().isoformat()
     m = FRONTMATTER_RE.match(stripped)
     stamped_keys = []
@@ -195,8 +217,6 @@ def main(argv=None):
     if stamped_keys:
         summary += ", stamped " + ", ".join(stamped_keys) + " (" + today + ")"
     print(GREEN + "OK" + OFF + "  " + os.path.basename(target) + ": " + summary + ".")
-    if remaining:
-        print(DIM + "      Placeholders were allowed: " + ", ".join(remaining[:8]) + OFF)
     return 0
 
 

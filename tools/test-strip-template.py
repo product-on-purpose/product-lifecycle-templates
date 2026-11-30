@@ -142,6 +142,17 @@ def main():
     code, out = run(doc("## Alpha\n\n" + GUIDANCE + "\n{{later}}\n"), ["--allow-placeholders"])
     check("--allow-placeholders lets an unfilled document through", code == 0, code)
     check("  and the placeholder is preserved, not silently dropped", "{{later}}" in out, out)
+    # The resume state. Until 2026-11-30 this path stripped the comments while every description of it
+    # said they were kept, and no assertion here noticed, because the two checks above were all there was.
+    check("  and the guidance comments are KEPT as resume state", GUIDANCE.strip() in out, out)
+    partial = doc("## Alpha\n\n" + GUIDANCE + "\n{{later}}\n")
+    code, out = run(partial, ["--allow-placeholders", "--filled-by", "Draft"])
+    check("  and a partial save stamps nothing, even with --filled-by", code == 0
+          and "filled_by:" not in out and "fill_date:" not in out, (code, out))
+    check("  so the partial save is the input, byte for byte", out == partial, out)
+    code, out = run(doc("## Alpha\n\n" + GUIDANCE + "\nfilled\n"), ["--allow-placeholders", "--filled-by", "X"])
+    check("  and with nothing left unfilled, the flag changes nothing: it strips and stamps",
+          code == 0 and "<!--" not in out and 'filled_by: "X"' in out, (code, out))
 
     print("\n" + DIM + "7. Documents that are not from this library" + OFF)
     code, out = run("# Plain\n\nNo frontmatter here.\n<!-- a note -->\n")

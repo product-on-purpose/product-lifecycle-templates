@@ -158,11 +158,12 @@ comment remains, and `source_template` plus the three fill fields are set. The M
 and `validate_fill` tools wrap the same two scripts. A pass is structural and loose: headings match by slug,
 so a changed level or case still passes, and an uppercase `{{Placeholder}}` or an unclosed `<!--` gets
 through. Search the file for `{{` and `<!--` yourself, and report the rubric result beside the pass rather than
-instead of it. Three traps: the check compares against the bundle's **current** template, so a document
-stamped with an older `source_template_version` can report a section added since as missing; no worked
-example passes it, because no example carries a fill stamp, so never use an example to test the check; and
-`--allow-placeholders` strips every guidance comment despite its refusal message saying it keeps them, so
-never use it to save a draft you mean to resume. [`docs/how-to/filling-a-template.md`](docs/how-to/filling-a-template.md#when-it-does-not-work)
+instead of it. Two traps: the check compares against the bundle's **current** template, so a document
+stamped with an older `source_template_version` can report a section added since as missing; and no worked
+example passes it, because no example carries a fill stamp, so never use an example to test the check. For a
+draft you mean to resume, `--allow-placeholders` writes the document back with every guidance comment kept
+and stamps nothing; it strips and stamps only once no placeholder is left. (Before 2026-11-30 it stripped
+the comments; a document saved that way has lost its resume state.) [`docs/how-to/filling-a-template.md`](docs/how-to/filling-a-template.md#when-it-does-not-work)
 maps each failure line to its fix.
 
 ## Families and the two axes

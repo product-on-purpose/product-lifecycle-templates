@@ -273,11 +273,12 @@ worse than an empty section, because it looks finished.
 Fill them, or replace their sections' blank content with "N/A" and a reason.
 
 **Saving a half-finished document.** Keep the draft as the file you are editing, with its guidance
-comments in place, and run `strip-template.py` only when you are ready to ship. Do not use
-`--allow-placeholders` to save a draft. Its refusal message says that flag keeps the guidance comments,
-but on 2026-11-30 it removed them: a lean PRD run with it came out with every comment gone and all 13
-placeholders left. Combined with `--in-place`, that would overwrite your draft and lose the guidance for
-the sections you have not written yet.
+comments in place, and run `strip-template.py` only when you are ready to ship. If a workflow needs the
+tool to write a draft anyway, `--allow-placeholders` does that: while placeholders remain, it writes the
+document back with every guidance comment kept and stamps nothing, and it prints `partial save`. Once no
+placeholder is left, the flag changes nothing, and the tool strips and stamps as usual. Before 2026-11-30
+this flag stripped the comments, so a draft saved with it before then has lost its guidance; copy the
+missing comments back from the template you started from.
 
 **A section is reported missing that you never had.** `validate-fill.py` checks your document against
 the bundle's current template, not the version your document records in `source_template_version`. If

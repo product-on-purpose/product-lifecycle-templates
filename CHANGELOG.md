@@ -20,8 +20,8 @@ people who want every change, release notes are for people who want to know what
   failure line of `tools/validate-fill.py` to its fix. It shows a real passing run of `tools/strip-template.py`
   followed by `validate-fill.py`, and says where the tool's checks are looser than a read. Before this change, the
   README's quick start and the tutorial named neither tool. Both gain a short pointer to that page, and so does
-  `AGENTS.md`, which also names three traps: the check compares against the bundle's current template, no worked
-  example passes it, and `--allow-placeholders` strips the guidance.
+  `AGENTS.md`, which also names two traps: the check compares against the bundle's current template, and no worked
+  example passes it.
 
 ### Changed
 
@@ -32,11 +32,15 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
-- **The two fill skills no longer tell an agent to save a draft with `--allow-placeholders`.** Their text said the
-  flag keeps the guidance comments as resume state. On 2026-11-30 it removed them, so a resumed fill would have lost
-  the guidance for every unwritten section. `plt-fill-template` now says to keep the draft file and strip only when
-  shipping, and `plt-fill-engineering-doc` is regenerated from it. The tool itself still behaves this way; its own
-  refusal message, docstring and the 0.6.0 entry below describe the intended behaviour, and no test checks it.
+- **`strip-template.py --allow-placeholders` now keeps the guidance comments, as it always claimed to.** Its
+  refusal message, its docstring, the 0.6.0 entry below and both fill skills all said a partial save keeps the
+  comments as resume state. In fact it stripped every one, so a saved draft came back with its placeholders and
+  without the guidance that says what each one wants. No test checked it. While placeholders remain, the flag now
+  writes the document back unchanged and stamps nothing, because a draft has not been filled yet; once none
+  remain, it strips and stamps as before. The MCP server's `stamp_and_strip` calls the same code, so its
+  `allow_placeholders` behaves the same way. `tools/test-strip-template.py` gains five assertions, and three of
+  them fail against the old code. Found by a Codex review of the fill guidance. A draft saved with the flag before
+  this fix has lost its comments; the filling how-to says how to restore them.
 - **The getting-started tutorial no longer says every bundle ships two sizes and eight files.** Some ship only
   `lean` and have seven files, and a bundle with more than one format has more than eight.
 - **ADR 0056 (build cost is measured) gains a correction dated 2026-11-30** for the two generator fixes that narrowed
