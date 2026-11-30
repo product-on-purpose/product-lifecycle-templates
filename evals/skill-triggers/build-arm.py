@@ -89,7 +89,14 @@ def main():
     args = ap.parse_args()
 
     out = os.path.abspath(args.out)
-    if os.path.commonpath([out, ROOT]) == ROOT:
+    try:
+        inside = os.path.commonpath([out, ROOT]) == ROOT
+    except ValueError:
+        # Windows raises when the two paths sit on different drives, as the
+        # default temp folder on C: and a checkout on E: do. A path on another
+        # drive cannot be inside the repository.
+        inside = False
+    if inside:
         sys.exit("--out must be outside the repository, so run output can never be committed")
     dst = os.path.join(out, f"arm-{args.label}")
     if os.path.exists(dst):

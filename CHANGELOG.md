@@ -12,6 +12,12 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-11-30
+
+A minor release: the skills split into four, by family group, so every description has room for new types
+again. One bundle changed (`user-research-plan` 0.2.0). No MCP tool or install route changed. Release note:
+[`docs/releases/v0.29.0.md`](docs/releases/v0.29.0.md).
+
 ### Added
 
 - **Two new skills, `plt-fill-engineering-doc` and `plt-grade-engineering-doc`, and the skills split by family
@@ -43,7 +49,7 @@ people who want every change, release notes are for people who want to know what
 - **The skill-trigger suite moves into the repository**, at `evals/skill-triggers/`. Its requests, 55 since the pasted pair below, check which
   skill a fresh agent loads. `run.py --go` runs the procedure a description change needs: every request at 5 runs
   on the new wording, and the fragile requests at 15 runs on both the new wording and the latest release. Its
-  scorer blocks the release when a fragile request drops 3 or more runs in 15. It costs an estimated USD 18 to 21 with four
+  scorer blocks the release when a fragile request drops 3 or more runs in 15. It costs an estimated USD 18 to 22 with four
   fragile requests, and `--smoke` proves the harness starts for USD 0.05.
 
 ### Changed
@@ -53,6 +59,13 @@ people who want every change, release notes are for people who want to know what
   3 or more fewer runs in 15. The original pair, which asks with an empty test folder, still runs at 15 and
   prints `READ`. On 2026-11-29 every loss the split showed came from that empty folder, and with the material
   pasted in, the split and v0.28.1 both loaded the right skill 15 of 15 times. The suite now holds 55 requests.
+
+### Fixed
+
+- **`evals/skill-triggers/build-arm.py` no longer crashes when the temp folder is on another drive.** On Windows,
+  `os.path.commonpath` raises an error for paths on different drives, so `run.py --go` stopped before its first
+  call from a checkout on E: with the default temp folder on C:. A path on another drive is now treated as
+  outside the repository, and a folder inside it is still refused.
 
 ## [0.28.1] - 2026-11-26
 
@@ -3703,7 +3716,8 @@ Named here because the release is `beta` and the gaps are the reason:
 - **The gate cannot check citation truth.** It proves a citation resolves, never that the source
   supports the claim. The 28 defects above were all invisible to it.
 
-[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.1...HEAD
+[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.26.0...v0.27.0

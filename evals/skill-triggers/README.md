@@ -19,7 +19,7 @@ records why.
 
 ```
 python evals/skill-triggers/run.py               # print the plan and its cost caps; spends nothing
-python evals/skill-triggers/run.py --go          # the release procedure, about USD 18 to 21 (an estimate)
+python evals/skill-triggers/run.py --go          # the release procedure, about USD 18 to 22 (USD 21.50 at v0.29.0)
 python evals/skill-triggers/run.py --smoke --go  # one request, one run, about USD 0.05
 ```
 

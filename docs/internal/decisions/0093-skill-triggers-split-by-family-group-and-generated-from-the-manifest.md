@@ -26,7 +26,10 @@ consulted: [claude]
   loads for the types its description names, for grading as well as filling.
 - **Status:** accepted on the merge of the pull request that ships the split, drafted 2026-11-29. The maintainer
   delegated the confirming runs and this pull request ("continue based on your best judgment"), and the merge is
-  the maintainer's read of both the shape and the changed rule. Proposed 2026-11-26. *(2026-11-26: the maintainer chose to build the parts that hold whatever the
+  the maintainer's read of both the shape and the changed rule. Proposed 2026-11-26. *(2026-11-30: the pull
+  request, #383, merged on 2026-11-29 on the maintainer's instruction to follow it through, given in a session
+  rather than as a recorded read of the six decisions below. `v0.29.0` released it on 2026-11-30. The maintainer
+  may confirm or reopen any of the six.)* *(2026-11-26: the maintainer chose to build the parts that hold whatever the
   shape, the field and the generator, before that run. They shipped in the same pull request as this record, and
   the generator reproduces both v0.28.1 descriptions character for character. See "What was built" below.)*
 
