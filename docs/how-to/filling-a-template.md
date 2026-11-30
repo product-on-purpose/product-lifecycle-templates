@@ -103,11 +103,10 @@ naturally.
 If a section genuinely does not apply to what you are writing, do not delete it. Write "N/A" and one
 line explaining why it does not apply, and leave the heading in place.
 
-This is not a formality. A missing section and a considered "N/A" look identical to a script, but they
-mean opposite things to a reader: one says nobody thought about this, the other says someone did and
-decided it did not apply, here is why. The library's own gate cannot tell the difference between an
-honest N/A and a deleted section (that judgment needs a human reader), so the discipline is yours to
-keep. It is also the difference between a document a reviewer trusts and one they have to
+This is not a formality. A deleted section and a considered "N/A" mean opposite things to a reader:
+one says nobody thought about this, the other says someone did and decided it did not apply, here is
+why. `tools/validate-fill.py` can tell a deleted heading from a kept one. No script can tell an honest
+"N/A" from a lazy one, because that judgment needs a human reader, so the discipline is yours to keep. It is also the difference between a document a reviewer trusts and one they have to
 cross-examine.
 
 ## Choosing and growing: lean, full, and when to move
@@ -176,14 +175,16 @@ most.
 A fill has worked when five things are true of the file you are about to ship. You can check all five
 by reading it, with no tools:
 
-1. **No `{{` is left anywhere.** Search the file for two opening braces. Every placeholder is replaced,
-   or its section says "N/A" with one line of why.
+1. **No `{{` is left anywhere.** Search the file for two opening braces. Every placeholder is replaced.
+   Where a section does not apply, its blank content is replaced by "N/A" and one line of why; an "N/A"
+   written above a leftover placeholder still leaves the placeholder in the file.
 2. **No `<!--` is left anywhere.** Every guidance comment is gone, including the preamble at the top.
 3. **Every heading the template gave you is still there, under its original name.** A section you
    added is fine. A section you deleted or renamed is not, because a reader cannot tell it from one
    nobody considered.
 4. **The frontmatter still names its source.** `source_template` and `source_template_version` are
-   present and unchanged.
+   present and unchanged, and so are the `size` field and, where the template has one, the `format`
+   field. Together they say which template the document came from.
 5. **You ran the guide's rubric against the text.** Each item you ticked points at a sentence you can
    find.
 
@@ -219,12 +220,23 @@ OK  the document is structurally complete.
       guide's rubric and a reader, not a script.
 ```
 
-The last three lines are part of the output, and they are accurate. A pass here means checks 1 to 4
-hold. It says nothing about check 5.
+The last three lines are part of the output, and they are accurate. The tool says nothing about check
+5, and it is looser than your own read on checks 1 to 4, so it supports that read rather than replacing
+it:
 
-If you deleted the comments by hand instead, `validate-fill.py` reports `provenance incomplete`.
-That is expected, because only `strip-template.py` stamps the three fill fields. Either run the strip
-step, or treat that one line as a known gap rather than a failure of the fill.
+- It matches a heading by a simplified form of its text, so `### SUMMARY!` counts as `## Summary`.
+  Keep each heading's level and wording as the template gave it, even though the tool does not insist.
+- It finds placeholders written in lower case, such as `{{owner}}`, and comments that open and close.
+  A stray `{{Owner}}` or an unclosed `<!--` gets past it, and a search for `{{` and `<!--` does not.
+- Of the provenance fields, it insists on `source_template` and the three fill fields. It does not
+  insist on `source_template_version`, which check 4 still asks you to keep.
+- Where a template's heading is itself a placeholder, as the ADR's `{{title}}` is, any heading at the
+  same level satisfies it. That is intended: you are meant to replace that heading's text.
+
+If you deleted the comments by hand instead, `validate-fill.py` reports `provenance incomplete`,
+because only `strip-template.py` stamps the three fill fields. Run the strip step on your hand-stripped
+file anyway, with `--filled-by`. It finds no comments to remove, stamps the three fields, and writes a
+`.stripped.md` copy for you to check and ship.
 
 ## When it does not work
 
@@ -244,23 +256,35 @@ worse than an empty section, because it looks finished.
 
 | The line says | What happened | What to do |
 |---|---|---|
-| `missing 1 of 7 declared section(s): Summary` | A heading the template declares is gone, usually because it was deleted or renamed. A `NOTE extra section(s)` line beside it names what the heading became. | Put the heading back under its original name. If the section does not apply, write "N/A" under it. |
-| `NOTE  extra section(s) not in the template` on its own | You added a section. | Nothing. Adding a section is allowed; only a missing one fails. |
-| `13 unfilled placeholder(s): date, doc_version, ...` | A `{{placeholder}}` is still in the text. | Replace each one, or mark its section "N/A" with a reason. |
+| `missing 1 of 7 declared section(s): Summary` | A heading the template declares is gone, usually because it was deleted or renamed. | Put the heading back under its original name. If the section does not apply, replace its blank content with "N/A" and a reason. |
+| `missing 10 of 17 declared section(s): ...`, far more than you touched | The tool is comparing against the wrong variant. The `size` or `format` field in the frontmatter was removed or changed, so it fell back to every section the bundle has. | Restore `size` (and `format`, if the template had one) to the value the copied template carried. Do not add sections to satisfy the list. |
+| `NOTE  extra section(s) not in the template: ...` | A heading in your document matches no section the template declares. It may be one you added, or the new name of one you renamed. | Nothing, if you added it: adding a section is allowed. If it is a renamed heading, a `missing` line will name the original; restore that name. |
+| `13 unfilled placeholder(s): date, doc_version, ...` | A `{{placeholder}}` is still in the text. | Replace each one, or replace its section's blank content with "N/A" and a reason. |
 | `8 guidance comment(s) remain` | Guidance comments are still in the file. | Run `strip-template.py`, or delete them by hand. |
-| `provenance incomplete, missing filled_by, fill_method, fill_date` | Nobody stamped who filled the document and when. | Run `strip-template.py --filled-by "Your Name"`. |
-| `no YAML frontmatter, so there is nothing to say where this came from` | The frontmatter block at the top was deleted, so the tool cannot find the template. | Restore it from the template you copied, then re-check. |
+| `provenance incomplete, missing filled_by, fill_method, fill_date` | Nobody stamped who filled the document and when. | Run `python tools/strip-template.py <your file> --filled-by "Your Name"`, then check the `.stripped.md` file it writes. |
+| `no YAML frontmatter, so there is nothing to say where this came from` | The frontmatter block at the top was deleted. | Rebuild it with your own values for title, owner and dates, and copy `source_template`, `source_template_version`, `size` and any `format` exactly from the template. Pasting the template's blank block back in brings its placeholders back too. |
+| `frontmatter carries no source_template, so this is not a document filled from this library` | The `source_template` line was removed. | Restore it from the template you copied. |
+| `no bundle named ...`, `has no format ...` or `has no size ...` | A frontmatter value names a bundle, format or size the library does not have, usually after a typo. | Copy the value exactly from the template you started from. |
+| `ERROR  no such file` | The path is wrong. | Check the path. A relative path is read from the folder you run the command in, which is the repository root. |
+| `sections.json is missing` | Your clone is incomplete or was edited. | Run `git status` in the clone, or clone it again. |
 
 **`strip-template.py` prints `REFUSED`.** It found placeholders left in the file, and it lists them.
-Fill them, or mark their sections "N/A". If you are saving a half-finished document to come back to,
-`--allow-placeholders` writes it anyway and keeps the guidance comments, so the next session knows what
-each section wants.
+Fill them, or replace their sections' blank content with "N/A" and a reason.
+
+**Saving a half-finished document.** Keep the draft as the file you are editing, with its guidance
+comments in place, and run `strip-template.py` only when you are ready to ship. Do not use
+`--allow-placeholders` to save a draft. Its refusal message says that flag keeps the guidance comments,
+but on 2026-11-30 it removed them: a lean PRD run with it came out with every comment gone and all 13
+placeholders left. Combined with `--in-place`, that would overwrite your draft and lose the guidance for
+the sections you have not written yet.
 
 **A section is reported missing that you never had.** `validate-fill.py` checks your document against
 the bundle's current template, not the version your document records in `source_template_version`. If
 the bundle gained a section since you copied it, that section shows as missing. The bundle's
-`_history.md` lists what changed in each version. Either add the new section, or leave the document as
-it is and keep the version it records.
+`_history.md` lists what changed in each version. Either add the new section and update
+`source_template_version` to match, or keep the old version and accept that the current check will keep
+reporting that section. To check against the version you filled from, run the tool from a checkout of
+the release that shipped it.
 
 Agents filling a document reach the same two checks through the skills or the MCP server's
 `validate_fill` and `stamp_and_strip` tools. [`AGENTS.md`](../../AGENTS.md) describes both routes.

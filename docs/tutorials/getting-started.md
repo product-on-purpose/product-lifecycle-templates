@@ -18,8 +18,9 @@ should have picked a template, filled it, and know whether you did it well.
 
 ## What a bundle is, and why there are eight files
 
-Pick any folder under [`templates/`](../../templates/) and you get eight files, not one; a bundle that
-ships a single size has seven, because it has no `_template-full.md`. Using
+Pick any folder under [`templates/`](../../templates/) and you typically get eight files, not one. A bundle
+that ships a single size has seven, because it has no `_template-full.md`, and a bundle that ships more than one
+format, such as `product-vision`, has a template file per format. Using
 [`templates/prd/`](../../templates/prd/) (Product Requirements Document) as the running example:
 
 | File | What it is for |
@@ -85,15 +86,16 @@ python tools/strip-template.py ~/my-project/docs/my-feature-prd.md --filled-by "
 python tools/validate-fill.py ~/my-project/docs/my-feature-prd.stripped.md
 ```
 
-The second command ends with `OK  the document is structurally complete.` when the shape survived the fill.
-It does not judge the content; the rubric in step 5 does that. If a check fails, or the guide tells you this
+The second command prints `OK  the document is structurally complete.` when the shape survived the fill,
+followed by three lines saying what it did not check. It does not judge the content; the rubric in step 5 does
+that, and its shape checks are looser than your own read. If a check fails, or the guide tells you this
 is the wrong document, [Filling a template](../how-to/filling-a-template.md#when-it-does-not-work) lists each
 failure and its fix.
 
 ## Lean or full: how to choose
 
 Most bundles ship two sizes. Some ship only `lean`, because the type does not earn a second size, and
-their `_guide.md` says so under "Pick a variant". Where both exist, the full variant's sections are always an ordered superset of
+their `_guide.md` explains why in its section on choosing a variant. Where both exist, the full variant's sections are always an ordered superset of
 the lean one's: nothing is renamed or reordered between them, so a lean document grows into a full one by
 adding sections, never by rewriting what is already there.
 

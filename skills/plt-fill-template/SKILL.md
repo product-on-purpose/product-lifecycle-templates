@@ -149,8 +149,10 @@ default path this skill walks), `batch` if an agent filled it in one pass from m
 `manual` if a person typed it themselves. When two apply, stamp the one that supplied the most content;
 when that is unclear, stamp `manual` rather than inventing precision. The full definitions are in
 `tools/strip-template.py`'s module docstring, beside the list the tool enforces. **It exits 2 rather than writing a file if any `{{placeholder}}` is left**, because a document
-that ships with a placeholder in it looks complete and is not. Pass `--allow-placeholders` for a partial
-save; the comments are the resume state, so keep them until you ship.
+that ships with a placeholder in it looks complete and is not. **For a partial save, keep the draft file
+itself and do not run the strip step until you ship;** the comments are the resume state. Do not reach for
+`--allow-placeholders` to save a draft: despite its refusal message, it strips every comment and keeps only
+the placeholders (checked 2026-11-30).
 
 **`validate-fill.py`** answers four questions against
 [`sections.json`](../../sections.json): is every section the template declared still present, is

@@ -260,7 +260,8 @@ generated once from the transcripts and trusted from then on.
 The 2026-10-21 boundary was too wide.** That correction says an Agent-tool subagent "counts toward a
 bundle only when the same session also built that bundle in a workflow". The `design-brief` session also
 ran the type's admission sweep and drafted its spec, so three agents from that earlier work were billed
-to the build. An Agent-tool subagent now also has to start after the build's first workflow agent. The
+to the build. An Agent-tool subagent that started earlier than the build's first workflow agent is now
+left out, when both start times are known; an agent with no recorded start keeps the old rule. The
 committed `design-brief` v0.1.0 report reads 11,563,997 weighted and $25.38 for 16 agents. PR #313
 records the figure before the fix as $44.40. Re-ingesting moved no other committed report.
 
@@ -269,7 +270,8 @@ The label change above does not make attribution exact for a run that judges sev
 section says a label prefix names the bundle. Admission sweep 7 labelled its 20 agents across five
 candidates. Run consensus then gave the whole run to `lean-ux-canvas`, the one candidate that later
 became a bundle. A workflow run whose labels carry two or more distinct `<prefix>/` values now counts
-toward no build, and its agents are marked `outside-build`. The committed `lean-ux-canvas` v0.1.0 report
+toward no build, and its agents are marked `outside-build`. The generator applies one check before this
+one: a run in which at least half the agents are already excluded is marked `excluded` instead. The committed `lean-ux-canvas` v0.1.0 report
 reads 8,760,076 weighted and $17.52 for 15 agents. PR #343 records the figure before the fix as $33.78
 for 35 agents. Re-ingesting changed no other committed report.
 

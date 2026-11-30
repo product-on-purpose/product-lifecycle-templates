@@ -18,14 +18,20 @@ people who want every change, release notes are for people who want to know what
   2026-11-12 found that neither the README nor the getting-started tutorial said either. `docs/how-to/filling-a-template.md`
   gains "How to tell it worked", a five-point check that needs no tools, and "When it does not work", which maps each
   failure line of `tools/validate-fill.py` to its fix. It shows a real passing run of `tools/strip-template.py`
-  followed by `validate-fill.py`. Before this change, no user-facing doc named either tool. The README's quick start,
-  the tutorial and `AGENTS.md` each gain a short pointer to that page. `AGENTS.md` also names two traps: the check
-  compares against the bundle's current template, and no worked example passes it.
+  followed by `validate-fill.py`, and says where the tool's checks are looser than a read. Before this change, the
+  README's quick start and the tutorial named neither tool. Both gain a short pointer to that page, and so does
+  `AGENTS.md`, which also names three traps: the check compares against the bundle's current template, no worked
+  example passes it, and `--allow-placeholders` strips the guidance.
 
 ### Fixed
 
+- **The two fill skills no longer tell an agent to save a draft with `--allow-placeholders`.** Their text said the
+  flag keeps the guidance comments as resume state. On 2026-11-30 it removed them, so a resumed fill would have lost
+  the guidance for every unwritten section. `plt-fill-template` now says to keep the draft file and strip only when
+  shipping, and `plt-fill-engineering-doc` is regenerated from it. The tool itself still behaves this way; its own
+  refusal message, docstring and the 0.6.0 entry below describe the intended behaviour, and no test checks it.
 - **The getting-started tutorial no longer says every bundle ships two sizes and eight files.** Some ship only
-  `lean`, and those have seven files.
+  `lean` and have seven files, and a bundle with more than one format has more than eight.
 - **ADR 0056 (build cost is measured) gains a correction dated 2026-11-30** for the two generator fixes that narrowed
   which agents count toward a build: PR #313 on 2026-10-22, and PR #343 on 2026-10-31. The decision is unchanged.
 - **Two citations into `atlas/catalog-data.json` in `docs/internal/tier2-specs.md` are remapped and pinned to a
