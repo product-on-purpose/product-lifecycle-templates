@@ -3,8 +3,8 @@ name: plt-fill-template
 description: Selects and fills a product-document template from a 59-bundle library, then grades it on that type's rubric. Use when writing a PRD, epic, user stories, use case, acceptance criteria, product or sprint backlog, change request, release notes, internal announcement, product vision, strategy or roadmap, Lean Canvas or Lean UX Canvas, positioning statement, competitive analysis, OKRs, North Star metric, problem statement, design brief, user research plan or report, project brief, business case, persona, or experiment design or readout.
 license: Apache-2.0
 metadata:
-  version: "0.28.1"
-  updated: 2026-11-25
+  version: "0.29.0"
+  updated: 2026-11-29
   category: documentation
   author: product-on-purpose
   status: experimental
