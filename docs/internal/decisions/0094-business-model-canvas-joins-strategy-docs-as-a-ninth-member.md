@@ -26,7 +26,8 @@ consulted: [claude]
   joins strategy-docs).
 - **The licence is decided, and is unusual for this library.** The canvas is published under Creative Commons
   Attribution-Share Alike 3.0. The maintainer chose to license this bundle's files under that licence, not to
-  avoid it. The library's other files stay Apache-2.0.
+  avoid it. The library's other files stay Apache-2.0. The licensed figure covers the canvas's block names, not
+  the book's guiding questions, so the guidance comments are the library's own words either way.
 - **What this does not admit.** It does not admit the Value Proposition Canvas. That canvas is placed separately,
   by [ADR 0095](0095-value-proposition-canvas-joins-discovery-docs-at-discover.md) (value-proposition-canvas
   joins discovery-docs).
@@ -54,7 +55,8 @@ admitting this canvas.
    canvases and session records are templatable through their written form), that is the written form.
    `lean-canvas` already ships a nine-box canvas as one section per box.
 3. **It is not duplicated.** No shipped bundle carries Key Partners, Key Activities, Key Resources or Customer
-   Relationships as fields. They appear only in `lean-canvas`, which names them as the blocks it replaced.
+   Relationships as fields. `lean-canvas` names them as the blocks it replaced, and three research logs mention
+   them.
 4. **It clears the software-audience check.**
    [ADR 0080](0080-admission-gains-a-software-audience-check.md) (the software-audience check) asks for a named
    source showing a software, UX or technology team using the document. Globant, a technology services company,
@@ -117,8 +119,8 @@ mapping and communicating established business models". It also quotes the oppos
 pre-product-market fit, start with Lean Canvas".
 
 **That scoping is the library's POSITION, not Osterwalder's.** His book says the canvas can "paint pictures of
-new or existing business models" (PDF p.48). SVPG writes of the "Business Model Canvas (or its popular
-derivative Lean Canvas)", which reads the two as one canvas. It adds that "A Canvas is especially helpful when you
+new or existing business models" (PDF p.48). SVPG names the Business Model Canvas "or its popular derivative
+Lean Canvas" as one tool, which reads the two as one canvas. It adds that "A Canvas is especially helpful when you
 are starting a new business, or creating an entirely new product line". The library keeps two bundles because the sources draw the
 stage line, and because the four blocks that differ ask different questions. The companion must state the
 boundary and name the overlap.
@@ -139,14 +141,21 @@ the canvas before the vision instead. The chain link is the library's POSITION, 
 
 **The maintainer chose on 2026-12-01 to license this bundle's files CC BY-SA 3.0.** The canvas figure in *Value
 Proposition Design* carries "Creative Commons Attribution-Share Alike 3.0" (PDF p.19). Strategyzer's usage page
-says the canvas is "released under Creative Commons license", without a version. Under this choice the bundle may
-follow Strategyzer's block prompts closely, with attribution. The other choice was to write every guidance
-comment in the library's own words, as `lean-canvas` does, and keep the bundle Apache-2.0.
+says the canvas is "released under Creative Commons license", without a version. The other choice was to keep the
+bundle Apache-2.0, with every guidance comment in the library's own words, as `lean-canvas` does.
+
+**The licence covers less than the choice assumed.** The licensed figure carries the nine block names and four
+header fields: "Designed for", "Designed by", "Date" and "Version". It carries no guiding questions. The guiding
+questions read so far are in *Business Model Generation*, whose copyright page says "All rights reserved" (PDF
+p.4). So under either choice the guidance comments must be the library's own words. What CC BY-SA adds is the
+right to reproduce the canvas itself, with attribution. Whether Strategyzer's downloadable canvas carries guiding
+questions under the same licence is unknown: the poster PDF did not load during the fresh read.
 
 **The choice was made on a premise the record corrects.** The maintainer's reply said that under the other choice
 the canvas "has been modified" and so should not carry its name. That other choice changes no block and no name;
 it changes only the guidance wording. The correction was given before this record was written, and the reply
-that followed did not switch. The maintainer may confirm or change the licence at this record's read.
+that followed did not switch. The finding above, that the licence does not cover the guiding questions, came
+after both. The maintainer may confirm or change the licence at this record's read.
 
 **This record changes no licence file.** The spec names where the licence must show: the bundle's own files,
 the README's licence section, `library.json`, the plugin's metadata and the website's bundle page. This is a
@@ -174,9 +183,14 @@ The exact text is in the contract diff that accompanies this record.
 2. **The boundary with `lean-canvas` is a stage line, not a structural one.** SVPG's one-canvas reading stands
    against it, and Osterwalder's own book covers new models too.
 3. **The chain position is argued, not sourced.** The alternative, before the vision, is stated above.
-4. **The software-audience evidence is a technology services company.** Globant's team designed its own
+4. **The chain now lists two canvases that a team may treat as alternatives.** The contract says its members
+   answer, "in order", questions an organization "cannot avoid". `lean-canvas`'s guide routes a team to one canvas
+   or the other by stage. A team with no new line under test needs no Lean Canvas, and a pre-product-market-fit
+   startup may have no running model to map. The chain reads as the full set of questions, not as a sequence every
+   team fills in.
+5. **The software-audience evidence is a technology services company.** Globant's team designed its own
    consulting offering, not a software product. Owlet's case comes from the publisher's own book.
-5. **The unproven surface grows.** The library's efficacy runs found that documents written with these
+6. **The unproven surface grows.** The library's efficacy runs found that documents written with these
    templates score no better than a strong generic-prompt control on decision-usefulness criteria. This bundle
    joins that surface.
 

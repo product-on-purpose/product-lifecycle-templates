@@ -314,7 +314,8 @@ allowed size shape. No built member changes phase or family.
 a seventh member, the second under the second cadence exception.** *(Proposed; it stops for the maintainer's
 read.)* `value-proposition-canvas` joins at `phase: discover`. Section 1's membership sentence admits it as
 written, because the canvas tests an offer's fit before anyone commits to building. Section 1's member list gains
-a bullet. The second cadence exception's wording is unchanged; the sentence that names its member now names two.
+a bullet. The second cadence exception's first two sentences are unchanged; the sentence that names its member
+now names two, and states the second member's subject and end condition.
 ADR 0095 weighed a third exception and chose this smaller change. Section 4 gains the member's shared-scenario
 bullet. **No enforcement obligation changed**: check K still gates `["discover", "define"]`, and `[lean]` is
 already an allowed size shape. No built member changes phase or family. ADR 0095 also records a condition this

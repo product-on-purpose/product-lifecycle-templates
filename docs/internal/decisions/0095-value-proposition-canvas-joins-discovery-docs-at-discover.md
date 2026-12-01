@@ -23,8 +23,8 @@ consulted: [claude]
   before then.
 - **Why an amendment, and how small.** The membership sentence admits the canvas as written. What blocks it is
   the cadence clause, because the canvas is revised while its hypotheses are tested. The clause's second
-  exception already covers that shape for `lean-ux-canvas`. This record names a second member under it, rather
-  than adding a third exception.
+  exception already covers that shape for `lean-ux-canvas`. This record names a second member under it, with its
+  own end condition, rather than adding a third exception.
 - **What this does not admit.** It does not admit the Business Model Canvas, which
   [ADR 0094](0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md) (business-model-canvas joins
   strategy-docs) places separately.
@@ -45,9 +45,10 @@ three of the four checks and parked it on the fourth, the software-audience chec
    is a customer profile of jobs, pains and gains. The other is a value map of products and services, pain
    relievers and gain creators. A fit step joins them.
 3. **It is not duplicated.** The customer side overlaps `user-persona`, `lean-ux-canvas` and `lean-canvas`
-   under other names. A full-text search of every bundle file on 2026-12-01 found no pain relievers or gain
-   creators anywhere, and nothing that maps an offer to a named pain or gain. That search lifts the fresh read's
-   headings-only reading of this check.
+   under other names. A search of every bundle file on 2026-12-01, tolerant of line wraps, found no "pain
+   reliever", "gain creator" or "value map" in any of them. That lifts the fresh read's headings-only reading.
+   Whether a bundle maps an offer to a named pain or gain in other words was not searched; the spec's research
+   should check.
 4. **It clears the software-audience check.**
    [ADR 0080](0080-admission-gains-a-software-audience-check.md) (the software-audience check) asks for a named
    source showing a software, UX or technology team using the document. Mihaela Negura, UX Lead for DNV's
@@ -119,9 +120,11 @@ team's experiments on them run". It "is finished when the team commits to buildi
 initiative".
 
 **The Value Proposition Canvas has that shape.** Its sources describe revision while hypotheses are tested, and
-an end when the ideas are validated and execution starts. So this record leaves the exception's wording alone.
-It changes only the sentence that names the member, from one member to two. A third exception would restate the
-second one.
+an end when the ideas are validated and execution starts. So this record leaves the exception's first two
+sentences alone. It changes the sentence that names the member: that sentence now names two, and states the
+second member's subject and end, "one value proposition's hypotheses, finished when its fit is validated and
+building begins". The added clause narrows the exception for this member; it does not widen it for the first. A
+third exception would restate the second one.
 
 ### The licence, and why it binds the build
 
@@ -139,8 +142,9 @@ not of specifying it. This is a reading of Strategyzer's terms, not legal advice
 ### What widens, and by how much
 
 - **Section 1's member list** gains a seventh bullet for the Value Proposition Canvas.
-- **Section 1's second cadence exception** names two members, `lean-ux-canvas` and `value-proposition-canvas`.
-  Its wording is otherwise unchanged. The first exception is untouched.
+- **Section 1's second cadence exception** names two members, `lean-ux-canvas` and `value-proposition-canvas`,
+  and states the second member's subject and end condition. Its first two sentences are unchanged. The first
+  exception is untouched.
 - **Section 4** gains the canvas's shared-scenario bullet.
 - **The header's Members line** and the change note record the new member and version `0.7.0`.
 
