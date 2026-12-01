@@ -18,8 +18,8 @@ family; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 202
 `lean-ux-canvas` ([ADR 0082](../decisions/0082-lean-ux-canvas-joins-discovery-docs-at-discover.md), assigned
 2026-10-30 at `phase: discover`; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-30),
 `value-proposition-canvas` ([ADR 0095](../decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md),
-proposed 2026-12-01 at `phase: discover`; not yet specced or built, and no bundle merges until Strategyzer's
-permission is recorded).
+proposed 2026-12-01 at `phase: discover`; specced the same day in [`tier2-specs.md`](../tier2-specs.md), not
+yet built; the maintainer deferred asking Strategyzer for permission on 2026-12-01 and chose to proceed).
 
 > **Resolved 2026-08-05, [ADR 0035](../decisions/0035-prototype-brief-fails-the-admission-test.md).**
 > `prototype-brief` was ratified as a **provisional** member, conditional on its own research passing
@@ -319,4 +319,4 @@ now names two, and states the second member's subject and end condition.
 ADR 0095 weighed a third exception and chose this smaller change. Section 4 gains the member's shared-scenario
 bullet. **No enforcement obligation changed**: check K still gates `["discover", "define"]`, and `[lean]` is
 already an allowed size shape. No built member changes phase or family. ADR 0095 also records a condition this
-contract does not govern: no bundle for the type merges until Strategyzer's permission is recorded.
+contract does not govern: Strategyzer's permission to include the canvas in software, which the maintainer deferred asking Strategyzer for permission on 2026-12-01 and chose to proceed.

@@ -17,10 +17,10 @@ consulted: [claude]
   order). The fresh read of 2026-11-30 had recommended parking it, because no source then read showed a team
   using it. The maintainer supplied that source: a DNV article in which a UX lead's team builds the canvas for a
   software application.
-- **The condition that binds the build.** Strategyzer requires its permission to include this canvas in
-  software. **No bundle PR for this type merges until Strategyzer's written permission is recorded**, or the
-  maintainer records a ruling that the library does not need it. The spec may be written and the bundle drafted
-  before then.
+- **Permission, deferred by the maintainer.** Strategyzer requires its permission to include this canvas in
+  software. This record first made that permission a condition of merging. On 2026-12-01 the maintainer ruled
+  otherwise: "I will defer asking strategyzer for permission and move forward." The build and the merge go
+  ahead. The request is deferred, not dropped, and the bundle is withdrawn or rewritten if Strategyzer objects.
 - **Why an amendment, and how small.** The membership sentence admits the canvas as written. What blocks it is
   the cadence clause, because the canvas is revised while its hypotheses are tested. The clause's second
   exception already covers that shape for `lean-ux-canvas`. This record names a second member under it, with its
@@ -28,8 +28,8 @@ consulted: [claude]
 - **What this does not admit.** It does not admit the Business Model Canvas, which
   [ADR 0094](0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md) (business-model-canvas joins
   strategy-docs) places separately.
-- **Status:** proposed 2026-12-01. It stops for the maintainer's read of this record and its contract diff. No
-  issue is filed and no spec is written until that read.
+- **Status:** proposed 2026-12-01. It stops for the maintainer's read of this record and its contract diff. Its spec is
+  written in [`tier2-specs.md`](../tier2-specs.md) for the same read. No issue is filed until that read.
 
 ## Context and Problem Statement
 
@@ -136,8 +136,15 @@ from us".
 
 **This library ships as a plugin and as an MCP server.** Whether a Markdown template served that way counts as
 software or as an adaptation is not settled. Strategyzer's own page advises that "it would be good business
-practice to first contact Strategyzer AG". So this record makes permission a condition of merging the bundle,
-not of specifying it. This is a reading of Strategyzer's terms, not legal advice, at medium confidence.
+practice to first contact Strategyzer AG". So this record first made permission a condition of merging the
+bundle, not of specifying it. This is a reading of Strategyzer's terms, not legal advice, at medium confidence.
+
+**The maintainer deferred the request on 2026-12-01 and chose to proceed.** The risk is stated, not smoothed
+over: the library would ship a canvas whose owner asks software makers to seek permission first. The bundle
+lowers that risk without removing it. It names the elements, quotes the book briefly with attribution, writes
+every guidance comment in the library's own words, reproduces no layout, and credits Strategyzer and the book
+prominently in every file, as the spec's credit design sets out. If Strategyzer objects, the bundle is withdrawn
+or rewritten to meet its terms.
 
 ### What widens, and by how much
 
@@ -154,8 +161,8 @@ shape. The exact text is in the contract diff that accompanies this record.
 
 ### What the decision costs, stated rather than smoothed over
 
-1. **The build may never ship.** If Strategyzer refuses or does not answer, the spec and any draft wait
-   indefinitely.
+1. **The bundle ships without Strategyzer's permission.** The maintainer deferred the request. If Strategyzer
+   later objects, the bundle is withdrawn or rewritten, and every install that already holds it keeps a copy.
 2. **The cadence exception now covers two members.** That is a smaller loosening than a third exception, but the
    exception's scope is now a pattern rather than one case.
 3. **The phase is argued against the book's own wider claim.** Page 22's "never ends" stands against `discover`.

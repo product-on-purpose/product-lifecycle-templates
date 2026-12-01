@@ -31,8 +31,8 @@ consulted: [claude]
 - **What this does not admit.** It does not admit the Value Proposition Canvas. That canvas is placed separately,
   by [ADR 0095](0095-value-proposition-canvas-joins-discovery-docs-at-discover.md) (value-proposition-canvas
   joins discovery-docs).
-- **Status:** proposed 2026-12-01. It stops for the maintainer's read of this record and its contract diff. No
-  issue is filed and no spec is written until that read.
+- **Status:** proposed 2026-12-01. It stops for the maintainer's read of this record and its contract diff. Its spec is
+  written in [`tier2-specs.md`](../tier2-specs.md) for the same read. No issue is filed until that read.
 
 ## Context and Problem Statement
 

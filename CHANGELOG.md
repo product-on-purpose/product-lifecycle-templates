@@ -34,9 +34,10 @@ people who want every change, release notes are for people who want to know what
   `classification: utility`, as a ninth member, and records the maintainer's choice to license that bundle's files
   CC BY-SA 3.0. ADR 0095 (proposed) places the Value Proposition Canvas in `discovery-docs` at `phase: discover`,
   under the contract's second cadence exception beside `lean-ux-canvas`. A DNV article, supplied by the
-  maintainer, clears its software-audience check. No bundle for it merges until Strategyzer grants permission to
-  include the canvas in software. The `strategy-docs` contract moves to `0.6.0` and `discovery-docs` to `0.7.0`.
-  No bundle, spec, catalog row or issue changes yet.
+  maintainer, clears its software-audience check. Strategyzer asks software makers to seek its permission first; the
+  maintainer deferred that request on 2026-12-01 and chose to proceed. The `strategy-docs` contract moves to `0.6.0` and `discovery-docs` to `0.7.0`.
+  Both specs are written in `tier2-specs.md`, with a shared design for crediting
+  Strategyzer and the two books. No bundle, catalog row or issue changes yet.
 
 ### Fixed
 
