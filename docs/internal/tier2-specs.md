@@ -1,13 +1,11 @@
 # Tier-2 build-out: per-type specs and progress
 
 Companion to [`buildout-specs.md`](buildout-specs.md), which is the **Tier-1 floor** spec sheet and says so
-in its own heading. That floor is complete, and this file is where a Tier-2 type's per-type judgment lives
-instead.
+in its own heading. That floor is complete, and this file is where a Tier-2 type's per-type judgment lives instead.
 
 It exists because the build runbook has a hole. [`bundle-pipeline.md`](bundle-pipeline.md) and the
 `build-bundle` command both name "the type's spec in `buildout-specs.md`" as required reading before a build starts, and for a Tier-2 type there is no such entry and never was. The first Tier-2 build would
-otherwise have been exactly what `buildout-specs.md`'s preamble says a spec sheet prevents: "an open-ended
-design task" rather than "a spec-driven execution".
+otherwise have been exactly what `buildout-specs.md`'s preamble says a spec sheet prevents: "an open-ended design task" rather than "a spec-driven execution".
 
 > **A spec here is not a decision to build.** Build order is the maintainer's own preference and need
 > ([ADR 0041](decisions/0041-maintainer-preference-sets-the-build-order.md)), and nothing on this page
@@ -9193,52 +9191,63 @@ company would break the family's rule.
 publisher's site and to the books on Amazon, with images. This section sets that design once. Both specs below
 point to it, and the review checks both bundles against it.
 
+**The website renders the guide, so the guide carries the full block.** `scripts/gen-site.mjs` inlines each
+bundle's guide into its MDX page and fences the template and the example. It links the companion and never
+inlines it. A credit block in the companion alone would never appear on the website.
+
 **What every file carries.**
 
 | File | What it carries |
 |---|---|
-| Companion | A **Credit, and where to go deeper** block between the opening line and section 1. It names the canvas's creators, links Strategyzer's own canvas page, and shows both books' covers, each cover linked to its Amazon page. It ends with a non-affiliation line. Section 2 (Origins and evolution) tells the canvas's story at full length |
-| Guide | One line under the title: the canvas's name, its creators, a link to Strategyzer's canvas page and a pointer to the companion's credit block |
-| Template | A visible attribution line under the title, kept when the guidance comments are stripped, so every filled document carries it |
-| Example | The same attribution line as the template |
+| Guide | The **Credit, and where to go deeper** block, between the title and "When to use". This is the block the website shows |
+| Companion | The same block, for readers on GitHub, between the opening line and section 1. Section 2 (Origins and evolution) tells the canvas's story at full length |
+| Template | The credit inside the opening comment block, as `lean-canvas` credits Maurya, plus a frontmatter field, `canvas_credit`, that survives the strip. The body stays headings, placeholders and tables, as the family contracts' section 5 requires |
+| Example | The same frontmatter field, filled |
 | Research log | The two books as maintainer-supplied sources, cited by PDF page |
 
-**The two books, verified on 2026-12-01.** Each title and author list below comes from the book's Amazon page;
-each ISBN resolves on Open Library; each cover was viewed before use.
+**The two books, verified on 2026-12-01.** Each title and author list matches the book's Amazon product page.
+Each ISBN resolves on Open Library. Each cover image below was opened and viewed before use.
 
-| Book | ISBN-13 | Amazon | Cover image |
+| Book | ISBN-13 | Amazon | Cover image (Open Library cover id) |
 |---|---|---|---|
-| Alexander Osterwalder and Yves Pigneur, *Business Model Generation: A Handbook for Visionaries, Game Changers, and Challengers* (Wiley, 2010) | 9780470876411 | <https://www.amazon.com/dp/0470876417> | <https://covers.openlibrary.org/b/isbn/9780470876411-M.jpg> |
-| Alexander Osterwalder, Yves Pigneur, Gregory Bernarda and Alan Smith, *Value Proposition Design: How to Create Products and Services Customers Want* (Wiley, 2014) | 9781118968055 | <https://www.amazon.com/dp/1118968050> | <https://covers.openlibrary.org/b/isbn/9781118968055-M.jpg> |
+| Alexander Osterwalder and Yves Pigneur, *Business Model Generation: A Handbook for Visionaries, Game Changers, and Challengers* (Wiley, 2010) | 9780470876411 | <https://www.amazon.com/dp/0470876417> | <https://covers.openlibrary.org/b/id/15105941-M.jpg> |
+| Alexander Osterwalder, Yves Pigneur, Gregory Bernarda and Alan Smith, *Value Proposition Design: How to Create Products and Services Customers Want* (Wiley, 2014) | 9781118968055 | <https://www.amazon.com/dp/1118968050> | <https://covers.openlibrary.org/b/id/10196731-M.jpg> |
 
-**The block's shape, for the build to fill.** The cover images are hot-linked from Open Library's covers
-service and never committed, because a cover is the publisher's copyrighted art. Each cover sits inside its
-Amazon link, at a fixed width, with alt text naming the book:
+**Why cover ids, and why hot-linked.** Open Library's Covers API page says access by keys other than the cover
+id is rate-limited, "only 100 requests/IP are allowed for every 5 minutes", so the block uses the cover-id URLs.
+The page asks public sites to point at `covers.openlibrary.org` and appreciates "A courtesy link back to Open
+Library", so the block links each book's Open Library page. The covers are never committed, because a cover is
+the publisher's art.
+
+**The block's shape, for the build to fill.** It uses Markdown image syntax inside each Amazon link. A raw HTML
+`<img>` tag would break the MDX page the site generates, because the generator relies on guides carrying no
+tags.
 
 ```markdown
 > **Credit, and where to go deeper.** The Business Model Canvas was created by Alexander Osterwalder with
-> Yves Pigneur, and is published by [Strategyzer](https://www.strategyzer.com/library/the-business-model-canvas)
-> under Creative Commons Attribution-Share Alike 3.0. ... (the build writes the rest)
+> Yves Pigneur, and Strategyzer publishes it at
+> [strategyzer.com](https://www.strategyzer.com/library/the-business-model-canvas). ... (the build writes the rest)
 >
-> [<img src="https://covers.openlibrary.org/b/isbn/9780470876411-M.jpg" alt="Cover of Business Model Generation" width="120">](https://www.amazon.com/dp/0470876417)
-> [<img src="https://covers.openlibrary.org/b/isbn/9781118968055-M.jpg" alt="Cover of Value Proposition Design" width="120">](https://www.amazon.com/dp/1118968050)
+> [![Cover of Business Model Generation](https://covers.openlibrary.org/b/id/15105941-M.jpg)](https://www.amazon.com/dp/0470876417)
+> [![Cover of Value Proposition Design](https://covers.openlibrary.org/b/id/10196731-M.jpg)](https://www.amazon.com/dp/1118968050)
 >
-> This library is not affiliated with or endorsed by Strategyzer AG, and these are not affiliate links.
+> Cover images from [Open Library](https://openlibrary.org/isbn/9780470876411). This library is not affiliated
+> with or endorsed by Strategyzer AG, and these are not affiliate links.
 ```
 
 **"Exciting" means enthusiastic and true.** The block says plainly why a reader should get the books: what each
 one teaches that a template cannot, in the books' own terms. *Business Model Generation*'s cover says it was
-"Co-created by an amazing crowd of 470 practitioners from 45 countries"; a claim like that is quoted and
-attributed, never restated as the library's own. The block makes no claim about sales, influence or rankings
+"Co-created by an amazing crowd of 470 practitioners from 45 countries" (PDF p.1); a claim like that is quoted
+and attributed, never restated as the library's own. The block makes no claim about sales, influence or rankings
 that no logged source supports, and it does not say the canvas or the books are proven to work. The library's
 own limits, in `AGENTS.md`, still apply.
 
 **What the disclosure does not do.** It does not use Strategyzer's logo or the canvas's graphic layout. It does
 not imply that Strategyzer reviewed or approved the bundle. It does not use affiliate tags.
 
-**Where the website shows it.** The site renders each bundle's companion, so the block and its covers appear on
-both bundle pages. The build checks that the images render there and that Starlight does not strip the `<img>`
-tags. If it does, the fallback is Markdown image syntax inside the same links.
+**What the build must check.** The generated bundle pages render both covers and both links. The guide shape
+checks still pass with the block in place. `validate-fill.py` accepts a filled document carrying
+`canvas_credit`. If any of these fails, the build reports it and the maintainer chooses the fallback.
 
 ---
 
@@ -9290,7 +9299,8 @@ consulting". Check 2 does not apply to a `classification` member.
 
 *Business Model Generation* takes the blocks in this order, from the customer outward (PDF pp.27 to 47). Each
 block's lead question is the book's; the guidance comments must ask in the library's own words, because the
-book is "All rights reserved" (PDF p.4).
+book is "All rights reserved" (PDF p.4). Each question passed a raw check against the book's text on
+2026-12-01; on pages 33, 35 and 47 a printed page number interrupts the extracted sentence.
 
 | # | Section | The book's lead question (PDF page) |
 |---|---|---|
@@ -9326,7 +9336,10 @@ model belongs in `business-case`. A new line's untested model belongs in `lean-c
 #### The licence
 
 **CC BY-SA 3.0 for this bundle's files** (the maintainer's choice, 2026-12-01; ADR 0094 records that the licence
-covers the canvas and not the book's guiding questions). The landing PR states the licence in the credit block,
+covers the canvas and not the book's guiding questions). **This spec recommends reopening that choice** (B3).
+As designed here, the bundle reproduces nothing the licensed figure covers: it names the nine blocks, writes
+its guidance in its own words and reproduces no layout. The licence would then add a second licence to the
+library and buy nothing the bundle uses. If the maintainer keeps CC BY-SA, the rest of this section applies. The landing PR states the licence in the credit block,
 in every file's attribution line, in the README's licence section, and in the bundle's `library.json` and plugin
 entries if they carry a licence field. A separate licence file in the bundle folder is added only if the gate
 accepts a file beyond the bundle's seven; the build checks that first. The review checks that no guidance comment adapts the
@@ -9337,9 +9350,10 @@ book's wording.
 **Recommended: a Business Model Canvas for Acme Analytics as it runs in FY26.** Confidence: medium.
 
 - It is dated inside FY26, which runs "February 2026 to January 2027" (`product-strategy_example.md:5`).
-- Its segments match the strategy's: the self-serve teams the strategy targets, which are "61 percent of new
-  accounts and 22 percent of revenue", and the enterprise base, "31 percent of revenue and under contract through
-  FY26" (`product-strategy_example.md`).
+- Its segments match the strategy's: the unaccompanied analysts the strategy targets, "61 percent of new
+  accounts and 22 percent of revenue", and the enterprise data-platform teams the strategy holds but does not
+  target, "31 percent of revenue and under contract through FY26" (`product-strategy_example.md:43-50` and
+  `:126`).
 - It contradicts no sibling, and it shows no embedded-analytics OEM line as running: that line is the Lean Canvas
   example's new model.
 - Its Versions table shows at least two dated revisions.
@@ -9372,11 +9386,11 @@ Nothing from them is committed except short attributed quotations.
 |---|---|---|---|
 | B1 | Classification | **A:** `utility` | B: `foundation` |
 | B2 | Chain position | **A:** second, just before the Lean Canvas | B: before the vision |
-| B3 | Licence | **A:** CC BY-SA 3.0, as ruled on 2026-12-01 | B: Apache-2.0, every comment in the library's own words |
+| B3 | Licence | **Recommended: B,** Apache-2.0, every comment in the library's own words, because the bundle as designed reproduces nothing the licence covers | A: CC BY-SA 3.0, **ruled on 2026-12-01**; it stands unless the maintainer switches |
 | B4 | Sizes | **A:** `[lean]` | B: `[lean, full]` |
 | B5 | Sections 10 and 11, Assessment and Versions | **A:** keep both, labelled POSITION | B: the nine blocks only |
 | B6 | The example | **A:** Acme as it runs in FY26 | B: the self-serve line alone |
-| B7 | The credit block | **A:** the design above, in every file | B: the companion only |
+| B7 | The credit block | **A:** the shared design: the full block in the guide and the companion, a `canvas_credit` frontmatter field in the template and example | B: the guide and companion only, no frontmatter field |
 | B8 | Build order | **A:** first, before the Value Proposition Canvas, which links back to it | B: second |
 
 ---
@@ -9404,8 +9418,9 @@ evidence is one team's statement, and the permission question is deferred, not s
 #### Permission: deferred by the maintainer
 
 **The maintainer ruled on 2026-12-01: "I will defer asking strategyzer for permission and move forward."** ADR
-0095 records the ruling and the risk. The build and the merge go ahead. The request to Strategyzer is deferred,
-not dropped. If Strategyzer objects, the bundle is withdrawn or rewritten to meet its terms.
+0095 records the ruling and the risk. This spec reads the ruling as: the build and the merge go ahead, the
+request to Strategyzer waits rather than lapses, and the bundle is withdrawn or rewritten if Strategyzer objects.
+That reading is not the maintainer's words, so choice V1 asks the maintainer to confirm it.
 
 #### Admission, phase and boundaries
 
@@ -9464,8 +9479,10 @@ words. Its files stay Apache-2.0, with the credit block stating Strategyzer's co
 
 #### The example: the Recurring Analyst and the Saved Views offer, recommended
 
-**Recommended: a Value Proposition Canvas for the Recurring Analyst segment against the Saved Views offer.**
-Confidence: medium.
+**Recommended: a Value Proposition Canvas for the Recurring Analyst segment against the candidate offer the
+design brief later chooses**: naming, saving and reopening a dashboard's lens. Confidence: medium-low. Before
+the brief, the offer has no settled name, so the canvas uses a working name and must contradict none of the
+candidates the brief's "The Chosen Concept" section weighs and sets aside.
 
 - It is dated in May 2026, after the 2026-05 Reporting friction study and before the design brief
   (`design-brief_example.md`, last updated 2026-06-01). It cites neither the design brief nor the PRD.
@@ -9499,9 +9516,9 @@ article, from the copy the maintainer supplied on 2026-12-01.
 
 | # | Choice | Recommended | Alternative |
 |---|---|---|---|
-| V1 | Permission | **A:** proceed now, as ruled on 2026-12-01; withdraw or rewrite if Strategyzer objects | B: hold the merge until Strategyzer answers |
+| V1 | Permission | **A:** confirm this spec's reading of the 2026-12-01 ruling: build and merge now, ask later, withdraw or rewrite if Strategyzer objects | B: build now, hold the merge until Strategyzer answers |
 | V2 | Family and phase | **A:** `discovery-docs`, `discover`, under the second exception | B: `strategy-docs`, `utility` |
 | V3 | Sizes | **A:** `[lean]` | B: `[lean, full]` |
 | V4 | Section 9, What to Test Next | **A:** keep it, labelled POSITION | B: end at Fit |
-| V5 | The example | **A:** the Recurring Analyst and Saved Views, May 2026 | B: the collaborative-analysis initiative |
-| V6 | The credit block | **A:** the design above, in every file | B: the companion only |
+| V5 | The example | **A:** the Recurring Analyst against the save-and-reopen candidate, late May 2026 | B: the collaborative-analysis initiative |
+| V6 | The credit block | **A:** the shared design, as in B7 | B: the guide and companion only |

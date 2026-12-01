@@ -318,5 +318,6 @@ a bullet. The second cadence exception's first two sentences are unchanged; the 
 now names two, and states the second member's subject and end condition.
 ADR 0095 weighed a third exception and chose this smaller change. Section 4 gains the member's shared-scenario
 bullet. **No enforcement obligation changed**: check K still gates `["discover", "define"]`, and `[lean]` is
-already an allowed size shape. No built member changes phase or family. ADR 0095 also records a condition this
-contract does not govern: Strategyzer's permission to include the canvas in software, which the maintainer deferred asking Strategyzer for permission on 2026-12-01 and chose to proceed.
+already an allowed size shape. No built member changes phase or family. ADR 0095 also records a matter this
+contract does not govern: Strategyzer asks software makers to seek its permission before including the canvas,
+and the maintainer deferred that request on 2026-12-01 and chose to proceed.

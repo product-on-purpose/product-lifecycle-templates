@@ -19,8 +19,10 @@ consulted: [claude]
   software application.
 - **Permission, deferred by the maintainer.** Strategyzer requires its permission to include this canvas in
   software. This record first made that permission a condition of merging. On 2026-12-01 the maintainer ruled
-  otherwise: "I will defer asking strategyzer for permission and move forward." The build and the merge go
-  ahead. The request is deferred, not dropped, and the bundle is withdrawn or rewritten if Strategyzer objects.
+  otherwise: "I will defer asking strategyzer for permission and move forward." This record reads that as:
+  the build and the merge go ahead, the request waits rather than lapses, and the bundle is withdrawn or
+  rewritten if Strategyzer objects. That reading is the record's, not the maintainer's words, and spec choice
+  V1 asks the maintainer to confirm it.
 - **Why an amendment, and how small.** The membership sentence admits the canvas as written. What blocks it is
   the cadence clause, because the canvas is revised while its hypotheses are tested. The clause's second
   exception already covers that shape for `lean-ux-canvas`. This record names a second member under it, with its
@@ -71,7 +73,7 @@ one bundle.
   design, so the honest phase is `discover`, as for `lean-ux-canvas`.
 - **A widening must be the smallest honest one.** Each cadence exception weakens the family's "written once"
   rule. A second member under an existing exception costs less than a third exception.
-- **A licence the library cannot meet blocks shipping, not specifying.**
+- **A licence restriction is stated where it binds, and the maintainer decides what it costs.**
 
 ## Considered Options
 
@@ -126,7 +128,7 @@ second member's subject and end, "one value proposition's hypotheses, finished w
 building begins". The added clause narrows the exception for this member; it does not widen it for the first. A
 third exception would restate the second one.
 
-### The licence, and why it binds the build
+### The licence, and the maintainer's ruling on it
 
 **Strategyzer restricts this canvas more tightly than the Business Model Canvas.** Its usage page says the canvas
 was "released with a slightly more restricted use guideline of Copyright". It allows inclusion in software, and
@@ -144,7 +146,7 @@ over: the library would ship a canvas whose owner asks software makers to seek p
 lowers that risk without removing it. It names the elements, quotes the book briefly with attribution, writes
 every guidance comment in the library's own words, reproduces no layout, and credits Strategyzer and the book
 prominently in every file, as the spec's credit design sets out. If Strategyzer objects, the bundle is withdrawn
-or rewritten to meet its terms.
+or rewritten to meet its terms. This last sentence is the record's reading of the ruling, confirmable at V1.
 
 ### What widens, and by how much
 
