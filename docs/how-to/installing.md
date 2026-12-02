@@ -10,14 +10,14 @@ tags:
 
 # Installing the library
 
-<!-- counts: bundles=59 -->
+<!-- counts: bundles=60 -->
 
 There are three routes. **They do not give you the same thing**, and the difference is not documented
 anywhere else because it was only discovered on 2026-08-08, by running the install for the first time.
 
 | Route | What you get | Use it when |
 |---|---|---|
-| **Claude Code plugin** | all four skills **and** all 59 bundles | you want the library to work. **This is the recommended route** |
+| **Claude Code plugin** | all four skills **and** all 60 bundles | you want the library to work. **This is the recommended route** |
 | **`npx skills add`** | the four skills only, about 107 KB | you use a non-Claude agent, or you want them to fetch what they need on demand |
 | **`git clone`** | everything, unmanaged | you are contributing, or you want to read the research |
 
@@ -37,7 +37,7 @@ refers to resolves.
 
 ### Check that it worked
 
-Ask your agent to list the available document types. It should read `manifest.json` and name 59 bundles.
+Ask your agent to list the available document types. It should read `manifest.json` and name 60 bundles.
 If it can read `manifest.json`, everything else in the library is reachable.
 
 ### The MCP server comes with it
@@ -93,7 +93,7 @@ still works.
 npx skills add product-on-purpose/product-lifecycle-templates
 ```
 
-**This installs the skills and not the library.** Sixteen files land, about 107 KB, and none of the 59
+**This installs the skills and not the library.** Sixteen files land, about 107 KB, and none of the 60
 bundles come with them. That is not a bug in this repository and it is not a bug in the CLI: a skill is a
 directory containing `SKILL.md`, the installer copies that directory, and this library's knowledge lives
 outside it in `templates/`.
@@ -136,7 +136,7 @@ folder on 2026-11-29, not from a fresh install.)*
 git clone https://github.com/product-on-purpose/product-lifecycle-templates.git
 ```
 
-Everything is present: 59 bundles, the research logs behind every claim, the gate, the evals. Nothing
+Everything is present: 60 bundles, the research logs behind every claim, the gate, the evals. Nothing
 manages updates for you.
 
 This is the right route if you want to **read** rather than **use**. The research logs are the part of

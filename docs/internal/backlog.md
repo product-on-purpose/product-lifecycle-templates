@@ -46,7 +46,7 @@ run and its label now reads `status:parked`.
 | Priority | P3: 3, P4: 1 |
 | Tier | Tier 2: 4 |
 
-Seventy candidate issues are closed: 59 built and 11 declined. The last to close was #361 (competitive-analysis). Four of the declined types,
+Seventy-one candidate issues are closed: 60 built and 11 declined. The last to close was #389 (business-model-canvas). Four of the declined types,
 `solution-brief`, `prototype-brief`, `manager-user-guide` and `product-discovery-plan`, never had a catalog row.
 
 **Admission sweep 7 ran on 2026-10-29, so "an admission sweep" is no longer the next action for its candidates.**
@@ -75,17 +75,17 @@ is in circulation.
 
 ## 3. The catalog by tier
 
-<!-- counts: statebuilt=59, statecandidate=153, stateoutofscope=2, tier1=25, tier1remaining=2 -->
+<!-- counts: statebuilt=60, statecandidate=152, stateoutofscope=2, tier1=25, tier1remaining=2 -->
 
-The catalog holds 214 types. Its `state` field reads 59 built, 153 candidate and 2 out of scope. Five of the
-153 were declined by record, so 148 types are still open.
+The catalog holds 214 types. Its `state` field reads 60 built, 152 candidate and 2 out of scope. Five of the
+152 were declined by record, so 147 types are still open.
 
 | Tier | Types | Built | Declined or out of scope | Still open |
 |---|---|---|---|---|
 | 1 | 27 | 25 | 2: `wireframe` and `interactive-prototype`, out of scope by [ADR 0030](decisions/0030-templating-scope-markdown-documents.md) | **0** |
-| 2 | 160 | 33 | 5, declined by record (below) | **122** |
+| 2 | 160 | 34 | 5, declined by record (below) | **121** |
 | 3 | 27 | 1 | 0 | **26** |
-| **All** | **214** | **59** | **7** | **148** |
+| **All** | **214** | **60** | **7** | **147** |
 
 The five Tier 2 types declined by record are `pi-release-retrospective`
 ([ADR 0049](decisions/0049-pi-release-retrospective-fails-the-admission-test.md)), `deployment-plan`
@@ -284,6 +284,9 @@ ADR 0077 keeps in `deliver`.
   member, carrying catalog entry 11. Its landing closes #361, and the define count stays at two. The same pull
   request bumps `positioning-statement` to 0.1.1, because its chain comment now names its place after the
   analysis. No candidate is queued now.
+- **2026-12-01, at landing.** `business-model-canvas` landed as the 60th bundle, the ninth `strategy-docs`
+  member, carrying catalog entry 4, placed second in the chain before `lean-canvas`. Its landing closes #389,
+  and the define count stays at two. The same pull request corrects `lean-canvas` prose and the catalog row 4.
 
 ## 6. What comes next, in order
 
@@ -455,7 +458,7 @@ happened to them since.
 
 | Type | Catalog | What the ranking found | Proposed next step |
 |---|---|---|---|
-| Business model canvas | 4 | No family admitted it cleanly, but its admission prior is strong, because `methodology.md` names Osterwalder as Tier 1. *(2026-11-14: admission sweep 8 recommended parking it with the Value Proposition Canvas, because Strategyzer's terms then barred reading. The maintainer lifted the terms rule that day and asked for a fresh read of both canvases with Strategyzer open.)* *(2026-11-30: not yet run; see the Value Proposition Canvas row in 9.1.)* *(Later on 2026-11-30: the fresh read ran. It recommends admitting this canvas, at medium-high confidence. Strategyzer ships the template, and Globant's report "Reinventing technology consulting" shows a technology services company's team using the canvas to design its own consulting products, and the book *Value Proposition Design* carries a case adopted with Owlet, a wearable-and-app company. On the main loop's reading, that passes the software-audience check (ADR 0080); the ruling is the maintainer's. The duplication check against `lean-canvas` passes at medium: four of the nine blocks ship in no bundle, against SVPG's reading of the two as one canvas. The canvas figure carries CC BY-SA 3.0, and how that sits with the library's Apache-2.0 is an open question. Admission would need a ninth `strategy-docs` question, a contract amendment that stops for the maintainer's read. Nothing is admitted or queued until the maintainer rules; see the 9.1 row for the digest.)* *(2026-12-01: the maintainer chose to admit the canvas. [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted the same day after the maintainer's read, places it in `strategy-docs` at `utility`, and issue #389 holds it at `status:queued`. Its files stay Apache-2.0: the maintainer first chose CC BY-SA 3.0, then switched at the read.)* | Sweep with the Value Proposition Canvas (9.1); `lean-canvas`, a canvas the same ranking also placed nowhere, has since joined `strategy-docs` by [ADR 0083](decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md) |
+| Business model canvas | 4 | No family admitted it cleanly, but its admission prior is strong, because `methodology.md` names Osterwalder as Tier 1. *(2026-11-14: admission sweep 8 recommended parking it with the Value Proposition Canvas, because Strategyzer's terms then barred reading. The maintainer lifted the terms rule that day and asked for a fresh read of both canvases with Strategyzer open.)* *(2026-11-30: not yet run; see the Value Proposition Canvas row in 9.1.)* *(Later on 2026-11-30: the fresh read ran. It recommends admitting this canvas, at medium-high confidence. Strategyzer ships the template, and Globant's report "Reinventing technology consulting" shows a technology services company's team using the canvas to design its own consulting products, and the book *Value Proposition Design* carries a case adopted with Owlet, a wearable-and-app company. On the main loop's reading, that passes the software-audience check (ADR 0080); the ruling is the maintainer's. The duplication check against `lean-canvas` passes at medium: four of the nine blocks ship in no bundle, against SVPG's reading of the two as one canvas. The canvas figure carries CC BY-SA 3.0, and how that sits with the library's Apache-2.0 is an open question. Admission would need a ninth `strategy-docs` question, a contract amendment that stops for the maintainer's read. Nothing is admitted or queued until the maintainer rules; see the 9.1 row for the digest.)* *(2026-12-01: the maintainer chose to admit the canvas. [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted the same day after the maintainer's read, places it in `strategy-docs` at `utility`, and issue #389 held it at `status:queued`. Its files stay Apache-2.0: the maintainer first chose CC BY-SA 3.0, then switched at the read.)* *(Built 2026-12-01 as the 60th bundle, the ninth `strategy-docs` member, closing #389.)* | Sweep with the Value Proposition Canvas (9.1); `lean-canvas`, a canvas the same ranking also placed nowhere, has since joined `strategy-docs` by [ADR 0083](decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md) |
 | Empathy map | 20 | No family admits it, and no admission prior was found beyond `user-persona`'s guide treating it as complementary | Re-test under ADR 0078, which postdates the ranking, against the interview snapshot (9.1) |
 | Product operating model / team topology doc | 7 | `standing-standards` admits it by analogy, with an unclear falsifier; admission prior unknown | Sweep |
 | Strategic theme / portfolio vision | 9 | `strategy-docs` admits it by analogy, strained against the four-question chain | Sweep |

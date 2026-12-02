@@ -3,6 +3,13 @@
 Change log for the `lean-canvas` bundle. Each entry records what changed and why, so a reader can tell a
 correction from a preference.
 
+## 0.1.0, corrected 2026-12-01 - the Business Model Canvas joins the chain before this type
+
+**A prose correction, not a template change**, so the version stays 0.1.0. [ADR 0094 (business-model-canvas joins strategy-docs as a ninth member)](../../docs/internal/decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md)
+placed the Business Model Canvas second in the `strategy-docs` chain, just before this type, so the guide, the
+companion and the example no longer call this type "second". The guide's "which document instead" row for an
+established business now links the built `business-model-canvas` bundle, with a dated note.
+
 ## 0.1.0 - 2026-10-30
 
 **Initial release.** Researched 2026-10-30, building on the 2026-10-11 Define sweep, the 2026-10-20
