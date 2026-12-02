@@ -16,7 +16,10 @@ family; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 202
 `design-brief` ([ADR 0079](../decisions/0079-design-brief-joins-discovery-docs-at-define.md), assigned
 2026-10-22 at `phase: define`; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built the same day),
 `lean-ux-canvas` ([ADR 0082](../decisions/0082-lean-ux-canvas-joins-discovery-docs-at-discover.md), assigned
-2026-10-30 at `phase: discover`; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-30).
+2026-10-30 at `phase: discover`; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-30),
+`value-proposition-canvas` ([ADR 0095](../decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md),
+accepted after the maintainer's read, assigned 2026-12-01 at `phase: discover`; specced the same day in
+[`tier2-specs.md`](../tier2-specs.md); not yet built; the maintainer deferred asking Strategyzer for permission on 2026-12-01 and chose to proceed).
 
 > **Resolved 2026-08-05, [ADR 0035](../decisions/0035-prototype-brief-fails-the-admission-test.md).**
 > `prototype-brief` was ratified as a **provisional** member, conditional on its own research passing
@@ -61,7 +64,11 @@ that precede every product decision:
 - a **Lean UX Canvas** frames one initiative's business problem, outcomes, users and candidate solutions as
   hypotheses, and names what to learn first and the least work that will learn it, before anyone commits to
   building (added 2026-10-30,
-  [ADR 0082](../decisions/0082-lean-ux-canvas-joins-discovery-docs-at-discover.md)).
+  [ADR 0082](../decisions/0082-lean-ux-canvas-joins-discovery-docs-at-discover.md));
+- a **Value Proposition Canvas** maps one customer segment's jobs, pains and gains against what an offer does to
+  relieve those pains and create those gains, and names the fit still to be confirmed by customers, before anyone
+  commits to building (added 2026-12-01,
+  [ADR 0095](../decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md)).
 
 Another candidate, `prototype-brief`, would have said what to build cheaply first, in order to find out
 whether the team is right. It was tested and did not ship: no named source publishes it as a written document
@@ -93,7 +100,10 @@ exception.
 frames one initiative's hypotheses may be revised while the team's experiments on them run, because its sources
 describe the team returning to it after each experiment. It is finished when the team commits to building,
 changes course or stops the initiative, and it never becomes a standing instrument revised on a cadence.
-`lean-ux-canvas` is that member, and no other member takes this exception.
+`lean-ux-canvas` is that member. `value-proposition-canvas` is a second member under this exception (added
+2026-12-01, [ADR 0095](../decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md)), for
+one value proposition's hypotheses, finished when its fit is validated and building begins. No other member
+takes this exception.
 
 **On `prototype-brief`: tested 2026-08-05 and not admitted** (kept for the reasoning it records). It was a
 **new type**, added by
@@ -179,7 +189,10 @@ than inventing a new company.
   [`tier2-specs.md`](../tier2-specs.md));
 - the **Lean UX Canvas** frames the collaborative analysis that the FY26 roadmap's Later lane says "Nobody has
   shaped", dated after the roadmap and citing no later document (added 2026-10-30, ADR 0082; its example is set
-  out in [`tier2-specs.md`](../tier2-specs.md)).
+  out in [`tier2-specs.md`](../tier2-specs.md));
+- the **Value Proposition Canvas** maps the Recurring Analyst's jobs, pains and gains against what Acme offers,
+  dated before the documents it anticipates and citing none of them (added 2026-12-01, ADR 0095; its spec
+  in [`tier2-specs.md`](../tier2-specs.md) sets the constraints).
 
 `prototype-brief`'s bullet, which would have commissioned a cheap test of an unproven assumption, is removed:
 it was tested and did not ship (ADR 0035), and it never had an example to chain.
@@ -296,3 +309,17 @@ hypotheses and is revised while their experiments run. The first exception's wor
 exception" still refer to that first exception only. Section 4 gains the member's shared-scenario bullet.
 **No enforcement obligation changed**: check K still gates `["discover", "define"]`, and `[lean]` is already an
 allowed size shape. No built member changes phase or family.
+
+**0.7.0, 2026-12-01, [ADR 0095](../decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md):
+a seventh member, the second under the second cadence exception.** *(Accepted 2026-12-01 after the maintainer's
+read.)* `value-proposition-canvas` joins at `phase: discover`. Section 1's membership sentence admits it as
+written, because the canvas tests an offer's fit before anyone commits to building. Section 1's member list gains
+a bullet. The second cadence exception's first two sentences are unchanged; the sentence that names its member
+now names two, and states the second member's subject and end condition.
+ADR 0095 weighed a third exception and chose this smaller change. Section 4 gains the member's shared-scenario
+bullet. **No enforcement obligation changed**: check K still gates `["discover", "define"]`, and `[lean]` is
+already an allowed size shape. No built member changes phase or family. ADR 0095 also records a matter this
+contract does not govern: Strategyzer asks software makers to seek its permission before including the canvas,
+and the maintainer deferred that request on 2026-12-01 and chose to proceed. At the read the maintainer
+confirmed that the build and the merge go ahead, and that the bundle is withdrawn or rewritten if Strategyzer
+objects.

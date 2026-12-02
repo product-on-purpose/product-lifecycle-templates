@@ -1,21 +1,24 @@
 # Family Contract: strategy-docs
 
-Status: adopted 2026-07-25 ([ADR 0027](../decisions/0027-adopt-strategy-docs-family-contract.md)); amended 2026-10-12 ([ADR 0070](../decisions/0070-north-star-metrics-joins-strategy-docs-as-a-fifth-member.md)); amended 2026-10-19 ([ADR 0076](../decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md)); amended 2026-10-30 ([ADR 0083](../decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md)); amended 2026-11-14 ([ADR 0091](../decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md))
+Status: adopted 2026-07-25 ([ADR 0027](../decisions/0027-adopt-strategy-docs-family-contract.md)); amended 2026-10-12 ([ADR 0070](../decisions/0070-north-star-metrics-joins-strategy-docs-as-a-fifth-member.md)); amended 2026-10-19 ([ADR 0076](../decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md)); amended 2026-10-30 ([ADR 0083](../decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md)); amended 2026-11-14 ([ADR 0091](../decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md)); amended 2026-12-01 ([ADR 0094](../decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md))
 Applies to: every bundle declaring `family: strategy-docs` in its meta
 Members at adoption: none built yet (product-vision, product-strategy, product-roadmap, okrs are the planned members)
-Members: product-vision, product-strategy, product-roadmap, okrs, north-star-metrics ([ADR 0070](../decisions/0070-north-star-metrics-joins-strategy-docs-as-a-fifth-member.md), assigned and specced 2026-10-12 in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-12), positioning-statement ([ADR 0076](../decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md), assigned and specced 2026-10-19 in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-20), lean-canvas ([ADR 0083](../decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md), assigned and specced 2026-10-30 in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-30), competitive-analysis ([ADR 0091](../decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md), accepted after the maintainer's read, assigned 2026-11-14; specced 2026-11-17 in [`tier2-specs.md`](../tier2-specs.md); built 2026-11-22)
+Members: product-vision, product-strategy, product-roadmap, okrs, north-star-metrics ([ADR 0070](../decisions/0070-north-star-metrics-joins-strategy-docs-as-a-fifth-member.md), assigned and specced 2026-10-12 in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-12), positioning-statement ([ADR 0076](../decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md), assigned and specced 2026-10-19 in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-20), lean-canvas ([ADR 0083](../decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md), assigned and specced 2026-10-30 in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-30), competitive-analysis ([ADR 0091](../decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md), accepted after the maintainer's read, assigned 2026-11-14; specced 2026-11-17 in [`tier2-specs.md`](../tier2-specs.md); built 2026-11-22), business-model-canvas ([ADR 0094](../decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted after the maintainer's read, assigned 2026-12-01; specced the same day in [`tier2-specs.md`](../tier2-specs.md); not yet built)
 Modeled on: the governance-docs contract (the first on the `classification` axis), on the delivery-docs and decision-docs contracts, on the pm-skills family-contract pattern
 Axis: `classification`, spanning **two values** (`foundation` and `utility`); this is the first family to use a value **set** rather than a single value (see [ADR 0023](../decisions/0023-resolve-the-tier-1-family-taxonomy.md))
-Version: 0.5.1 (changes to an obligation require a decision record; a dated in-place correction to an unsourced
+Version: 0.6.0 (changes to an obligation require a decision record; a dated in-place correction to an unsourced
 claim does not, per [procedure 11](../decision-procedures.md#11-a-family-contract-asserts-something-about-the-world);
 see the change note at the end)
 
 ## 1. Membership
 
 A bundle belongs to this family when its document type **sets or tracks product direction above the level of
-any single deliverable**. Its members answer, in order, eight questions a product organization cannot avoid:
+any single deliverable**. Its members answer, in order, nine questions a product organization cannot avoid:
 
 - a **product vision** says where we are trying to get to, and why it is worth getting to;
+- a **Business Model Canvas** says how the business that carries the product works today: for whom it creates
+  value, how it delivers and earns from it, and which partners, activities, resources and costs that takes
+  (added 2026-12-01, [ADR 0094](../decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md));
 - a **Lean Canvas** says which business model could get us there, as beliefs to test: whose problems, what
   value, how we reach and earn from them, what it costs, and how we will know it works (added 2026-10-30,
   [ADR 0083](../decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md));
@@ -44,9 +47,13 @@ the chain, between the strategy and the North Star metric, is argued from what p
 sourced; Devika Nair's framing of positioning "as part of the vision" (ADR 0076) pulls toward an earlier place
 instead. **This library also holds that** a strategy whose segments and problems contradict the current Lean
 Canvas has drifted from the business model it depends on (added 2026-10-30, ADR 0083). That link is
-the library's POSITION too, and so is the canvas's place second in the chain, between the vision and the
+the library's POSITION too, and so is the canvas's place between the vision and the
 strategy. No source states that sequence; a reader who sees the canvas as the strategy's business model, kept
-current beside the roadmap, would place it after the strategy. **This library also holds that** a positioning statement built without a
+current beside the roadmap, would place it after the strategy. **This library also holds that** a Lean Canvas
+that ignores the business model it would join tests a new line against nothing (added 2026-12-01, ADR 0094).
+That link is the library's POSITION, and so is the Business Model Canvas's place, second in the chain, just
+before the Lean Canvas. No source states that sequence; *Business Model Generation* maps an existing model before
+designing new ones, which would put the canvas before the vision. **This library also holds that** a positioning statement built without a
 current competitive analysis names an alternative nobody has compared (added 2026-11-14, ADR 0091). That link is the
 library's POSITION, and so is the analysis's place, immediately before the positioning statement. It rests on
 `positioning-statement`'s guide, which names "the competitive analysis such language would be built on" as upstream
@@ -72,8 +79,8 @@ Every member's `<type>_meta.yaml` carries the full field set defined by the
 | Field | Allowed values for this family |
 |---|---|
 | family | `strategy-docs` |
-| classification | **`foundation` or `utility`** - the first family contract to allow a set on the axis key. `foundation` for `product-vision`, `product-strategy`, `positioning-statement` and `north-star-metrics`; `utility` for `product-roadmap`, `okrs`, `lean-canvas` (recommended; added 2026-10-30, ADR 0083) and `competitive-analysis` (added 2026-11-14, ADR 0091). See the axis note below. A candidate whose honest axis is `phase` belongs in another family. |
-| methodology | **Descriptive, not gated** (the [ADR 0020](../decisions/0020-adopt-delivery-docs-family-contract.md) lesson). This family is the sharpest illustration of why: `okrs` is genuinely **methodology-bound** (the artifact *is* the OKR method), and so is `north-star-metrics` (the artifact is the North Star Framework's own written output; added 2026-10-12), and so is `lean-canvas` (the artifact is Ash Maurya's adaptation of the Business Model Canvas, "optimized for the Lean Startup methodology"; added 2026-10-30, ADR 0083), while the vision, the strategy, the positioning statement and the roadmap are methodology-agnostic. A single required value would force at least one member to lie about itself. |
+| classification | **`foundation` or `utility`** - the first family contract to allow a set on the axis key. `foundation` for `product-vision`, `product-strategy`, `positioning-statement` and `north-star-metrics`; `utility` for `product-roadmap`, `okrs`, `lean-canvas` (recommended; added 2026-10-30, ADR 0083), `competitive-analysis` (added 2026-11-14, ADR 0091) and `business-model-canvas` (recommended; added 2026-12-01, ADR 0094). See the axis note below. A candidate whose honest axis is `phase` belongs in another family. |
+| methodology | **Descriptive, not gated** (the [ADR 0020](../decisions/0020-adopt-delivery-docs-family-contract.md) lesson). This family is the sharpest illustration of why: `okrs` is genuinely **methodology-bound** (the artifact *is* the OKR method), and so is `north-star-metrics` (the artifact is the North Star Framework's own written output; added 2026-10-12), and so is `lean-canvas` (the artifact is Ash Maurya's adaptation of the Business Model Canvas, "optimized for the Lean Startup methodology"; added 2026-10-30, ADR 0083), and so is `business-model-canvas` (the artifact is Osterwalder's canvas itself; added 2026-12-01, ADR 0094), while the vision, the strategy, the positioning statement and the roadmap are methodology-agnostic. A single required value would force at least one member to lie about itself. |
 | sizes_available | `[lean, full]`, or `[lean]` for a type whose own research shows it does not earn a second weight. The catalog's size calls are hypotheses, not facts (finding EC-2 in `STATE.md`); two qa-docs members have already departed from them on evidence. |
 | status | `beta` until the maintainer judges the bundle settled; then `stable` eligible ([ADR 0055](../decisions/0055-retire-the-zero-fills-disclosure.md)) |
 | pairs_with | the pm-skills skill ID(s) this template serves, or `[]`; every value must resolve against the pinned skill-ID list. **Unlike `qa-docs`, this family has real pairings**: `foundation-okr-writer` and `measure-okr-grader` both exist and both address `okrs` directly, and `foundation-lean-canvas` describes itself as serving strategy framing and stress-testing. Each member claims only what is true of that member. |
@@ -103,9 +110,14 @@ This one cannot, and forcing it to would misdescribe at least two of its members
   handbook says the comparison "should be done at least annually". *(2026-11-17, a dated correction under procedure
   11: GitLab's sentence continues "if you're at Complete", its most mature category level, so its interval is not
   general. Aha!'s sentence carries the call.)* It changes when competitors move, not when the strategy does. `foundation`, read as a dated snapshot refreshed on triggers, is the considered alternative.
+  **`business-model-canvas` is `utility` too** (added 2026-12-01,
+  [ADR 0094](../decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md)). *Business Model
+  Generation* says "regularly assessing a business model is an important management activity", and suggests
+  "regular workshops with cross-functional teams to evaluate your business model". `foundation`, read as the
+  company's argued model revised only at a pivot, is the considered alternative.
 
 The distinction that does the work is **argued-and-durable versus maintained-and-periodic**, and it is the
-same distinction `governance-docs` used to claim `utility` for a risk register. All eight members are standing
+same distinction `governance-docs` used to claim `utility` for a risk register. All nine members are standing
 artifacts with no single lifecycle phase, which is what makes the family `classification`-axis; they simply
 sit in two different classes within it.
 
@@ -172,7 +184,11 @@ real vendor. Its findings may show that a sibling's claim is too broad, because 
 When one does, the example names the claim and sends the change to that sibling's owner as an implication; it never
 leaves the contradiction unstated (added 2026-11-22, reworded 2026-11-24;
 [ADR 0091](../decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md) and its spec's choice
-D4; the spec in [`tier2-specs.md`](../tier2-specs.md) sets the constraints). **When this family completes,
+D4; the spec in [`tier2-specs.md`](../tier2-specs.md) sets the constraints). The Business Model Canvas's
+example models Acme's established business as the product strategy example describes it, and contradicts no
+sibling; the Lean Canvas example's embedded-analytics OEM line is the new model tested against it (added
+2026-12-01, [ADR 0094](../decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md); its
+spec in [`tier2-specs.md`](../tier2-specs.md) sets the constraints). **When this family completes,
 the library will hold one continuous worked thread from a product vision down to a bug report**, which is a
 demonstration no single bundle can make. A member whose example invents an unrelated company forfeits that and
 is out of contract even if every file exists.
@@ -205,6 +221,17 @@ tell you that a *specific* member picked the *right* one: nothing mechanical sto
 reviewed against.
 
 ## Change note
+
+**0.6.0, 2026-12-01, [ADR 0094](../decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md):
+a ninth member, and the fifth widening of this family's list of questions.** *(Accepted 2026-12-01 after the
+maintainer's read.)* `business-model-canvas` joins at `classification: utility`, placed second in
+the chain, just before the Lean Canvas. That place is argued rather than sourced, and ADR 0094 records the
+alternative, before the vision. Section 1's "eight questions" becomes "nine questions" and gains a second bullet.
+The chain sentences gain a fifth POSITION link, and the Lean Canvas's sentence loses its ordinal "second". Section
+2's classification row, methodology row and axis note name the new member, and the axis note now counts nine
+members. Section 4's obligation gains its example. **No structural obligation changed**, and check K's registry
+entry needs no edit, because `utility` is already in the set it gates. ADR 0094 also records the bundle's licence,
+which this contract does not govern: Apache-2.0, after the maintainer switched from CC BY-SA 3.0 at the read.
 
 **0.5.1, 2026-11-22: the competitive analysis's example obligation.** *(Accepted 2026-11-24 after the maintainer's read.)* ADR 0091
 added the member without a section 4 sentence for its example, unlike the three earlier widenings. The type's spec

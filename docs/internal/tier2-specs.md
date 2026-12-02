@@ -1,13 +1,11 @@
 # Tier-2 build-out: per-type specs and progress
 
 Companion to [`buildout-specs.md`](buildout-specs.md), which is the **Tier-1 floor** spec sheet and says so
-in its own heading. That floor is complete, and this file is where a Tier-2 type's per-type judgment lives
-instead.
+in its own heading. That floor is complete, and this file is where a Tier-2 type's per-type judgment lives instead.
 
 It exists because the build runbook has a hole. [`bundle-pipeline.md`](bundle-pipeline.md) and the
 `build-bundle` command both name "the type's spec in `buildout-specs.md`" as required reading before a build starts, and for a Tier-2 type there is no such entry and never was. The first Tier-2 build would
-otherwise have been exactly what `buildout-specs.md`'s preamble says a spec sheet prevents: "an open-ended
-design task" rather than "a spec-driven execution".
+otherwise have been exactly what `buildout-specs.md`'s preamble says a spec sheet prevents: "an open-ended design task" rather than "a spec-driven execution".
 
 > **A spec here is not a decision to build.** Build order is the maintainer's own preference and need
 > ([ADR 0041](decisions/0041-maintainer-preference-sets-the-build-order.md)), and nothing on this page
@@ -63,6 +61,8 @@ design task" rather than "a spec-driven execution".
 | `design-principles` | entry 213, added at the build | `standing-standards` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#standing-standards-ninth-member-design-principles) in admission sweep 8, and context re-read 2026-11-17 | **Built 2026-11-20**, issue #359, single size, catalog entry 213. Family and classification (`foundation`) by [ADR 0089](decisions/0089-design-principles-joins-standing-standards-as-a-foundation.md), accepted 2026-11-14, which widened the membership sentence. Its sizes, example, aliases and build go were ruled 2026-11-20, all as recommended ("ok to all") |
 | `product-principles` | entry 214, added at the build | `standing-standards` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#standing-standards-tenth-member-product-principles), with Cagan's chapters read in the maintainer's copies | **Built 2026-11-20**, issue #360, single size, catalog entry 214, second of the pair after `design-principles`. A type of its own and `foundation` by [ADR 0090](decisions/0090-product-principles-joins-standing-standards-as-a-foundation.md), accepted 2026-11-14. Its sizes, example, strategy pointer and build go were ruled 2026-11-20, all as recommended |
 | `competitive-analysis` | `competitive-analysis` (entry 11) | `strategy-docs` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#strategy-docs-eighth-member-by-amendment-the-competitive-analysis), all 65 passing | **Built 2026-11-22**, issue #361, lean and full sizes, catalog entry 11. Family, `utility` and the chain place by [ADR 0091](decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md), accepted 2026-11-14; the place immediately before the positioning statement was confirmed 2026-11-17. Its sizes, example, section 4 sentence, SWOT call and build go were ruled 2026-11-20, all as recommended |
+| `business-model-canvas` | `business-model-canvas` (entry 4) | `strategy-docs`, by [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30, in [its section](#strategy-docs-ninth-member-by-amendment-the-business-model-canvas) | Not yet built; issue #389, `status:queued`. Its choices B1 to B8 were ruled 2026-12-01, all as recommended, B3 switching the licence to Apache-2.0 |
+| `value-proposition-canvas` | none yet; an entry lands with the bundle | `discovery-docs`, by [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30 and 2026-12-01, in [its section](#discovery-docs-seventh-member-at-discover-the-value-proposition-canvas) | Not yet built; issue #390, `status:queued`. Its choices V1 to V6 were ruled 2026-12-01, all as recommended |
 
 **2026-10-14: admission sweep 6, four candidates, and the maintainer's answers the next day.** Two research workflow runs on 2026-10-14 tested `positioning-statement` (#256), `metric-tree` (#257), `messaging-framework` (#258) and `analytics-requirements-measurement-plan` (#262) against ADR 0030's admission test and against the family contracts. Of 243 returned quotations, 236 passed a re-check against raw page text. **None was ready to spec, and the maintainer ruled on all four on 2026-10-15.** The library takes on positioning only, as product direction. `positioning-statement` is specced next, in `strategy-docs` by an amendment that stops for the maintainer's read, in a single size. *(2026-10-19: it is specced [below](#strategy-docs-sixth-member-by-amendment-the-positioning-statement-as-product-direction), by [ADR 0076](decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md) (positioning-statement joins strategy-docs as a sixth member), accepted the same day on the maintainer's delegation, which places it third in the chain between the strategy and the North Star metric.)* A follow-up the same day found one practitioner source for its boundary with `product-vision`, and found sources split on whether product management or product marketing owns it, so the spec must state its product-direction placement as this library's own position. `messaging-framework` is held, with its placement flagged under [decision procedure 10](decision-procedures.md#10-a-family-or-axis-assignment-is-uncertain). The same follow-up found that neither candidate family admits it as written: one source prescribes a quarterly review, and every source the follow-up read that names an owner names product marketing or brand. `metric-tree` is parked until someone opens AIHR's KPI tree template, which sits behind a download form. The per-feature `analytics-requirements-measurement-plan` is declined by [ADR 0074](decisions/0074-analytics-requirements-measurement-plan-per-feature-is-declined.md) (the per-feature measurement plan does not ship), accepted the same day on the maintainer's delegation. Its business-scope reading clears admission and stays unswept.
 
@@ -9183,3 +9183,349 @@ company would break the family's rule.
 | D4 | The contract's section 4 example sentence | **A:** add it at the build, after the maintainer reads it | B: leave section 4 as it is | Ruled 2026-11-20, as recommended ("ok to all") |
 | D5 | SWOT | **A:** out, as above | B: a full-only SWOT section | Ruled 2026-11-20, as recommended ("ok to all") |
 | D6 | The build go | **A:** build after D2 to D5 | B: hold | Ruled 2026-11-20, as recommended ("ok to all") |
+
+### Credit and further reading: one design for both Strategyzer canvases
+
+**Both canvases below are Strategyzer's work, and both bundles say so loudly.** The maintainer asked on
+2026-12-01 for "proper, overt and exciting disclosure" of the two books and their concepts, with links to the
+publisher's site and to the books on Amazon, with images. This section sets that design once. Both specs below
+point to it, and the review checks both bundles against it.
+
+**The website renders the guide, so the guide carries the full block.** `scripts/gen-site.mjs` inlines each
+bundle's guide into its MDX page and fences the template and the example. It links the companion and never
+inlines it. A credit block in the companion alone would never appear on the website.
+
+**What every file carries.**
+
+| File | What it carries |
+|---|---|
+| Guide | The **Credit, and where to go deeper** block, between the title and "When to use". This is the block the website shows |
+| Companion | The same block, for readers on GitHub, between the opening line and section 1. Section 2 (Origins and evolution) tells the canvas's story at full length |
+| Template | The credit inside the opening comment block, as `lean-canvas` credits Maurya, plus a frontmatter field, `canvas_credit`, that survives the strip. The body stays headings, placeholders and tables, as the family contracts' section 5 requires |
+| Example | The same frontmatter field, filled |
+| Research log | The two books as maintainer-supplied sources, cited by PDF page |
+
+**The two books, verified on 2026-12-01.** Each title and author list matches the book's Amazon product page.
+Each ISBN resolves on Open Library. Each cover image below was opened and viewed before use.
+
+| Book | ISBN-13 | Amazon | Cover image (Open Library cover id) |
+|---|---|---|---|
+| Alexander Osterwalder and Yves Pigneur, *Business Model Generation: A Handbook for Visionaries, Game Changers, and Challengers* (Wiley, 2010) | 9780470876411 | <https://www.amazon.com/dp/0470876417> | <https://covers.openlibrary.org/b/id/15105941-M.jpg> |
+| Alexander Osterwalder, Yves Pigneur, Gregory Bernarda and Alan Smith, *Value Proposition Design: How to Create Products and Services Customers Want* (Wiley, 2014) | 9781118968055 | <https://www.amazon.com/dp/1118968050> | <https://covers.openlibrary.org/b/id/10196731-M.jpg> |
+
+**Why cover ids, and why hot-linked.** Open Library's Covers API page says access by keys other than the cover
+id is rate-limited, "only 100 requests/IP are allowed for every 5 minutes", so the block uses the cover-id URLs.
+The page asks public sites to point at `covers.openlibrary.org` and appreciates "A courtesy link back to Open
+Library", so the block links each book's Open Library page. The covers are never committed, because a cover is
+the publisher's art.
+
+**The block's shape, for the build to fill.** It uses Markdown image syntax inside each Amazon link. A raw HTML
+`<img>` tag would break the MDX page the site generates, because the generator relies on guides carrying no
+tags.
+
+```markdown
+> **Credit, and where to go deeper.** The Business Model Canvas was created by Alexander Osterwalder with
+> Yves Pigneur, and Strategyzer publishes it at
+> [strategyzer.com](https://www.strategyzer.com/library/the-business-model-canvas). ... (the build writes the rest)
+>
+> [![Cover of Business Model Generation](https://covers.openlibrary.org/b/id/15105941-M.jpg)](https://www.amazon.com/dp/0470876417)
+> [![Cover of Value Proposition Design](https://covers.openlibrary.org/b/id/10196731-M.jpg)](https://www.amazon.com/dp/1118968050)
+>
+> Cover images from [Open Library](https://openlibrary.org/isbn/9780470876411). This library is not affiliated
+> with or endorsed by Strategyzer AG, and these are not affiliate links.
+```
+
+**"Exciting" means enthusiastic and true.** The block says plainly why a reader should get the books: what each
+one teaches that a template cannot, in the books' own terms. *Business Model Generation*'s cover says it was
+"Co-created by an amazing crowd of 470 practitioners from 45 countries" (PDF p.1); a claim like that is quoted
+and attributed, never restated as the library's own. The block makes no claim about sales, influence or rankings
+that no logged source supports, and it does not say the canvas or the books are proven to work. The library's
+own limits, in `AGENTS.md`, still apply.
+
+**What the disclosure does not do.** It does not use Strategyzer's logo or the canvas's graphic layout. It does
+not imply that Strategyzer reviewed or approved the bundle. It does not use affiliate tags.
+
+**What the build must check.** The generated bundle pages render both covers and both links. The guide shape
+checks still pass with the block in place. `validate-fill.py` accepts a filled document carrying
+`canvas_credit`. If any of these fails, the build reports it and the maintainer chooses the fallback.
+
+---
+
+### strategy-docs (ninth member, by amendment): the Business Model Canvas
+
+**`business-model-canvas`** - `strategy-docs`, **`classification: utility`** (recommended), size **`[lean]`**
+(recommended), methodology **business model design** (descriptive), catalog **entry 4**, Tier 2. The family
+decision is [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md)
+(business-model-canvas joins strategy-docs as a ninth member), **accepted 2026-12-01** after the maintainer's
+read. Issue #389.
+
+#### The recommendation, and how sure it is
+
+**Build Alexander Osterwalder's Business Model Canvas as the ninth `strategy-docs` member, at
+`classification: utility`, in one size.** Confidence: medium-high.
+
+The canvas describes how a business creates, delivers and captures value, in nine blocks. *Business Model
+Generation* builds it from "nine basic building blocks" (PDF p.21) and prints a blank template (PDF p.50).
+Strategyzer ships the template, "Free to download and to share with anyone on your team".
+
+**What holds the confidence below high.** Two calls are argued rather than sourced: the scoping to a running
+business, which separates it from `lean-canvas`, and the chain position. ADR 0094 states both.
+
+#### Admission
+
+Settled in ADR 0094: checks 1, 3, 4 and 5 pass, check 5 on Globant's report "Reinventing technology
+consulting". Check 2 does not apply to a `classification` member.
+
+#### Classification, chain position and boundaries
+
+- **`utility`**, on *Business Model Generation*: "regularly assessing a business model is an important
+  management activity" (PDF p.218). The alternative is `foundation`.
+- **Second in the chain, just before the Lean Canvas.** The alternative is before the vision.
+- **The boundaries.**
+
+| Neighbour | The line |
+|---|---|
+| `lean-canvas` | A new line or a startup, before product-market fit, stated as beliefs to test. This canvas maps a business that already runs. Four blocks differ: this canvas has Key Partners, Key Activities, Key Resources and Customer Relationships |
+| `value-proposition-canvas` (ADR 0095) | Strategyzer calls it "like a plug-in tool to the Business Model Canvas" that "zooms in on two of those building blocks". It goes deep on one segment and one offer. This canvas holds every segment and every offer at one line each |
+| `business-case` | Justifies one investment and is then finished |
+| `product-strategy` | Chooses problems and segments; states no partners, activities, resources or cost structure |
+| `product-vision` | Says where the product is going, not how the business works |
+| `competitive-analysis` | Compares the business with rivals; this canvas describes the business alone |
+
+#### Sizes: one, recommended
+
+**`[lean]`.** Confidence: medium-high. Strategyzer publishes one canvas on one page, and no source read splits it.
+
+#### Section design (proposed, for the build's research to test)
+
+*Business Model Generation* takes the blocks in this order, from the customer outward (PDF pp.27 to 47). Each
+block's lead question is the book's; the guidance comments must ask in the library's own words, because the
+book is "All rights reserved" (PDF p.4). Each question passed a raw check against the book's text on
+2026-12-01; on pages 33, 35 and 47 a printed page number interrupts the extracted sentence.
+
+| # | Section | The book's lead question (PDF page) |
+|---|---|---|
+| 1 | Customer Segments | "For whom are we creating value?" (p.27) |
+| 2 | Value Propositions | "What value do we deliver to the customer?" (p.29) |
+| 3 | Channels | "Through which Channels do our Customer Segments want to be reached?" (p.33) |
+| 4 | Customer Relationships | "What type of relationship does each of our Customer Segments expect us to establish and maintain with them?" (p.35) |
+| 5 | Revenue Streams | "For what value are our customers really willing to pay?" (p.37) |
+| 6 | Key Resources | "What Key Resources do our Value Propositions require?" (p.41) |
+| 7 | Key Activities | "What Key Activities do our Value Propositions require?" (p.43) |
+| 8 | Key Partners | "Who are our Key Partners?" (p.45) |
+| 9 | Cost Structure | "What are the most important costs inherent in our business model?" (p.47) |
+| 10 | Assessment | Strengths, weaknesses and the next change, from the book's assessment chapter (p.218 onward). The section itself is the library's POSITION |
+| 11 | Versions | A dated row per revision. The library's POSITION, from the `utility` class |
+
+**What stays out.** A single segment's jobs, pains and gains belong in `value-proposition-canvas`. A financial
+model belongs in `business-case`. A new line's untested model belongs in `lean-canvas`.
+
+#### Metadata
+
+| Field | Value |
+|---|---|
+| `id`, `doc_type` | `business-model-canvas` |
+| `title` | Business Model Canvas |
+| `family` | `strategy-docs` |
+| `classification` | `utility` (recommended) |
+| `sizes_available`, `default_size` | `[lean]`, `lean` |
+| `methodology` | business model design (descriptive) |
+| `aliases` | `BMC`, `business model` |
+| `pairs_with` | `[]`; no skill in `tools/known-skills.txt` addresses it, checked 2026-12-01 |
+| `catalog_ref` | entry 4 |
+
+#### The licence
+
+**Apache-2.0 for this bundle's files**, as the maintainer ruled at the read on 2026-12-01 (B3), switching from the
+CC BY-SA 3.0 chosen earlier that day. ADR 0094 records that the canvas's licence covers the figure and not the
+book's guiding questions. The bundle reproduces nothing the licensed figure covers: it names the nine blocks,
+writes its guidance in its own words and reproduces no layout. The credit block names the canvas's own licence,
+CC BY-SA 3.0, and its authors. The review checks that no guidance comment adapts the book's wording, because
+the book is "All rights reserved" (PDF p.4).
+
+#### The example: Acme's established business, recommended
+
+**Recommended: a Business Model Canvas for Acme Analytics as it runs in FY26.** Confidence: medium.
+
+- It is dated inside FY26, which runs "February 2026 to January 2027" (`product-strategy_example.md:5`).
+- Its segments match the strategy's: the unaccompanied analysts the strategy targets, "61 percent of new
+  accounts and 22 percent of revenue", and the enterprise data-platform teams the strategy holds but does not
+  target, "31 percent of revenue and under contract through FY26" (`product-strategy_example.md:43-50` and
+  `:126`).
+- It contradicts no sibling, and it shows no embedded-analytics OEM line as running: that line is the Lean Canvas
+  example's new model.
+- Its Versions table shows at least two dated revisions.
+
+**The alternative** is a canvas for the self-serve line alone. It would be smaller and would hide the
+enterprise base, which is the model's tension.
+
+#### The build plan
+
+**Preconditions.** ADR 0094 accepted; the choices below answered; the issue filed at `status:queued`; the
+maintainer has asked for the build in their own words. *(2026-12-01: the first three are met. The build waits on
+the fourth.)*
+
+**The six research dimensions.**
+
+| Key | What it settles |
+|---|---|
+| `origins` | Osterwalder's 2004 thesis, *Business Model Generation*'s co-creation, Strategyzer |
+| `structure` | Each block in the book's words, the fill order, the template's header fields |
+| `practice` | How software and technology teams use and revise the canvas, from named sources |
+| `debates` | Canvas against Lean Canvas, mapping against designing, a running business against a new one |
+| `relationships` | The Lean Canvas, the Value Proposition Canvas, the business case, the product strategy |
+| `gap` | The standing gap question, per the runbook |
+
+**Maintainer-supplied sources.** The two books, read from the maintainer's own copies and cited by PDF page.
+Nothing from them is committed except short attributed quotations.
+
+#### The maintainer's choices
+
+| # | Choice | Recommended | Alternative |
+|---|---|---|---|
+| B1 | Classification | **A:** `utility` | B: `foundation` |
+| B2 | Chain position | **A:** second, just before the Lean Canvas | B: before the vision |
+| B3 | Licence | **Recommended: B,** Apache-2.0, every comment in the library's own words, because the bundle as designed reproduces nothing the licence covers | A: CC BY-SA 3.0, the maintainer's earlier choice of 2026-12-01, switched at the read |
+| B4 | Sizes | **A:** `[lean]` | B: `[lean, full]` |
+| B5 | Sections 10 and 11, Assessment and Versions | **A:** keep both, labelled POSITION | B: the nine blocks only |
+| B6 | The example | **A:** Acme as it runs in FY26 | B: the self-serve line alone |
+| B7 | The credit block | **A:** the shared design: the full block in the guide and the companion, a `canvas_credit` frontmatter field in the template and example | B: the guide and companion only, no frontmatter field |
+| B8 | Build order | **A:** first, before the Value Proposition Canvas, which links back to it | B: second |
+
+**Ruled 2026-12-01, at the maintainer's read: all eight as recommended.** B3 switches the licence to
+Apache-2.0, replacing the CC BY-SA 3.0 chosen earlier that day.
+
+---
+
+### discovery-docs (seventh member, at `discover`): the Value Proposition Canvas
+
+**`value-proposition-canvas`** - `discovery-docs`, **`phase: discover`**, size **`[lean]`** (recommended),
+methodology **value proposition design** (descriptive), no catalog entry yet. The family decision is
+[ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md)
+(value-proposition-canvas joins discovery-docs at discover), **accepted 2026-12-01** after the maintainer's
+read. Issue #390.
+
+#### The recommendation, and how sure it is
+
+**Build Strategyzer's Value Proposition Canvas as the seventh `discovery-docs` member, at `phase: discover`, in
+one size.** Confidence: medium.
+
+The canvas has "two sides" (*Value Proposition Design*, PDF p.31). The customer profile "describes a specific
+customer segment in your business model in a more structured and detailed way" (PDF p.37). The value map
+"describes the features of a specific value proposition" (PDF p.36). "You achieve Fit when your value map meets
+your customer profile" (PDF p.37).
+
+**What holds the confidence at medium.** The phase is argued against the book's own wider claim, the software
+evidence is one team's statement, and the permission question is deferred, not settled.
+
+#### Permission: deferred by the maintainer
+
+**The maintainer ruled on 2026-12-01: "I will defer asking strategyzer for permission and move forward."** ADR
+0095 records the ruling and the risk. This spec reads the ruling as: the build and the merge go ahead, the
+request to Strategyzer waits rather than lapses, and the bundle is withdrawn or rewritten if Strategyzer objects.
+The maintainer confirmed that reading at the read on 2026-12-01 (V1).
+
+#### Admission, phase and boundaries
+
+Settled in ADR 0095. Check 5 rests on DNV's article. The phase is `discover`, under the second cadence exception.
+
+| Neighbour | The line |
+|---|---|
+| `business-model-canvas` (ADR 0094) | Holds every segment and offer at one line each. This canvas zooms into one segment and one offer |
+| `user-persona` | A researched portrait of a person. This canvas lists one segment's jobs, pains and gains, ranked, and maps an offer against them |
+| `lean-ux-canvas` | Frames one initiative's outcomes and hypotheses. This canvas tests one offer's fit with one segment |
+| `lean-canvas` | A whole new business model on one page. Its Problem and Unique Value Proposition boxes are one line each |
+| `problem-statement` | Frames one problem and names no solution. This canvas carries an offer |
+| `design-brief` | Hands off one chosen concept. This canvas weighs a concept's fit before that choice |
+| `experiment-design-doc` | Plans one test. This canvas names the fit still to test; the experiment design takes it from there |
+
+#### Sizes: one, recommended
+
+**`[lean]`.** Confidence: medium-high. The book prints one canvas, and no source read splits it.
+
+#### Section design (proposed, for the build's research to test)
+
+The book starts from the customer profile, then the value map, then fit. The guidance comments must be the
+library's own words.
+
+| # | Section | What it holds (the book's definition, PDF page) |
+|---|---|---|
+| 1 | Customer Segment | The one segment this canvas is for |
+| 2 | Customer Jobs | What the segment is trying to get done, ranked by importance |
+| 3 | Pains | "bad outcomes, risks, and obstacles related to customer jobs" (p.37), ranked by severity |
+| 4 | Gains | "the outcomes customers want to achieve or the concrete benefits they are seeking" (p.37), ranked by relevance |
+| 5 | Products and Services | What the offer is built from |
+| 6 | Pain Relievers | "how exactly your products and services alleviate specific customer pains" (p.59) |
+| 7 | Gain Creators | "how your products and services create customer gains" (p.61) |
+| 8 | Fit | Which pain relievers and gain creators answer which ranked jobs, pains and gains, and which do not |
+| 9 | What to Test Next | The fit claims still unconfirmed, and how to test each. Strategyzer: "Fit is a claim until customers confirm it". The section itself is the library's POSITION; Strategyzer's Test Card is a separate tool and is not reproduced |
+
+#### Metadata
+
+| Field | Value |
+|---|---|
+| `id`, `doc_type` | `value-proposition-canvas` |
+| `title` | Value Proposition Canvas |
+| `family` | `discovery-docs` |
+| `phase` | `discover` |
+| `sizes_available`, `default_size` | `[lean]`, `lean` |
+| `methodology` | value proposition design (descriptive) |
+| `aliases` | `VPC`, `value map`, `customer profile` |
+| `pairs_with` | `[]`; checked 2026-12-01 |
+| `catalog_ref` | a new entry, added at landing, as entry 211 was for `lean-ux-canvas` |
+
+#### The licence
+
+Strategyzer's terms keep this canvas under copyright with a restricted-use guideline. The bundle names the
+elements, quotes the book briefly with attribution, and writes every guidance comment in the library's own
+words. Its files stay Apache-2.0, with the credit block stating Strategyzer's copyright in the canvas.
+
+#### The example: the Recurring Analyst and the Saved Views offer, recommended
+
+**Recommended: a Value Proposition Canvas for the Recurring Analyst segment against the candidate offer the
+design brief later chooses**: naming, saving and reopening a dashboard's lens. Confidence: medium-low. Before
+the brief, the offer has no settled name, so the canvas uses a working name and must contradict none of the
+candidates the brief's "The Chosen Concept" section weighs and sets aside.
+
+- It is dated in May 2026, after the 2026-05 Reporting friction study and before the design brief
+  (`design-brief_example.md`, last updated 2026-06-01). It cites neither the design brief nor the PRD.
+- Its customer profile draws on the persona's Pains and Barriers (`user-persona_example.md`, last updated
+  2026-01-05) and contradicts none of them.
+- Its Fit section leaves at least one claim unconfirmed, and What to Test Next names the test.
+
+**The alternative** is a canvas for the collaborative-analysis initiative, which the Lean UX Canvas example
+already frames. It would overlap that example.
+
+#### The build plan
+
+**Preconditions.** ADR 0095 accepted; the choices below answered; the issue filed at `status:queued`; the
+maintainer has asked for the build in their own words. *(2026-12-01: the first three are met. The build waits on
+the fourth.)*
+
+**The six research dimensions.**
+
+| Key | What it settles |
+|---|---|
+| `origins` | The canvas's history from the Value Proposition Designer to the book |
+| `structure` | Each element in the book's words, the ranking rules, the fit types |
+| `practice` | How software and UX teams use the canvas, from named sources; DNV is the first |
+| `debates` | Persona against profile, jobs-to-be-done against customer jobs, canvas against interview |
+| `relationships` | The Business Model Canvas, the user persona, the Lean UX Canvas, the experiment design |
+| `gap` | The standing gap question, per the runbook |
+
+**Maintainer-supplied sources.** *Value Proposition Design*, from the maintainer's own copy, and the DNV
+article, from the copy the maintainer supplied on 2026-12-01.
+
+#### The maintainer's choices
+
+| # | Choice | Recommended | Alternative |
+|---|---|---|---|
+| V1 | Permission | **A:** confirm this spec's reading of the 2026-12-01 ruling: build and merge now, ask later, withdraw or rewrite if Strategyzer objects | B: build now, hold the merge until Strategyzer answers |
+| V2 | Family and phase | **A:** `discovery-docs`, `discover`, under the second exception | B: `strategy-docs`, `utility` |
+| V3 | Sizes | **A:** `[lean]` | B: `[lean, full]` |
+| V4 | Section 9, What to Test Next | **A:** keep it, labelled POSITION | B: end at Fit |
+| V5 | The example | **A:** the Recurring Analyst against the save-and-reopen candidate, late May 2026 | B: the collaborative-analysis initiative |
+| V6 | The credit block | **A:** the shared design, as in B7 | B: the guide and companion only |
+
+**Ruled 2026-12-01, at the maintainer's read: all six as recommended.** V1 confirms this spec's reading of the
+permission ruling.

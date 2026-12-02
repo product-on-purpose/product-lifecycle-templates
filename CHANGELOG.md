@@ -29,6 +29,17 @@ people who want every change, release notes are for people who want to know what
   2026-11-14. It recommends admitting the Business Model Canvas and parking the Value Proposition Canvas. Nothing
   is admitted, queued or opened: both rulings and both licences wait on the maintainer.
   `docs/internal/backlog.md` sections 9.1 and 9.4 and `docs/internal/section9-candidates-plan.md` carry dated notes.
+- **Both Strategyzer canvases are admitted, placed and specced, and queued for their builds.** The maintainer
+  ruled on 2026-12-01 and accepted both records and every recommended spec choice the same day, after reading
+  them. ADR 0094 places the Business Model Canvas in `strategy-docs` at `classification: utility`, as a ninth
+  member. ADR 0095 places the Value Proposition Canvas in `discovery-docs` at `phase: discover`, under the
+  contract's second cadence exception beside `lean-ux-canvas`. A DNV article, supplied by the maintainer, clears
+  its software-audience check. Strategyzer asks software makers to seek its permission first; the maintainer
+  deferred that request and chose to proceed. Both bundles stay Apache-2.0: the maintainer first chose CC BY-SA
+  3.0 for the Business Model Canvas, then switched at the read. The `strategy-docs` contract moves to `0.6.0`
+  and `discovery-docs` to `0.7.0`. Both specs are written in `tier2-specs.md`, with a shared design for crediting
+  Strategyzer and the two books. Issues #389 and #390 hold both types at `status:queued`. No bundle or catalog
+  row changes yet.
 
 ### Fixed
 
