@@ -642,9 +642,9 @@ trying to get done, the pains they hit along the way, and the gains they are aft
   but does not target (`product-strategy_example.md:50-54`): "Enterprise is 31 percent of revenue and under
   contract through FY26" (`product-strategy_example.md:126`).
 - It shows no embedded-analytics OEM line as running. That line is the Lean Canvas example's new model
-  (`lean-canvas_example.md:13-24`). The strategy does record "Two deals last year, both delivered by the services
+  (`lean-canvas_example.md:13-26`). The strategy does record "Two deals last year, both delivered by the services
   team" (`product-strategy_example.md:56-57`), and the Lean Canvas example says they were paid as flat project fees
-  (`lean-canvas_example.md:114`). The canvas must not deny those deals, and must not present them as a segment or
+  (`lean-canvas_example.md:116`). The canvas must not deny those deals, and must not present them as a segment or
   a revenue stream that Acme runs.
 - Its Versions table shows at least two dated revisions, both inside FY26.
 
@@ -669,10 +669,11 @@ shares.
 
 Two date facts need a decision at the build, not here. The spec dates the example inside FY26, which begins in
 February 2026, so its first version will fall after the Lean Canvas example's sketch of 2026-01-19 and revision of
-2026-01-21 (`lean-canvas_example.md:18-20`), although the chain now puts the Business Model Canvas first. And the
-Lean Canvas example still says "this type sits second in the `strategy-docs` chain"
-(`lean-canvas_example.md:16-17`), which the contract's 0.6.0 no longer says. ADR 0094 schedules a dated note for
-the Lean Canvas guide only; whether the example needs one too is the maintainer's call.
+2026-01-21 (`lean-canvas_example.md:20-22`), although the chain now puts the Business Model Canvas first. And the
+Lean Canvas example said this type sits second in the `strategy-docs` chain, which the contract's 0.6.0 no
+longer says. *(Dated note, 2026-12-01: the landing corrected that sentence, and the matching ones in the Lean
+Canvas guide and companion, with dated notes; line citations into that example in this log were remapped after
+the edit.)*
 
 **Sourcing by block, thinnest first.** Every block rests on the book for its question and its kinds [26].
 Channels, Customer Relationships, Key Activities and Cost Structure rest on the book alone [26]. Key Resources adds

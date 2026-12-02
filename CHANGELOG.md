@@ -18,8 +18,8 @@ people who want every change, release notes are for people who want to know what
   creates value for its customers, delivers it, earns from it, and what that takes, in nine blocks, written as a claim
   about the model as it runs rather than a plan or a decision. It is the ninth `strategy-docs` member at
   `classification: utility`, placed second in the chain, just before `lean-canvas`, by ADR 0094, and it ships one size,
-  lean. Its companion opens with a credit block that credits Strategyzer, links the canvas page, and shows the covers of
-  the two books it draws on, "Business Model Generation" and "Value Proposition Design", with links; the template keeps
+  lean. Its guide, which the website shows, and its companion open with a credit block that credits Strategyzer, links
+  the canvas page, and shows the covers of the two books it draws on, "Business Model Generation" and "Value Proposition Design", with links; the template keeps
   Strategyzer's requested credit in a `canvas_credit` field. The bundle's files are Apache-2.0, and the canvas's own
   Creative Commons Attribution-Share Alike 3.0 licence is credited, not applied to them. The build also corrects the
   `lean-canvas` guide, companion and example, which no longer call that type second in the chain, and corrects catalog
