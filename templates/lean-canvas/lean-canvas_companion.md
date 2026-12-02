@@ -23,8 +23,9 @@ At a glance:
 - **Built for uncertainty, not for an established line of business as such.** Maurya's own company draws
   the line at product-market fit: "If you are pre-product-market fit, start with Lean Canvas."
   [[13]](#ref-13)
-- **This library places it second** in the `strategy-docs` chain, between the product vision and the
-  product strategy, and names that placement a POSITION rather than a finding; see Debates, below.
+- **This library places it** in the `strategy-docs` chain between the product vision and the product
+  strategy, third since the Business Model Canvas joined just before it on 2026-12-01
+  ([ADR 0094](../../docs/internal/decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md)), and names that placement a POSITION rather than a finding; see Debates, below.
 - **It is copyrighted.** No open licence appears on Maurya's own pages. This companion names the boxes and
   quotes him briefly with attribution; it does not reproduce the canvas's visual layout.
 

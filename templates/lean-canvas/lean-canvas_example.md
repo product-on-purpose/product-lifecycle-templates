@@ -14,7 +14,9 @@ source_template_version: 0.1.0
 > of business inside Acme, the company behind the `product-vision`, `product-strategy`,
 > `positioning-statement`, `north-star-metrics`, `prd`, `test-plan`, `test-case` and `bug-report` examples
 > elsewhere in this library. Per [ADR 0083](../../docs/internal/decisions/0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md),
-> this type sits second in the `strategy-docs` chain, between the vision and the strategy: the first sketch
+> this type sits in the `strategy-docs` chain between the vision and the strategy (it was second until the
+> Business Model Canvas joined just before it on 2026-12-01, by
+> [ADR 0094](../../docs/internal/decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md)): the first sketch
 > below is dated 2026-01-19, five days after the
 > [product vision](../product-vision/product-vision_example.md) (2026-01-14), and the revision is dated
 > 2026-01-21, a week before the

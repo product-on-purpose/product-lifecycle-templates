@@ -14,6 +14,17 @@ people who want every change, release notes are for people who want to know what
 
 ### Added
 
+- **`business-model-canvas` is the 60th bundle.** It is the one-page description of how one business that already runs
+  creates value for its customers, delivers it, earns from it, and what that takes, in nine blocks, written as a claim
+  about the model as it runs rather than a plan or a decision. It is the ninth `strategy-docs` member at
+  `classification: utility`, placed second in the chain, just before `lean-canvas`, by ADR 0094, and it ships one size,
+  lean. Its companion opens with a credit block that credits Strategyzer, links the canvas page, and shows the covers of
+  the two books it draws on, "Business Model Generation" and "Value Proposition Design", with links; the template keeps
+  Strategyzer's requested credit in a `canvas_credit` field. The bundle's files are Apache-2.0, and the canvas's own
+  Creative Commons Attribution-Share Alike 3.0 licence is credited, not applied to them. The build also corrects the
+  `lean-canvas` guide, companion and example, which no longer call that type second in the chain, and corrects catalog
+  row 4 to say the canvas describes a business that already runs. Closes #389. Counts, the manifest, `sections.json`,
+  the atlas and all four skill descriptions are regenerated.
 - **The docs now say what a finished fill looks like, and what to do when one fails.** A cold reader on
   2026-11-12 found that neither the README nor the getting-started tutorial said either. `docs/how-to/filling-a-template.md`
   gains "How to tell it worked", a five-point check that needs no tools, and "When it does not work", which maps each

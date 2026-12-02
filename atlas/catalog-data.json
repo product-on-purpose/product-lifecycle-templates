@@ -146,18 +146,18 @@
       "stage": "strategy",
       "owner": "Founder / PM",
       "purpose": "One-page model of how the business creates, delivers, captures value",
-      "methodology": "Lean Startup",
+      "methodology": "business model design",
       "formality": "lightweight",
       "rarity": "common",
       "size_variant": "S",
       "tier": 2,
       "tier_inferred": true,
       "must_have": false,
-      "built": false,
+      "built": true,
       "relationships": [
         "MRD"
       ],
-      "state": "candidate",
+      "state": "built",
       "state_note": ""
     },
     {

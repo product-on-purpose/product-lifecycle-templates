@@ -28,7 +28,7 @@
 > both things at once. Only row 7 changed. **Every other fact below still dates from 2026-08-14 and has
 > not been re-verified.**
 
-<!-- counts: bundles=59, adrs=95, cisteps=34 -->
+<!-- counts: bundles=60, adrs=95, cisteps=34 -->
 
 **A note on the untracked references below.** Several specs and plans named here live at
 `_local/audit/2026-07-10_fable-audit/` and `_local/planning/` on the maintainer's machine, and are
@@ -94,7 +94,7 @@ ordering resumes at M3 on the roadmap's own terms**, not as a matter of preferen
 
 ### What a user can actually get today
 
-<!-- counts: bundles=59 -->
+<!-- counts: bundles=60 -->
 Fifty-nine researched bundles, a machine-readable `manifest.json`, four user-facing how-to documents, and
 **two installable skills**, `plt-fill-template` and, since 2026-08-19,
 `plt-grade-doc`. The Claude Code plugin channel clones the tree and works. The skills-CLI channel installs

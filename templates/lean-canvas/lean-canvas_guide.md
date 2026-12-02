@@ -18,8 +18,8 @@ instruction rather than a figure of speech. Share the finished sketch at once: "
 sharing it with at least one other person when you are done."
 
 Maurya's own company draws the line for when this document applies by stage, not by company size or
-age: "If you are pre-product-market fit, start with Lean Canvas". This library places the canvas second
-in its `strategy-docs` chain, between the product vision and the product strategy, and names that
+age: "If you are pre-product-market fit, start with Lean Canvas". This library places the canvas in its
+`strategy-docs` chain between the product vision and the product strategy, and names that
 placement its own position rather than a sourced finding: no source compares the two sequences by name.
 What the placement does not change is what the canvas is for: it exists so a later product strategy has
 beliefs to commit to or reject, not the other way around. See `lean-canvas_companion.md` section 6
@@ -36,7 +36,7 @@ beliefs to commit to or reject, not the other way around. See `lean-canvas_compa
 | Does this one investment decision justify the spend? | `business-case` |
 | What does this one customer type actually look like, researched in depth? | `user-persona` |
 | What are the hypotheses behind one initiative, not the whole business? | `lean-ux-canvas` |
-| Already past product-market fit, and want the tool built for an established business model? | the Business Model Canvas, catalog entry 4, not yet built in this library |
+| Already past product-market fit, and want the tool built for an established business model? | [`business-model-canvas`](../business-model-canvas/) *(dated note, 2026-12-01: this row said "catalog entry 4, not yet built in this library" until that bundle landed)* |
 
 ## When NOT to use this document
 

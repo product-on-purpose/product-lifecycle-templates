@@ -1,6 +1,6 @@
 ---
 name: plt-fill-template
-description: Selects and fills a product-document template from a 59-bundle library, then grades it on that type's rubric. Use when writing a PRD, epic, user stories, use case, acceptance criteria, product or sprint backlog, change request, release notes, internal announcement, product vision, strategy or roadmap, Lean Canvas or Lean UX Canvas, positioning statement, competitive analysis, OKRs, North Star metric, problem statement, design brief, user research plan or report, project brief, business case, persona, or experiment design or readout.
+description: Selects and fills a product-document template from a 60-bundle library, then grades it on that type's rubric. Use when writing a PRD, epic, user stories, use case, acceptance criteria, product or sprint backlog, change request, release notes, internal announcement, product vision, strategy or roadmap, Business Model Canvas, Lean Canvas or Lean UX Canvas, positioning statement, competitive analysis, OKRs, North Star metric, problem statement, design brief, user research plan or report, project brief, business case, persona, or experiment design or readout.
 license: Apache-2.0
 metadata:
   version: "0.29.0"
@@ -13,12 +13,12 @@ metadata:
 
 # Product lifecycle templates
 
-A library of **59 researched document-template bundles**, covering the complete Tier-1 floor of a 214-type
+A library of **60 researched document-template bundles**, covering the complete Tier-1 floor of a 214-type
 product-artifact catalog. It is not a folder of blank forms. Each bundle carries the research behind its
 shape, a worked example, and a rubric for judging the result.
 
-<!-- counts: bundles=59, tier1=25 -->
-59 bundles, spanning all 25 templatable Tier-1 document types plus thirty-three Tier-2 types.
+<!-- counts: bundles=60, tier1=25 -->
+60 bundles, spanning all 25 templatable Tier-1 document types plus thirty-four Tier-2 types.
 
 ## When to use
 
@@ -41,7 +41,7 @@ shape, a worked example, and a rubric for judging the result.
 
 ### 0. Confirm the library is present, and STOP if it is not
 
-**This skill is a wrapper. The 59 bundles it indexes are not inside it.** Whether they are on disk
+**This skill is a wrapper. The 60 bundles it indexes are not inside it.** Whether they are on disk
 depends entirely on how this skill was installed:
 
 | Install route | What you have |
@@ -175,8 +175,8 @@ bundle's family contract. Separately: every relative link resolves, every resear
 per-source retrieval status, no worked example cites a sibling dated later than itself, and no example
 reuses its own template's guidance text.
 
-<!-- counts: cisteps=34, logsgated=53, sourcesgated=2140 -->
-34 CI steps; 53 research logs gated, covering 2,140 sources.
+<!-- counts: cisteps=34, logsgated=54, sourcesgated=2167 -->
+34 CI steps; 54 research logs gated, covering 2,167 sources.
 
 **Not proved by anything:**
 
