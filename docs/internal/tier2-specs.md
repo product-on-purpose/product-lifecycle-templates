@@ -61,8 +61,8 @@ otherwise have been exactly what `buildout-specs.md`'s preamble says a spec shee
 | `design-principles` | entry 213, added at the build | `standing-standards` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#standing-standards-ninth-member-design-principles) in admission sweep 8, and context re-read 2026-11-17 | **Built 2026-11-20**, issue #359, single size, catalog entry 213. Family and classification (`foundation`) by [ADR 0089](decisions/0089-design-principles-joins-standing-standards-as-a-foundation.md), accepted 2026-11-14, which widened the membership sentence. Its sizes, example, aliases and build go were ruled 2026-11-20, all as recommended ("ok to all") |
 | `product-principles` | entry 214, added at the build | `standing-standards` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#standing-standards-tenth-member-product-principles), with Cagan's chapters read in the maintainer's copies | **Built 2026-11-20**, issue #360, single size, catalog entry 214, second of the pair after `design-principles`. A type of its own and `foundation` by [ADR 0090](decisions/0090-product-principles-joins-standing-standards-as-a-foundation.md), accepted 2026-11-14. Its sizes, example, strategy pointer and build go were ruled 2026-11-20, all as recommended |
 | `competitive-analysis` | `competitive-analysis` (entry 11) | `strategy-docs` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#strategy-docs-eighth-member-by-amendment-the-competitive-analysis), all 65 passing | **Built 2026-11-22**, issue #361, lean and full sizes, catalog entry 11. Family, `utility` and the chain place by [ADR 0091](decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md), accepted 2026-11-14; the place immediately before the positioning statement was confirmed 2026-11-17. Its sizes, example, section 4 sentence, SWOT call and build go were ruled 2026-11-20, all as recommended |
-| `business-model-canvas` | `business-model-canvas` (entry 4) | `strategy-docs`, by [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md) (proposed) | **Written 2026-12-01**; admission sources raw-checked 2026-11-30, in [its section](#strategy-docs-ninth-member-by-amendment-the-business-model-canvas) | Not yet built |
-| `value-proposition-canvas` | none yet; an entry lands with the bundle | `discovery-docs`, by [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md) (proposed) | **Written 2026-12-01**; admission sources raw-checked 2026-11-30 and 2026-12-01, in [its section](#discovery-docs-seventh-member-at-discover-the-value-proposition-canvas) | Not yet built |
+| `business-model-canvas` | `business-model-canvas` (entry 4) | `strategy-docs`, by [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30, in [its section](#strategy-docs-ninth-member-by-amendment-the-business-model-canvas) | Not yet built; issue #389, `status:queued`. Its choices B1 to B8 were ruled 2026-12-01, all as recommended, B3 switching the licence to Apache-2.0 |
+| `value-proposition-canvas` | none yet; an entry lands with the bundle | `discovery-docs`, by [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30 and 2026-12-01, in [its section](#discovery-docs-seventh-member-at-discover-the-value-proposition-canvas) | Not yet built; issue #390, `status:queued`. Its choices V1 to V6 were ruled 2026-12-01, all as recommended |
 
 **2026-10-14: admission sweep 6, four candidates, and the maintainer's answers the next day.** Two research workflow runs on 2026-10-14 tested `positioning-statement` (#256), `metric-tree` (#257), `messaging-framework` (#258) and `analytics-requirements-measurement-plan` (#262) against ADR 0030's admission test and against the family contracts. Of 243 returned quotations, 236 passed a re-check against raw page text. **None was ready to spec, and the maintainer ruled on all four on 2026-10-15.** The library takes on positioning only, as product direction. `positioning-statement` is specced next, in `strategy-docs` by an amendment that stops for the maintainer's read, in a single size. *(2026-10-19: it is specced [below](#strategy-docs-sixth-member-by-amendment-the-positioning-statement-as-product-direction), by [ADR 0076](decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md) (positioning-statement joins strategy-docs as a sixth member), accepted the same day on the maintainer's delegation, which places it third in the chain between the strategy and the North Star metric.)* A follow-up the same day found one practitioner source for its boundary with `product-vision`, and found sources split on whether product management or product marketing owns it, so the spec must state its product-direction placement as this library's own position. `messaging-framework` is held, with its placement flagged under [decision procedure 10](decision-procedures.md#10-a-family-or-axis-assignment-is-uncertain). The same follow-up found that neither candidate family admits it as written: one source prescribes a quarterly review, and every source the follow-up read that names an owner names product marketing or brand. `metric-tree` is parked until someone opens AIHR's KPI tree template, which sits behind a download form. The per-feature `analytics-requirements-measurement-plan` is declined by [ADR 0074](decisions/0074-analytics-requirements-measurement-plan-per-feature-is-declined.md) (the per-feature measurement plan does not ship), accepted the same day on the maintainer's delegation. Its business-scope reading clears admission and stays unswept.
 
@@ -9256,7 +9256,8 @@ checks still pass with the block in place. `validate-fill.py` accepts a filled d
 **`business-model-canvas`** - `strategy-docs`, **`classification: utility`** (recommended), size **`[lean]`**
 (recommended), methodology **business model design** (descriptive), catalog **entry 4**, Tier 2. The family
 decision is [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md)
-(business-model-canvas joins strategy-docs as a ninth member), **proposed 2026-12-01**. No issue is filed yet.
+(business-model-canvas joins strategy-docs as a ninth member), **accepted 2026-12-01** after the maintainer's
+read. Issue #389.
 
 #### The recommendation, and how sure it is
 
@@ -9335,15 +9336,12 @@ model belongs in `business-case`. A new line's untested model belongs in `lean-c
 
 #### The licence
 
-**CC BY-SA 3.0 for this bundle's files** (the maintainer's choice, 2026-12-01; ADR 0094 records that the licence
-covers the canvas and not the book's guiding questions). **This spec recommends reopening that choice** (B3).
-As designed here, the bundle reproduces nothing the licensed figure covers: it names the nine blocks, writes
-its guidance in its own words and reproduces no layout. The licence would then add a second licence to the
-library and buy nothing the bundle uses. If the maintainer keeps CC BY-SA, the rest of this section applies. The landing PR states the licence in the credit block,
-in every file's attribution line, in the README's licence section, and in the bundle's `library.json` and plugin
-entries if they carry a licence field. A separate licence file in the bundle folder is added only if the gate
-accepts a file beyond the bundle's seven; the build checks that first. The review checks that no guidance comment adapts the
-book's wording.
+**Apache-2.0 for this bundle's files**, as the maintainer ruled at the read on 2026-12-01 (B3), switching from the
+CC BY-SA 3.0 chosen earlier that day. ADR 0094 records that the canvas's licence covers the figure and not the
+book's guiding questions. The bundle reproduces nothing the licensed figure covers: it names the nine blocks,
+writes its guidance in its own words and reproduces no layout. The credit block names the canvas's own licence,
+CC BY-SA 3.0, and its authors. The review checks that no guidance comment adapts the book's wording, because
+the book is "All rights reserved" (PDF p.4).
 
 #### The example: Acme's established business, recommended
 
@@ -9364,7 +9362,8 @@ enterprise base, which is the model's tension.
 #### The build plan
 
 **Preconditions.** ADR 0094 accepted; the choices below answered; the issue filed at `status:queued`; the
-maintainer has asked for the build in their own words.
+maintainer has asked for the build in their own words. *(2026-12-01: the first three are met. The build waits on
+the fourth.)*
 
 **The six research dimensions.**
 
@@ -9386,12 +9385,15 @@ Nothing from them is committed except short attributed quotations.
 |---|---|---|---|
 | B1 | Classification | **A:** `utility` | B: `foundation` |
 | B2 | Chain position | **A:** second, just before the Lean Canvas | B: before the vision |
-| B3 | Licence | **Recommended: B,** Apache-2.0, every comment in the library's own words, because the bundle as designed reproduces nothing the licence covers | A: CC BY-SA 3.0, **ruled on 2026-12-01**; it stands unless the maintainer switches |
+| B3 | Licence | **Recommended: B,** Apache-2.0, every comment in the library's own words, because the bundle as designed reproduces nothing the licence covers | A: CC BY-SA 3.0, the maintainer's earlier choice of 2026-12-01, switched at the read |
 | B4 | Sizes | **A:** `[lean]` | B: `[lean, full]` |
 | B5 | Sections 10 and 11, Assessment and Versions | **A:** keep both, labelled POSITION | B: the nine blocks only |
 | B6 | The example | **A:** Acme as it runs in FY26 | B: the self-serve line alone |
 | B7 | The credit block | **A:** the shared design: the full block in the guide and the companion, a `canvas_credit` frontmatter field in the template and example | B: the guide and companion only, no frontmatter field |
 | B8 | Build order | **A:** first, before the Value Proposition Canvas, which links back to it | B: second |
+
+**Ruled 2026-12-01, at the maintainer's read: all eight as recommended.** B3 switches the licence to
+Apache-2.0, replacing the CC BY-SA 3.0 chosen earlier that day.
 
 ---
 
@@ -9400,7 +9402,8 @@ Nothing from them is committed except short attributed quotations.
 **`value-proposition-canvas`** - `discovery-docs`, **`phase: discover`**, size **`[lean]`** (recommended),
 methodology **value proposition design** (descriptive), no catalog entry yet. The family decision is
 [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md)
-(value-proposition-canvas joins discovery-docs at discover), **proposed 2026-12-01**. No issue is filed yet.
+(value-proposition-canvas joins discovery-docs at discover), **accepted 2026-12-01** after the maintainer's
+read. Issue #390.
 
 #### The recommendation, and how sure it is
 
@@ -9420,7 +9423,7 @@ evidence is one team's statement, and the permission question is deferred, not s
 **The maintainer ruled on 2026-12-01: "I will defer asking strategyzer for permission and move forward."** ADR
 0095 records the ruling and the risk. This spec reads the ruling as: the build and the merge go ahead, the
 request to Strategyzer waits rather than lapses, and the bundle is withdrawn or rewritten if Strategyzer objects.
-That reading is not the maintainer's words, so choice V1 asks the maintainer to confirm it.
+The maintainer confirmed that reading at the read on 2026-12-01 (V1).
 
 #### Admission, phase and boundaries
 
@@ -9496,7 +9499,8 @@ already frames. It would overlap that example.
 #### The build plan
 
 **Preconditions.** ADR 0095 accepted; the choices below answered; the issue filed at `status:queued`; the
-maintainer has asked for the build in their own words.
+maintainer has asked for the build in their own words. *(2026-12-01: the first three are met. The build waits on
+the fourth.)*
 
 **The six research dimensions.**
 
@@ -9522,3 +9526,6 @@ article, from the copy the maintainer supplied on 2026-12-01.
 | V4 | Section 9, What to Test Next | **A:** keep it, labelled POSITION | B: end at Fit |
 | V5 | The example | **A:** the Recurring Analyst against the save-and-reopen candidate, late May 2026 | B: the collaborative-analysis initiative |
 | V6 | The credit block | **A:** the shared design, as in B7 | B: the guide and companion only |
+
+**Ruled 2026-12-01, at the maintainer's read: all six as recommended.** V1 confirms this spec's reading of the
+permission ruling.

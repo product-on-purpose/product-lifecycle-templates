@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
 decision-makers: [jprisant]
 consulted: [claude]
@@ -21,8 +21,8 @@ consulted: [claude]
   software. This record first made that permission a condition of merging. On 2026-12-01 the maintainer ruled
   otherwise: "I will defer asking strategyzer for permission and move forward." This record reads that as:
   the build and the merge go ahead, the request waits rather than lapses, and the bundle is withdrawn or
-  rewritten if Strategyzer objects. That reading is the record's, not the maintainer's words, and spec choice
-  V1 asks the maintainer to confirm it.
+  rewritten if Strategyzer objects. That reading was the record's, and the maintainer confirmed it at the read
+  on 2026-12-01 (spec choice V1).
 - **Why an amendment, and how small.** The membership sentence admits the canvas as written. What blocks it is
   the cadence clause, because the canvas is revised while its hypotheses are tested. The clause's second
   exception already covers that shape for `lean-ux-canvas`. This record names a second member under it, with its
@@ -30,8 +30,10 @@ consulted: [claude]
 - **What this does not admit.** It does not admit the Business Model Canvas, which
   [ADR 0094](0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md) (business-model-canvas joins
   strategy-docs) places separately.
-- **Status:** proposed 2026-12-01. It stops for the maintainer's read of this record and its contract diff. Its spec is
-  written in [`tier2-specs.md`](../tier2-specs.md) for the same read. No issue is filed until that read.
+- **Status:** proposed 2026-12-01, **accepted 2026-12-01 after the maintainer's read** of this record, its
+  contract diff and its spec in [`tier2-specs.md`](../tier2-specs.md). The maintainer ruled the spec's choices V1
+  to V6 as recommended. The build-candidate issue is #390 (bundle: value-proposition-canvas), at
+  `status:queued`.
 
 ## Context and Problem Statement
 
@@ -146,7 +148,7 @@ over: the library would ship a canvas whose owner asks software makers to seek p
 lowers that risk without removing it. It names the elements, quotes the book briefly with attribution, writes
 every guidance comment in the library's own words, reproduces no layout, and credits Strategyzer and the book
 prominently in every file, as the spec's credit design sets out. If Strategyzer objects, the bundle is withdrawn
-or rewritten to meet its terms. This last sentence is the record's reading of the ruling, confirmable at V1.
+or rewritten to meet its terms. This last sentence was the record's reading of the ruling, and the maintainer confirmed it at V1 on 2026-12-01.
 
 ### What widens, and by how much
 

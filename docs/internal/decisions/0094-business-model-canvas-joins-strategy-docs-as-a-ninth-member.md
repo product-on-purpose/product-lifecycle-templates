@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
 decision-makers: [jprisant]
 consulted: [claude]
@@ -24,15 +24,18 @@ consulted: [claude]
   [ADR 0083](0083-lean-canvas-joins-strategy-docs-as-a-seventh-member.md) (lean-canvas joins strategy-docs)
   and [ADR 0091](0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md) (competitive-analysis
   joins strategy-docs).
-- **The licence is decided, and is unusual for this library.** The canvas is published under Creative Commons
-  Attribution-Share Alike 3.0. The maintainer chose to license this bundle's files under that licence, not to
-  avoid it. The library's other files stay Apache-2.0. The licensed figure covers the canvas's block names, not
-  the book's guiding questions, so the guidance comments are the library's own words either way.
+- **The licence is Apache-2.0, like every other bundle.** The canvas is published under Creative Commons
+  Attribution-Share Alike 3.0. The maintainer first chose to license this bundle's files under that licence,
+  then switched to Apache-2.0 at this record's read, as spec choice B3 recommended. The licensed figure covers
+  the canvas's block names, not the book's guiding questions, and the bundle reproduces no layout, so its
+  guidance is the library's own words. Its credit block names the canvas's own licence and its authors.
 - **What this does not admit.** It does not admit the Value Proposition Canvas. That canvas is placed separately,
   by [ADR 0095](0095-value-proposition-canvas-joins-discovery-docs-at-discover.md) (value-proposition-canvas
   joins discovery-docs).
-- **Status:** proposed 2026-12-01. It stops for the maintainer's read of this record and its contract diff. Its spec is
-  written in [`tier2-specs.md`](../tier2-specs.md) for the same read. No issue is filed until that read.
+- **Status:** proposed 2026-12-01, **accepted 2026-12-01 after the maintainer's read** of this record, its
+  contract diff and its spec in [`tier2-specs.md`](../tier2-specs.md). The maintainer ruled the spec's choices B1
+  to B8 as recommended. B3 switched the bundle's licence to Apache-2.0. The build-candidate issue is #389
+  (bundle: business-model-canvas), at `status:queued`.
 
 ## Context and Problem Statement
 
@@ -139,7 +142,9 @@ the canvas before the vision instead. The chain link is the library's POSITION, 
 
 ### The licence
 
-**The maintainer chose on 2026-12-01 to license this bundle's files CC BY-SA 3.0.** The canvas figure in *Value
+**The bundle's files are Apache-2.0, as the maintainer ruled at this record's read on 2026-12-01** (spec choice
+B3). *(This section was written while the maintainer's earlier choice that day, CC BY-SA 3.0, stood. The
+paragraphs below keep that reasoning, because it is why the choice was reopened.)* The canvas figure in *Value
 Proposition Design* carries "Creative Commons Attribution-Share Alike 3.0" (PDF p.19). Strategyzer's usage page
 says the canvas is "released under Creative Commons license", without a version. The other choice was to keep the
 bundle Apache-2.0, with every guidance comment in the library's own words, as `lean-canvas` does.
@@ -155,11 +160,11 @@ questions under the same licence is unknown: the poster PDF did not load during 
 the canvas "has been modified" and so should not carry its name. That other choice changes no block and no name;
 it changes only the guidance wording. The correction was given before this record was written, and the reply
 that followed did not switch. The finding above, that the licence does not cover the guiding questions, came
-after both. The maintainer may confirm or change the licence at this record's read.
+after both. At this record's read the maintainer changed the licence, to Apache-2.0.
 
-**This record changes no licence file.** The spec names where the licence must show: the bundle's own files,
-the README's licence section, `library.json`, the plugin's metadata and the website's bundle page. This is a
-reading of the licence, not legal advice.
+**This record changes no licence file**, and under Apache-2.0 the bundle needs none: it carries the library's
+licence like every other bundle. Its credit block names the canvas's own licence, CC BY-SA 3.0, and its
+authors. This is a reading of the licence, not legal advice.
 
 ### What widens, and by how much
 
@@ -178,8 +183,9 @@ The exact text is in the contract diff that accompanies this record.
 
 ### What the decision costs, stated rather than smoothed over
 
-1. **The library gains a second licence.** One bundle under CC BY-SA 3.0 inside an Apache-2.0 library is a
-   standing exception that every packaging surface has to state.
+1. **The bundle stays Apache-2.0 beside a canvas published under CC BY-SA 3.0.** That rests on the bundle
+   reproducing nothing the licence covers, which the review has to check. *(Rewritten 2026-12-01 at the read:
+   this cost read "The library gains a second licence" while CC BY-SA 3.0 was the choice.)*
 2. **The boundary with `lean-canvas` is a stage line, not a structural one.** SVPG's one-canvas reading stands
    against it, and Osterwalder's own book covers new models too.
 3. **The chain position is argued, not sourced.** The alternative, before the vision, is stated above.

@@ -22,8 +22,8 @@
 >   [`backlog.md` section 9](backlog.md#9-researched-types-with-no-issue-and-no-decision), and the digest is
 >   gitignored at `_local/research/2026-11-30_canvas-fresh-read/`.)* *(2026-12-01: the maintainer admitted both
   canvases. [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md) and
-  [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), both proposed, place them
-  and stop for the maintainer's read.)*
+  [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), both accepted the same day after the
+  maintainer's read, place them. Issues #389 and #390 hold both at `status:queued`.)*
 > - **Merging (D7):** never ruled. In practice the principles PRs (#364 to #367) each merged once CI was green, as
 >   [`release-process.md`](release-process.md) says: "A green bundle PR merges on its own authority". The "stricter
 >   batch review" below did not hold.
