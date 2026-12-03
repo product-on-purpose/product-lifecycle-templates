@@ -54,6 +54,17 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
+- **The website no longer prints "Phase undefined" on 28 bundle pages.** `scripts/gen-site.mjs` read only `phase`,
+  so every bundle on the `classification` axis showed "Phase undefined" in its meta strip and in the Bundles table.
+  The generator now reads whichever axis a bundle carries, and `gen-site --check` fails on any "undefined", "null" or
+  "NaN" printed as a frontmatter value, a meta-strip value or a table cell. Run against the old generator's output, the
+  new check reports 84 leaks. The pages for `prd`, `acceptance-criteria` and `incident-postmortem` no longer say they
+  have "not been measured": they link the efficacy runs that included them, read from `evals/results/`, and say that
+  none of those runs shows the documents serve readers better. The homepage tagline drops a hand-typed "Fifty-three",
+  and its first button now opens the Bundles page instead of one family page. The decision-docs family page gains
+  Trade Study, which it had left out, and points at the generated list. Six stale passages in `README.md`, `STATE.md`,
+  `evals/usage-log/README.md` and `docs/reference/pull-queue.md` are corrected: the skill count, the claim that every
+  type ships two sizes, the efficacy record and a catalog count.
 - **`strip-template.py --allow-placeholders` now keeps the guidance comments, as it always claimed to.** Its
   refusal message, its docstring, the 0.6.0 entry below and both fill skills all said a partial save keeps the
   comments as resume state. In fact it stripped every one, so a saved draft came back with its placeholders and

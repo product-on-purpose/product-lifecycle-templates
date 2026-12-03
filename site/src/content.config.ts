@@ -19,6 +19,8 @@ export const collections = {
         bundleId: z.string().optional(),
         family: z.string().optional(),
         phase: z.string().optional(),
+        // A bundle carries phase XOR classification (meta.schema.json); the page carries whichever it has.
+        classification: z.string().optional(),
         status: z.enum(['beta', 'stable']).optional(),
         approxTokens: z.number().optional(),
       }),
