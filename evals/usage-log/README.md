@@ -27,8 +27,8 @@ records the answer.
 ## Why this is not `results/`
 
 [`results/`](../results/) holds runs of the efficacy harness: blinded, four-armed, LLM-judged, with a
-protocol written before the first number existed. Three of its four runs returned VOID; the fourth,
-2026-09-03, is valid over two scenarios of one bundle.
+protocol written before the first number existed. Every run but one has returned VOID; the one valid
+run, 2026-09-03, covers two scenarios of one bundle and found no difference in what a reader could answer.
 
 This directory holds something weaker and, for now, more useful: whether a real person found
 a real report card worth their time. **A usefulness average from this log is not an efficacy number**, the
