@@ -20,7 +20,7 @@ No single list holds the backlog. Four places hold parts of it, and each one lac
 | Place | What it holds | What it lacks |
 |---|---|---|
 | [GitHub issues labelled `build-candidate`](https://github.com/product-on-purpose/product-lifecycle-templates/issues?q=is%3Aissue+is%3Aopen+label%3Abuild-candidate) | The working backlog: every type someone has proposed to build, labelled by status, priority, tier, family and axis. Closed issues record the types built or declined | Any type nobody has proposed. Issue #180 (the ranking, and what would be refused) carries the label but is a discussion, not a candidate |
-| [`catalog.md`](catalog.md), rendered from `atlas/catalog-data.json` into the atlas | All 214 types the library's research found, each with a tier and a build state | A priority field. It also has no "declined" state, so a type declined by record still reads "candidate" there |
+| [`catalog.md`](catalog.md), rendered from `atlas/catalog-data.json` into the atlas | All 215 types the library's research found, each with a tier and a build state | A priority field. It also has no "declined" state, so a type declined by record still reads "candidate" there |
 | The [Progress table](tier2-specs.md#progress) in `tier2-specs.md` | Every type assessed or specced beyond its catalog row, with its status and the record behind it | The types nobody has assessed yet |
 | [Section 9](#9-researched-types-with-no-issue-and-no-decision) of this page | Every type a research run named as a candidate that has no issue and no decision, including types with no catalog row | A ruling: each row's next step is a proposal |
 
@@ -46,7 +46,7 @@ run and its label now reads `status:parked`.
 | Priority | P3: 3, P4: 1 |
 | Tier | Tier 2: 4 |
 
-Seventy-one candidate issues are closed: 60 built and 11 declined. The last to close was #389 (business-model-canvas). Four of the declined types,
+Seventy-two candidate issues are closed: 61 built and 11 declined. The last to close was #390 (value-proposition-canvas). Four of the declined types,
 `solution-brief`, `prototype-brief`, `manager-user-guide` and `product-discovery-plan`, never had a catalog row.
 
 **Admission sweep 7 ran on 2026-10-29, so "an admission sweep" is no longer the next action for its candidates.**
@@ -75,17 +75,17 @@ is in circulation.
 
 ## 3. The catalog by tier
 
-<!-- counts: statebuilt=60, statecandidate=152, stateoutofscope=2, tier1=25, tier1remaining=2 -->
+<!-- counts: statebuilt=61, statecandidate=152, stateoutofscope=2, tier1=25, tier1remaining=2 -->
 
-The catalog holds 214 types. Its `state` field reads 60 built, 152 candidate and 2 out of scope. Five of the
+The catalog holds 215 types. Its `state` field reads 61 built, 152 candidate and 2 out of scope. Five of the
 152 were declined by record, so 147 types are still open.
 
 | Tier | Types | Built | Declined or out of scope | Still open |
 |---|---|---|---|---|
 | 1 | 27 | 25 | 2: `wireframe` and `interactive-prototype`, out of scope by [ADR 0030](decisions/0030-templating-scope-markdown-documents.md) | **0** |
-| 2 | 160 | 34 | 5, declined by record (below) | **121** |
+| 2 | 161 | 35 | 5, declined by record (below) | **121** |
 | 3 | 27 | 1 | 0 | **26** |
-| **All** | **214** | **60** | **7** | **147** |
+| **All** | **215** | **61** | **7** | **147** |
 
 The five Tier 2 types declined by record are `pi-release-retrospective`
 ([ADR 0049](decisions/0049-pi-release-retrospective-fails-the-admission-test.md)), `deployment-plan`
@@ -287,6 +287,10 @@ ADR 0077 keeps in `deliver`.
 - **2026-12-01, at landing.** `business-model-canvas` landed as the 60th bundle, the ninth `strategy-docs`
   member, carrying catalog entry 4, placed second in the chain before `lean-canvas`. Its landing closes #389,
   and the define count stays at two. The same pull request corrects `lean-canvas` prose and the catalog row 4.
+- **2026-12-02, at landing.** `value-proposition-canvas` landed as the 61st bundle, the seventh `discovery-docs`
+  member, at `phase: discover`, carrying catalog entry 215, a new row added at its build. Its landing closes
+  #390, and the define count stays at two. The same pull request links the built bundle from
+  `business-model-canvas`'s guide and companion.
 
 ## 6. What comes next, in order
 

@@ -3,6 +3,12 @@
 Change log for the `business-model-canvas` bundle. Each entry records what changed and why, so a reader can
 tell a correction from a preference.
 
+## 0.1.0, corrected 2026-12-02 - the Value Proposition Canvas lands
+
+**A prose correction, not a template change**, so the version stays 0.1.0. The guide's "which document instead"
+row and two companion passages called `value-proposition-canvas` planned. That bundle landed on 2026-12-02, so
+each now links it, with a dated note, and the meta drops the `future:` prefix.
+
 ## 0.1.0 - 2026-12-01
 
 **Initial release.** The four-lens review raised 27 findings; 26 were applied, in whole or in part, and one
@@ -84,4 +90,5 @@ bundle draws its boundary against, so no pairing is claimed. `related_templates`
 `product-vision`, `product-strategy`, `competitive-analysis`, `positioning-statement`, `business-case`,
 `north-star-metrics`, `product-roadmap` and `okrs`, the siblings the companion's section 8 relates this type
 to. `value-proposition-canvas` is listed with the `future:` prefix, because that bundle is built after this one
-(choice B8) and links back to it.
+(choice B8) and links back to it. *(Dated note, 2026-12-02: that bundle has landed, and the prefix is dropped,
+with no version change.)*
