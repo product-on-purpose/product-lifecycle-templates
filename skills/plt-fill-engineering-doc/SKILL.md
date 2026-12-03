@@ -3,8 +3,8 @@ name: plt-fill-engineering-doc
 description: Selects and fills a product-document template from a 61-bundle library, then grades it on that type's rubric. Use when writing a risk register, RAID log, issue log, change log, KPI dashboard, tracking plan, data dictionary, test plan, test case, traceability matrix, browser or device support matrix, bug report, test summary report, ADR, RFC, software design document, spike report, trade study, definition of done or ready, design or product principles, test strategy, runbook, launch checklist, production readiness review, business continuity plan, incident postmortem, retrospective, or status report.
 license: Apache-2.0
 metadata:
-  version: "0.29.0"
-  updated: 2026-11-29
+  version: "0.30.0"
+  updated: 2026-12-03
   category: documentation
   author: product-on-purpose
   status: experimental
