@@ -44,7 +44,7 @@
 //
 // Usage:
 //   node scripts/gen-site.mjs            generate the pages
-//   node scripts/gen-site.mjs --check    scan the GENERATED output for honesty violations (AC-16)
+//   node scripts/gen-site.mjs --check    scan the GENERATED output for honesty violations (AC-16) and interpolation leaks
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -71,6 +71,50 @@ const UNPUBLISHED_ROLES = new Set(['companion', 'history', 'research-log']);
 
 const readText = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 const readJson = (p) => JSON.parse(readText(p));
+
+// ---------------------------------------------------------------- the two axes
+
+/**
+ * Every bundle carries exactly one of `phase` or `classification` (meta.schema.json, gate check J).
+ * Until 2026-12-02 this generator read only `phase`, and every classification bundle shipped a page
+ * that said "Phase undefined". Reading the axis in one place means no caller can forget the other.
+ */
+function axisOf(b) {
+  if (b.phase) return { label: 'Phase', key: 'phase', value: b.phase };
+  if (b.classification) return { label: 'Classification', key: 'classification', value: b.classification };
+  throw new Error(`gen-site: bundle "${b.id}" has neither phase nor classification; manifest.json is malformed.`);
+}
+
+// ---------------------------------------------------------------- which bundles have been evaluated
+
+const RESULTS = join(ROOT, 'evals', 'results');
+
+/**
+ * Bundle id -> the evaluation write-ups that included it, read from the raw result files.
+ *
+ * Derived rather than listed, so a published run updates every page it touched without anyone
+ * remembering to. A raw file's scenarios are named `<bundle>-<nnn>`. Its write-up is the file of the
+ * same stem without `_raw` (and without `_runN`, since one write-up covers both runs of a rerun).
+ * Files without a `rows` array (the 2026-08-08 pilot cache) are skipped: the pilot's three bundles
+ * are the matched rerun's three, so nothing is lost.
+ */
+function evaluatedBundles() {
+  const byBundle = new Map();
+  if (!existsSync(RESULTS)) return byBundle;
+  for (const f of readdirSync(RESULTS).filter((n) => n.endsWith('_raw.json')).sort()) {
+    const data = readJson(join(RESULTS, f));
+    if (!Array.isArray(data?.rows)) continue;
+    const writeup = f.replace(/(_run\d+)?_raw\.json$/, '.md');
+    if (!existsSync(join(RESULTS, writeup))) continue;
+    for (const r of data.rows) {
+      const id = String(r.scenario || '').replace(/-\d+$/, '');
+      if (!id) continue;
+      if (!byBundle.has(id)) byBundle.set(id, new Set());
+      byBundle.get(id).add(writeup);
+    }
+  }
+  return byBundle;
+}
 
 function writeOut(path, content) {
   mkdirSync(dirname(path), { recursive: true });
@@ -181,8 +225,9 @@ const num = (n) => Number(n).toLocaleString('en-US');
 
 // ---------------------------------------------------------------- page emission
 
-function bundlePage(b, sectionsById, catalogById, bundleIds) {
+function bundlePage(b, sectionsById, catalogById, bundleIds, evaluated) {
   const id = b.id;
+  const axis = axisOf(b);
   const vs = variants(b);
   const defaultSize = b.default_size || (b.sizes_available || [])[0];
   const defaultTokens = (b.approx_tokens || {})[defaultSize];
@@ -197,7 +242,7 @@ function bundlePage(b, sectionsById, catalogById, bundleIds) {
   out.push(`description: "${esc(b.summary)}"`);
   out.push(`bundleId: ${id}`);
   out.push(`family: ${b.family}`);
-  out.push(`phase: ${b.phase}`);
+  out.push(`${axis.key}: ${axis.value}`);
   out.push(`status: ${b.status}`);
   if (defaultTokens) out.push(`approxTokens: ${defaultTokens}`);
   // AC-4: the page's true editable source. The guide is chosen over the template because the
@@ -215,7 +260,7 @@ function bundlePage(b, sectionsById, catalogById, bundleIds) {
   const formats = [...new Set(vs.map(([f]) => f || b.default_format || 'default'))];
   const bits = [
     `<strong>Family</strong> ${b.family}`,
-    `<strong>Phase</strong> ${b.phase}`,
+    `<strong>${axis.label}</strong> ${axis.value}`,
     `<strong>Sizes</strong> ${sizes}`,
   ];
   if (formats.length > 1) bits.push(`<strong>Formats</strong> ${formats.join(', ')}`);
@@ -232,13 +277,31 @@ function bundlePage(b, sectionsById, catalogById, bundleIds) {
   // The page still refuses to claim the bundle helps anyone, because that claim has no evidence
   // behind it, and gen-site --check still fails the build on "proven", "verified" and "validated".
   // Declining to volunteer a negative number is a different act from asserting a positive one.
+  //
+  // Three bundles HAVE been through efficacy runs, and until 2026-12-02 their pages still said
+  // "has not been measured". Those pages now name the runs instead, and say what the runs did not
+  // show. They do not quote a number: every write-up asks to be read before any number is repeated.
   if (b.status === 'beta') {
+    const runs = [...(evaluated.get(id) || [])].sort();
     out.push('<Aside type="caution" title="Researched, and still settling">');
-    out.push(
-      `This bundle is **${b.status}**. Its structure and its sourcing have been checked by the ` +
-        'repository gate; whether it helps anyone has not been measured, and this page will not ' +
-        'say otherwise.'
-    );
+    if (runs.length) {
+      const links = runs
+        .map((w) => `[${w.slice(0, 10)}](${GH_BLOB}/evals/results/${w})`)
+        .join(', ');
+      out.push(
+        `This bundle is **${b.status}**. Its structure and its sourcing have been checked by the ` +
+          `repository gate. It has been included in ${runs.length} efficacy ` +
+          `${runs.length === 1 ? 'evaluation' : 'evaluations'} (${links}), and none of them shows ` +
+          'that documents written with it serve their readers better than documents written ' +
+          'without it. Read the write-ups before repeating any number from them.'
+      );
+    } else {
+      out.push(
+        `This bundle is **${b.status}**. Its structure and its sourcing have been checked by the ` +
+          'repository gate; whether it helps anyone has not been measured, and this page will not ' +
+          'say otherwise.'
+      );
+    }
     out.push('</Aside>');
     out.push('');
   }
@@ -315,7 +378,8 @@ function bundlePage(b, sectionsById, catalogById, bundleIds) {
   return out.join('\n');
 }
 
-function indexPage(manifest, byFamily) {
+function indexPage(manifest, byFamily, evaluated) {
+  const evaluatedHere = (manifest.bundles || []).filter((b) => evaluated.has(b.id)).length;
   const out = [];
   out.push('---');
   out.push('title: "Bundles"');
@@ -335,8 +399,11 @@ function indexPage(manifest, byFamily) {
   out.push('');
   out.push(
     'All of them are **beta**, which in this library means researched and gate-checked: the ' +
-      'structure and the sourcing have been checked, and whether the document helps anyone has not ' +
-      'been measured.'
+      'structure and the sourcing have been checked. ' +
+      (evaluatedHere
+        ? `Whether a document written from one helps its readers has been evaluated for ${evaluatedHere} ` +
+          `of them, and no evaluation has shown that it does. Each of those ${evaluatedHere} pages links its runs.`
+        : 'Whether the document helps anyone has not been measured.')
   );
   out.push('');
 
@@ -344,12 +411,12 @@ function indexPage(manifest, byFamily) {
     const members = byFamily.get(family).sort((a, b) => a.title.localeCompare(b.title));
     out.push(`## ${family} (${members.length})`);
     out.push('');
-    out.push('| Bundle | Phase | Sizes | Summary |');
+    out.push('| Bundle | Phase or classification | Sizes | Summary |');
     out.push('|---|---|---|---|');
     for (const b of members) {
       const sizes = [...new Set(variants(b).map(([, s]) => s))].join(', ');
       const summary = b.summary.length > 110 ? `${b.summary.slice(0, 110).trimEnd()}...` : b.summary;
-      out.push(`| [${b.title}](${BASE}/bundles/${b.id}/) | ${b.phase} | ${sizes} | ${summary} |`);
+      out.push(`| [${b.title}](${BASE}/bundles/${b.id}/) | ${axisOf(b).value} | ${sizes} | ${summary} |`);
     }
     out.push('');
   }
@@ -364,6 +431,15 @@ function indexPage(manifest, byFamily) {
 const BANNED = /\b(proven|verified|validated)\b/gi;
 const PCT = /\d+(?:\.\d+)?\s*%/g;
 const ALLOW = /<!--\s*honesty-ok:[^>]*-->/;
+
+// Where an unset value surfaces when the generator interpolates it. See the leak scan in
+// checkGenerated for why these are positional rather than a bare search for the word.
+const LEAK_VALUE = String.raw`(undefined|null|NaN|\[object Object\])`;
+const LEAKS = [
+  [new RegExp(String.raw`^[A-Za-z]+:\s*"?${LEAK_VALUE}"?\s*$`, 'gm'), 'frontmatter'],
+  [new RegExp(String.raw`</strong>\s*${LEAK_VALUE}(?=\s|&|<|$)`, 'gm'), 'meta strip'],
+  [new RegExp(String.raw`\|\s*${LEAK_VALUE}\s*(?=\|)`, 'gm'), 'table cell'],
+];
 
 // WHAT THIS GATE IS ACTUALLY FOR, because a naive reading of AC-16 fails 79 honest sentences.
 //
@@ -499,10 +575,29 @@ function checkGenerated(bundles) {
 
     scan(BANNED, 'word');
     scan(PCT, 'pct');
+
+    // Interpolation leaks. A missing manifest field printed as "undefined" passed this check for
+    // weeks on 28 live pages, because the check only knew about honesty. A bare scan for the word
+    // would fail honest prose (a guide's rubric says status words "are used undefined"), so each
+    // pattern matches only a place the generator interpolates a value: a frontmatter value, a meta
+    // strip value after its <strong> label, and a whole table cell.
+    const fmEnd = text.startsWith('---\n') ? text.indexOf('\n---', 4) : -1;
+    for (const [re, where] of LEAKS) {
+      for (const m of text.matchAll(re)) {
+        if (inRanges(m.index, fences)) continue;
+        if (where === 'frontmatter' && (fmEnd < 0 || m.index > fmEnd)) continue;
+        findings.push({
+          file: f,
+          line: lineOf(text, m.index),
+          why: `"${m[1]}" printed as a ${where} value; a manifest field the generator read is missing`,
+          text: m[0].trim().slice(0, 140),
+        });
+      }
+    }
   }
 
   if (findings.length) {
-    console.error(`gen-site --check: FAIL, ${findings.length} honesty violation(s) in generated pages.\n`);
+    console.error(`gen-site --check: FAIL, ${findings.length} violation(s) in generated pages.\n`);
     for (const f of findings.slice(0, 40)) {
       console.error(`  ${f.file}:${f.line}  ${f.why}`);
       console.error(`      ${f.text}`);
@@ -511,11 +606,15 @@ function checkGenerated(bundles) {
     console.error(
       '\n  No page may call a bundle proven, verified or validated, and no percentage may stand\n' +
         '  beside a bundle id. Fix the source, or annotate the line with\n' +
-        '  <!-- honesty-ok: why this is not a claim about a bundle --> if it genuinely is not.'
+        '  <!-- honesty-ok: why this is not a claim about a bundle --> if it genuinely is not.\n' +
+        '  An interpolation leak ("undefined", "null", "NaN") has no annotation: fix the generator\n' +
+        '  or the manifest field it read.'
     );
     return 1;
   }
-  console.log(`gen-site --check: PASS, ${files.length} generated page(s), zero honesty violations.`);
+  console.log(
+    `gen-site --check: PASS, ${files.length} generated page(s), zero honesty violations, zero interpolation leaks.`
+  );
   return 0;
 }
 
@@ -553,13 +652,14 @@ function generate() {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
 
+  const evaluated = evaluatedBundles();
   const byFamily = new Map();
   for (const b of bundles) {
-    writeOut(join(OUT, `${b.id}.mdx`), `${bundlePage(b, sectionsById, catalogById, bundleIds)}\n`);
+    writeOut(join(OUT, `${b.id}.mdx`), `${bundlePage(b, sectionsById, catalogById, bundleIds, evaluated)}\n`);
     if (!byFamily.has(b.family)) byFamily.set(b.family, []);
     byFamily.get(b.family).push(b);
   }
-  writeOut(join(OUT, 'index.mdx'), `${indexPage(manifest, byFamily)}\n`);
+  writeOut(join(OUT, 'index.mdx'), `${indexPage(manifest, byFamily, evaluated)}\n`);
 
   console.log(
     `gen-site: ${bundles.length} bundle page(s) + index across ${byFamily.size} families -> ${OUT}`

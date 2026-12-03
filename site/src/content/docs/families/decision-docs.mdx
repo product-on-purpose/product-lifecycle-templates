@@ -6,13 +6,14 @@ family: decision-docs
 
 import { Aside } from '@astrojs/starlight/components';
 
-Four document types that sit around a single decision, separated by **what they do to it**.
+Document types that sit around a single decision, separated by **what they do to it**.
 That is the whole discriminator, and it is what keeps the family from collapsing into one
-type with four names.
+type with several names.
 
 | Type | What it does to the decision |
 |---|---|
 | **Spike Report** | Investigates the question that *precedes* it |
+| **Trade Study** | *Compares the options* for it, against weighted criteria |
 | **RFC** | *Proposes* it |
 | **ADR** | *Records* it, once taken |
 | **SDD** | *Describes the design* that implements it |
@@ -26,13 +27,14 @@ convention, and it was made because a candidate type once satisfied one and fail
 
 ## Bundles in this family
 
-{/* Bundle cards are generated from manifest.json by scripts/gen-site.mjs, which lands in
-    S0 PR 2. This page deliberately lists nothing by hand in the meantime: a hand-listed
-    family page is exactly the drift clause 14.4's coverage rule exists to prevent, and
-    seeding one here would mean deleting it again in two weeks. */}
+{/* This page lists no bundle by hand: a hand-listed family page is exactly the drift clause
+    14.4's coverage rule exists to prevent. The table above is hand prose, and it fell behind
+    once already: it said "Four document types" for weeks after Trade Study joined. The
+    generated Bundles page is the list. */}
 
-_Bundle pages are generated from the library's own manifest. They arrive with the
-generator; this page lists none by hand._
+Every bundle in this family, with its sizes and summary, is listed under **decision-docs** on
+the [Bundles page](/product-lifecycle-templates/bundles/), which is generated from the
+library's own manifest at build time.
 
 ## What admission costs
 
