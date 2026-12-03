@@ -27,9 +27,12 @@ Analysis: `node evals/harness/analyze.mjs evals/results/2026-10-23_four-scenario
 bootstrap over the 4 scenarios with 10,000 resamples. Re-running it on the published file reproduces every number
 below.
 
-**Same generation model as 2026-09-03, a different judge panel.** Both runs generated with `claude-sonnet-5`. That run
-judged with `claude-sonnet-5` in all three seats, and this one put `claude-opus-5-5` in judge seat 3. It is also a
-different pair of bundles. *(An early draft of this result said the run generated with Sonnet 5.5. The agent
+**Same generation model as 2026-09-03, a different judge panel.** Both runs generated with `claude-sonnet-5`. Both
+put `claude-sonnet-5` in judge seats 1 and 2 and an Opus model in seat 3: `claude-opus-5` in that run and
+`claude-opus-5-5` in this one. It is also a different pair of bundles. *(Corrected 2026-12-03. This said the
+2026-09-03 run judged with `claude-sonnet-5` in all three seats, repeating an error in that write-up. Its raw rows
+and transcripts record Opus in seat 3. The panels still differ, by the Opus version. Four limitations found after
+publication are recorded in [Known limitations, recorded 2026-12-03](#known-limitations-recorded-2026-12-03).)* *(An early draft of this result said the run generated with Sonnet 5.5. The agent
 transcripts record `claude-sonnet-5` on every generation response and every seat 1 and seat 2 response. The `sonnet`
 alias did not resolve to 5.5.)*
 
@@ -98,6 +101,36 @@ interval worth printing, so these are descriptive only.
   chosen because the template lacks them are biased toward finding the template short. The `prd` rubric dates from
   the same day, so the held-out comparison with the 2026-09-03 run is like for like.
 - **Four scenarios, two bundles, one date, one model set.** Nothing generalizes to the other bundles.
+
+## Known limitations, recorded 2026-12-03
+
+An outside review on 2026-11-24 raised three of these, and a check of the agent transcripts on 2026-12-03 found the
+fourth. None was known when this write-up was published. They are recorded, not measured: none is shown to move a
+number above, and each one narrows what the run can claim. The harness still has all four as of this note. The
+[2026-09-03 write-up](2026-09-03_two-scenario.md#known-limitations-recorded-2026-12-03) records the same four for
+that run.
+
+- **Some judges consulted a second model while scoring.** The transcripts record an advisor tool, set to
+  `claude-fable-5-1`, available to every judge. Seven of the 48 judge agents received advice before they scored,
+  all of them Sonnet judges in seats 1 and 2. Fifteen more Sonnet judges called it and got only overload or
+  rate-limit errors. No Opus judge and no writer called it. The advice is redacted in the transcripts, so its
+  effect on any score is unknown. The protocol's panel is three judge seats, and it provides for no other model
+  advising them.
+- **Writers could read the answer key.** The harness tells each writer to read the scenario file, and not to read
+  its "Retrieval probes" and "Distractors" sections. Those sections sit in the same file, below the brief. So the
+  bar is an instruction, not a construction, and protocol section 6 itself says an agent told not to look can
+  look. Nothing shows that a writer read them. Every arm had the same exposure, so it would lift every arm's probe
+  score rather than bias the gap.
+- **One probe asks for a fact the judges are told to penalise.** In `incident-postmortem-001`, a probe asks who
+  decides whether the incident changes the timeline for the reconciliation engine migration. The distractor list
+  names that migration as a fact that does not belong, and the judge prompt says to penalise a document that
+  includes a distractor. So a document that answers the probe risks the penalty. The other three scenarios have no
+  such collision.
+- **Judges saw the drafts as written.** Protocol section 5 says judges see drafts with frontmatter stripped and
+  heading casing normalised, with both arms truncated to one budget. The harness's `judgePrompt` passes each
+  draft's text unchanged. It sets length by instruction (`LENGTH_RULE`, about 900 words), not by truncation. One
+  judge note in this run refers to a draft's "frontmatter, Summary, and Resolution sections", so at least one
+  draft reached its judges with frontmatter.
 
 ## Publication
 

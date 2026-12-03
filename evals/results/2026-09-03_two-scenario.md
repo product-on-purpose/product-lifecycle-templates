@@ -10,7 +10,13 @@ with full force.
 
 | | Generation | Judging | Panels | Scenarios | Arms | Drafts |
 |---|---|---|---|---|---|---|
-| Run | `claude-sonnet-5` | `claude-sonnet-5` | 2 per scenario, 3 judges each | **2** (`prd-001`, `prd-002`) | T, T+, C, H | 2 per arm |
+| Run | `claude-sonnet-5` | seats 1 and 2 `sonnet` (`claude-sonnet-5`), seat 3 `opus` (`claude-opus-5`) | 2 per scenario, 3 judges each | **2** (`prd-001`, `prd-002`) | T, T+, C, H | 2 per arm |
+
+*(Corrected 2026-12-03. The Judging cell read `claude-sonnet-5`, as if Sonnet sat in all three seats. The raw rows
+record seat 3 as `opus` on all 20 of its rows, and the agent transcripts record `claude-opus-5` on every seat 3
+response. The run followed the protocol, which has put a different model in seat 3 since 2026-08-10. Only this
+write-up misreported it. Four limitations found after publication are recorded in
+[Known limitations, recorded 2026-12-03](#known-limitations-recorded-2026-12-03).)*
 
 Harness: [`output-eval.workflow.mjs`](../harness/output-eval.workflow.mjs), unchanged.
 Prompts: control [version 1](../harness/control-prompt.md), treatment [version 1](../harness/treatment-prompt.md), both unchanged.
@@ -141,6 +147,32 @@ work. The template appears to buy structural completeness rather than analytical
 - **This run measured output quality by LLM judges.** It says nothing about whether a human writing a real
   document is helped, which is what WP-31 and WP-33 exist to find out and what zero real fills means the
   library still cannot answer.
+
+---
+
+## Known limitations, recorded 2026-12-03
+
+An outside review on 2026-11-24 raised three of these, and a check of the agent transcripts on 2026-12-03 found the
+fourth. None was known when this write-up was published. They are recorded, not measured: none is shown to move a
+number above, and each one narrows what the run can claim. The harness still has all four as of this note.
+
+- **Half the judges consulted a second model while scoring.** The transcripts record an advisor tool, set to
+  `claude-fable-5`, available to every judge. Twelve of the 24 judge agents received advice before they scored: 6
+  of the 16 Sonnet judges and 6 of the 8 Opus judges. Three more judges called it and got only rate-limit errors.
+  No writer called it. The advice is redacted in the transcripts, so its effect on any score is unknown. The
+  protocol's panel is three judge seats, and it provides for no other model advising them.
+- **Writers could read the answer key.** The harness tells each writer to read the scenario file, and not to read
+  its "Retrieval probes" and "Distractors" sections. Those sections sit in the same file, below the brief. So the
+  bar is an instruction, not a construction, and protocol section 6 itself says an agent told not to look can
+  look. Nothing shows that a writer read them. Every arm had the same exposure, so it would lift every arm's probe
+  score rather than bias the gap.
+- **One probe asks for a fact the judges are told to penalise.** In `prd-001`, a probe asks whether the long-haul
+  trucking division's dispatch system is in scope. The distractor list names that division as a fact that does
+  not belong, and the judge prompt says to penalise a document that includes a distractor. So a document that
+  answers the probe risks the penalty. `prd-002` has no such collision.
+- **Judges saw the drafts as written.** Protocol section 5 says judges see drafts with frontmatter stripped and
+  heading casing normalised, with both arms truncated to one budget. The harness's `judgePrompt` passes each
+  draft's text unchanged. It sets length by instruction (`LENGTH_RULE`, about 900 words), not by truncation.
 
 ---
 
