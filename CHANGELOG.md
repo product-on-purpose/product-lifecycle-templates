@@ -47,6 +47,9 @@ people who want every change, release notes are for people who want to know what
 
 ### Changed
 
+- **The skill-trigger suite gains a fill request for each Strategyzer canvas**, so it now sends 57 requests. Neither
+  new case has a baseline, so the scorer reports each rather than comparing it. The release run on 2026-12-02, over
+  the descriptions both canvases changed, found no block, and each canvas request loaded the fill skill on 5 of 5 runs.
 - **`business-model-canvas` links the built `value-proposition-canvas`.** Its guide and companion now point at the
   bundle with dated notes in place of the earlier statement that it was not built, and its meta drops the `future:`
   prefix from `value-proposition-canvas` in `related_templates`. The bundle's history records the change.

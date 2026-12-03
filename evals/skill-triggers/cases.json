@@ -244,6 +244,22 @@
       "prompt": "Fill out a lean canvas for a dog-walking marketplace idea."
     },
     {
+      "name": "business-model-canvas",
+      "expect": "fill",
+      "tags": [
+        "rare"
+      ],
+      "prompt": "Fill out a business model canvas for our neighbourhood bike-repair shop as it runs today."
+    },
+    {
+      "name": "value-proposition-canvas",
+      "expect": "fill",
+      "tags": [
+        "rare"
+      ],
+      "prompt": "Map a value proposition canvas for freelance translators using our invoicing app."
+    },
+    {
       "name": "neg-code-review",
       "expect": "none",
       "tags": [
