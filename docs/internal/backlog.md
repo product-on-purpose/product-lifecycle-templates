@@ -302,6 +302,8 @@ bundles by running three deep-research prompts through outside research tools. T
 checked against its raw page before a shortlist goes to the maintainer, who sets the order by [ADR 0041](decisions/0041-maintainer-preference-sets-the-build-order.md).
 When the answers arrive, treat them as a research run that has ended (section 7): every type they recommend that
 the maintainer does not queue goes into section 9. Section 9's rows and the parked issues remain the alternatives.
+*(2026-12-03: the two Strategyzer canvases were admitted on 2026-12-01, built as the 60th and 61st bundles, and
+released in `v0.30.0`. Issue counts re-read from GitHub that day: 0 queued, 4 parked, as section 2 says.)*
 
 The numbered list below is the Define work, which has not moved since 2026-11-09.
 

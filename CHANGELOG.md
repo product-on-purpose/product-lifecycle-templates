@@ -12,6 +12,13 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-03
+
+A minor release: two bundles, the Business Model Canvas (the 60th) and the Value Proposition Canvas (the 61st),
+both crediting Strategyzer and its authors. The skill descriptions gain both triggers, and the release trigger run
+found no block. No MCP tool or install route changed. Release note:
+[`docs/releases/v0.30.0.md`](docs/releases/v0.30.0.md).
+
 ### Added
 
 - **`value-proposition-canvas` is the 61st bundle.** It is the one-page canvas that maps one customer segment's ranked
@@ -23,8 +30,8 @@ people who want every change, release notes are for people who want to know what
   Proposition Design" and "Business Model Generation", to Amazon; the template and the worked example keep the credit in
   a `canvas_credit` field. Strategyzer's permission has not been asked, because the maintainer deferred that on
   2026-12-01. The catalog gains entry 215. Closes #390. Counts, the manifest, `sections.json`, the atlas and all four skill
-  descriptions are regenerated, and the skill descriptions gained the "Value Proposition Canvas" trigger, which needs
-  the paid trigger run before the next release.
+  descriptions are regenerated, and the skill descriptions gained the "Value Proposition Canvas" trigger. The paid
+  trigger run that trigger needed ran on 2026-12-02 and found no block.
 - **`business-model-canvas` is the 60th bundle.** It is the one-page description of how one business that already runs
   creates value for its customers, delivers it, earns from it, and what that takes, in nine blocks, written as a claim
   about the model as it runs rather than a plan or a decision. It is the ninth `strategy-docs` member at
@@ -50,6 +57,11 @@ people who want every change, release notes are for people who want to know what
 - **The skill-trigger suite gains a fill request for each Strategyzer canvas**, so it now sends 57 requests. Neither
   new case has a baseline, so the scorer reports each rather than comparing it. The release run on 2026-12-02, over
   the descriptions both canvases changed, found no block, and each canvas request loaded the fill skill on 5 of 5 runs.
+- **The `decision-docs` contract names its five members.** Its first section named three roles and its second said
+  "all three current members", although `spike-report` (ADR 0048) and `trade-study` had joined since under ADR 0022.
+  Read alone, "three roles" had already misled one session. The section now lists the two later members beside a
+  dated note, and it no longer says that only `adr` pairs with a skill. No admission rule and no contract version
+  moved. The maintainer approved the change before it merged.
 - **`business-model-canvas` links the built `value-proposition-canvas`.** Its guide and companion now point at the
   bundle with dated notes in place of the earlier statement that it was not built, and its meta drops the `future:`
   prefix from `value-proposition-canvas` in `related_templates`. The bundle's history records the change.
@@ -71,6 +83,10 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
+- **"Choosing a template" names both canvases and the built research report.** Its family map said 61 bundles and
+  listed 59: neither Strategyzer canvas appeared, and the page still said the report that reads out a user study was
+  not built, although `user-research-report` landed on 2026-10-27. Both canvases now sit in the family map and in
+  the "what are you doing" lists.
 - **The website no longer prints "Phase undefined" on 28 bundle pages.** `scripts/gen-site.mjs` read only `phase`,
   so every bundle on the `classification` axis showed "Phase undefined" in its meta strip and in the Bundles table.
   The generator now reads whichever axis a bundle carries, and `gen-site --check` fails on any "undefined", "null" or
@@ -3803,7 +3819,8 @@ Named here because the release is `beta` and the gaps are the reason:
 - **The gate cannot check citation truth.** It proves a citation resolves, never that the source
   supports the claim. The 28 defects above were all invisible to it.
 
-[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.27.0...v0.28.0

@@ -3,8 +3,8 @@ name: plt-grade-doc
 description: Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a PRD, epic, user stories, use case, acceptance criteria, product or sprint backlog, change request, release notes, internal announcement, product vision, strategy or roadmap, Business Model Canvas, Lean Canvas or Lean UX Canvas, Value Proposition Canvas, positioning statement, competitive analysis, OKRs, North Star metric, problem statement, design brief, user research plan or report, project brief, business case, persona, or experiment design or readout.
 license: Apache-2.0
 metadata:
-  version: "0.29.0"
-  updated: 2026-11-29
+  version: "0.30.0"
+  updated: 2026-12-03
   category: documentation
   author: product-on-purpose
   status: experimental

@@ -7,7 +7,12 @@
 > This file exists because of audit finding G-01: the implementation plan's progress table said "Not started" for all seven phases while two of them were demonstrably complete, and it went stale within a week of being written. A plan that lies about the tree is worse than no plan. The fix is not "remember to update the plan"; it is to have one short file that is cheap to keep honest and that outranks everything else.
 <!-- counts: bundles=61, tier1=25, tier1remaining=2, statebuilt=61, statecandidate=152, stateoutofscope=2, commoncandidates=46, adrs=95, cisteps=34, checkk=174, checkformats=150, checklogs=123, logsgated=55, sourcesgated=2193 -->
 
-**Last updated:** 2026-12-02 (**`value-proposition-canvas` lands as the 61st bundle**, the seventh `discovery-docs` member at `phase: discover`, single size, catalog entry 215, by ADR 0095, closing #390. The skill descriptions gained the "Value Proposition Canvas" trigger, which needs the paid trigger run before the next release. Unreleased.)
+**Last updated:** 2026-12-03 (**`v0.30.0` ships the two Strategyzer canvases**, `business-model-canvas` and
+`value-proposition-canvas`, as a minor release that brings the library to 61 bundles. The release trigger run on
+2026-12-02 printed no block, and each canvas's fill request loaded the fill skill on 5 of 5 runs. Strategyzer's
+permission is still deferred, by ADR 0095. It also ships the `decision-docs` contract's corrected member list. No
+MCP tool or install route changed.)
+The previous entry read: 2026-12-02 (**`value-proposition-canvas` lands as the 61st bundle**, the seventh `discovery-docs` member at `phase: discover`, single size, catalog entry 215, by ADR 0095, closing #390. The skill descriptions gained the "Value Proposition Canvas" trigger, which needs the paid trigger run before the next release. Unreleased.)
 The previous entry read: 2026-12-01 (**`business-model-canvas` lands as the 60th bundle**, the ninth `strategy-docs` member at `classification: utility`, single size, placed second in the chain before `lean-canvas` by ADR 0094, closing #389. Unreleased.)
 The previous entry read: 2026-11-30 (**`v0.29.0` ships the four-skill split, by family group**, as a minor release
 the maintainer approved on 2026-11-29. ADR 0093 is accepted with it. The release trigger run printed no block,

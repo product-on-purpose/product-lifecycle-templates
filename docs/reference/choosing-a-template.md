@@ -39,6 +39,9 @@ worth making, and decide who it is for.
   rather than imagination, with the evidence tier stated on the document.
 - [`project-brief`](../../templates/project-brief/) - a request to a named approver for authority to
   start finding out whether and how to proceed, before anyone commits to building anything.
+- [`value-proposition-canvas`](../../templates/value-proposition-canvas/) - one customer segment's ranked
+  jobs, pains and gains set against what one offer does about them, with the fit customers have yet to
+  confirm, written as a hypothesis before the team commits to building.
 
 ### I am defining what to build
 
@@ -46,6 +49,8 @@ Two different altitudes live here. Direction comes first, then the specific thin
 
 - [`product-vision`](../../templates/product-vision/) - the future this product is trying to
   create, and what that rules out.
+- [`business-model-canvas`](../../templates/business-model-canvas/) - how one business that already
+  runs creates value, delivers it and earns from it, in nine blocks on one page, as it runs today.
 - [`product-strategy`](../../templates/product-strategy/) - which problems this product will solve
   to get there, and which it will not.
 - [`competitive-analysis`](../../templates/competitive-analysis/) - who else serves the customers
@@ -106,7 +111,8 @@ trade-offs, what to build, for whom and what to refuse, that is
 A usability test's plan is this document, not [`test-plan`](../../templates/test-plan/), which
 verifies a build against its specification. A study that splits participants between variants and
 applies a decision rule is an experiment, in the list below. The report that reads a study out is
-not built yet.
+[`user-research-report`](../../templates/user-research-report/). *(Corrected 2026-12-03: this
+sentence said the report was not built yet, which was stale from that bundle's landing on 2026-10-27.)*
 
 ### I am running an experiment
 
@@ -172,11 +178,11 @@ included here for readers who want the complete picture rather than a situationa
 | Family | What it is for | Bundles |
 |---|---|---|
 | `delivery-docs` | Turns an idea into shipped work, PRD through release note | [`prd`](../../templates/prd/), [`user-stories`](../../templates/user-stories/), [`epic`](../../templates/epic/), [`product-backlog`](../../templates/product-backlog/), [`sprint-backlog`](../../templates/sprint-backlog/), [`use-case-specification`](../../templates/use-case-specification/), [`acceptance-criteria`](../../templates/acceptance-criteria/), [`change-request`](../../templates/change-request/), [`release-notes`](../../templates/release-notes/), [`announcement-internal-comms`](../../templates/announcement-internal-comms/) |
-| `strategy-docs` | Sets direction: where the product is going, which problems it solves first, and what counts as progress | [`product-vision`](../../templates/product-vision/), [`lean-canvas`](../../templates/lean-canvas/), [`product-strategy`](../../templates/product-strategy/), [`competitive-analysis`](../../templates/competitive-analysis/), [`positioning-statement`](../../templates/positioning-statement/), [`north-star-metrics`](../../templates/north-star-metrics/), [`product-roadmap`](../../templates/product-roadmap/), [`okrs`](../../templates/okrs/) |
+| `strategy-docs` | Sets direction: where the product is going, which problems it solves first, and what counts as progress | [`product-vision`](../../templates/product-vision/), [`business-model-canvas`](../../templates/business-model-canvas/), [`lean-canvas`](../../templates/lean-canvas/), [`product-strategy`](../../templates/product-strategy/), [`competitive-analysis`](../../templates/competitive-analysis/), [`positioning-statement`](../../templates/positioning-statement/), [`north-star-metrics`](../../templates/north-star-metrics/), [`product-roadmap`](../../templates/product-roadmap/), [`okrs`](../../templates/okrs/) |
 | `decision-docs` | Investigates, evaluates, proposes, records, and designs against a decision, as five separate jobs | [`rfc`](../../templates/rfc/), [`adr`](../../templates/adr/), [`sdd`](../../templates/sdd/), [`spike-report`](../../templates/spike-report/), [`trade-study`](../../templates/trade-study/) |
 | `governance-docs` | Standing instruments a PM maintains across the whole lifecycle: risk, open items, and whether objectives are being met | [`risk-register`](../../templates/risk-register/), [`raid-log`](../../templates/raid-log/), [`kpi-dashboard`](../../templates/kpi-dashboard/), [`issue-log`](../../templates/issue-log/), [`change-log`](../../templates/change-log/), [`tracking-plan`](../../templates/tracking-plan/), [`data-dictionary`](../../templates/data-dictionary/), [`requirements-traceability-matrix`](../../templates/requirements-traceability-matrix/) |
 | `qa-docs` | Verifies the work: what to test, one verification's specification, one confirmed defect, and whether the effort cleared its bar | [`test-plan`](../../templates/test-plan/), [`test-case`](../../templates/test-case/), [`bug-report`](../../templates/bug-report/), [`test-summary-report`](../../templates/test-summary-report/) |
-| `discovery-docs` | Runs before the decision to build, to settle which problem is worth solving, which concept goes to design, whether an investment is worth making, and who it is for | [`business-case`](../../templates/business-case/), [`user-persona`](../../templates/user-persona/), [`project-brief`](../../templates/project-brief/), [`problem-statement`](../../templates/problem-statement/), [`design-brief`](../../templates/design-brief/), [`lean-ux-canvas`](../../templates/lean-ux-canvas/) |
+| `discovery-docs` | Runs before the decision to build, to settle which problem is worth solving, which concept goes to design, whether an investment is worth making, and who it is for | [`business-case`](../../templates/business-case/), [`user-persona`](../../templates/user-persona/), [`project-brief`](../../templates/project-brief/), [`problem-statement`](../../templates/problem-statement/), [`design-brief`](../../templates/design-brief/), [`lean-ux-canvas`](../../templates/lean-ux-canvas/), [`value-proposition-canvas`](../../templates/value-proposition-canvas/) |
 | `standing-standards` | Agreed once, applied every time, without being rewritten on a calendar | [`definition-of-done`](../../templates/definition-of-done/), [`runbook`](../../templates/runbook/), [`launch-coordination-checklist`](../../templates/launch-coordination-checklist/), [`definition-of-ready`](../../templates/definition-of-ready/), [`production-readiness-review`](../../templates/production-readiness-review/), [`business-continuity-plan`](../../templates/business-continuity-plan/), [`test-strategy`](../../templates/test-strategy/), [`platform-device-support-matrix`](../../templates/platform-device-support-matrix/), [`design-principles`](../../templates/design-principles/), [`product-principles`](../../templates/product-principles/) |
 | `process-docs` | Looks back at what happened and commits to what changes next, on a cadence or after one event | [`sprint-retrospective-notes`](../../templates/sprint-retrospective-notes/), [`incident-postmortem`](../../templates/incident-postmortem/), [`project-milestone-retrospective`](../../templates/project-milestone-retrospective/) |
 | `communication-docs` | Reports status to someone else, sourcing every number from elsewhere rather than inventing one | [`status-report`](../../templates/status-report/) |
