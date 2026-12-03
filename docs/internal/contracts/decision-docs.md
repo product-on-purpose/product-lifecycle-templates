@@ -3,18 +3,24 @@
 Status: adopted 2026-07-21 ([ADR 0022](../decisions/0022-adopt-decision-docs-family-contract.md))
 Applies to: every bundle declaring `family: decision-docs` in its meta
 Members at adoption: rfc, adr, sdd
+Joined since: spike-report (2026-09-12, admitted by [ADR 0048](../decisions/0048-one-named-source-clears-the-admission-test.md)), trade-study (2026-10-15, with no record needed under [ADR 0022](../decisions/0022-adopt-decision-docs-family-contract.md)'s consequence for a further member)
 Modeled on: the delivery-docs family contract (the first adopted), on the pm-skills family-contract pattern
 Version: 0.1.0 (changes to this contract require a decision record; see the change note at the end)
 
 ## 1. Membership
 
-A bundle belongs to this family when its document type is a **technical decision-or-design artifact of the develop phase**: it proposes a technical decision, records one, or describes the design that implements it. The family's three roles are distinct and complementary:
+A bundle belongs to this family when its document type is a **technical decision-or-design artifact of the develop phase**: it proposes a technical decision, records one, or describes the design that implements it. The family's three founding roles are distinct and complementary:
 
 - an **RFC** proposes a decision and gathers feedback, before the decision is made;
 - an **ADR** records a decision and its consequences, after it is made and immutably;
 - an **SDD** (software design document) describes how a system will be built.
 
-Each member must state its position against the other two in its companion's Relationships section, because the most common real-world failure around these artifacts is conflating them (writing an RFC and calling it a design doc, or burying an architecturally significant decision in a design doc instead of recording it as an ADR). A candidate type whose job is not to propose, record, or describe a technical decision or design belongs in another family.
+*(Clarified 2026-12-02. This section said "the family's three roles", and read alone that suggested a fourth member was a problem. [ADR 0022](../decisions/0022-adopt-decision-docs-family-contract.md) settled the opposite at adoption: a further member joins with no contract change unless it declares a different phase or size shape. One session read this section without the ADR and overrode a correctly ranked candidate. Two members have joined on that reading, and they work upstream of the three founding roles:)*
+
+- a **spike report** investigates the question that precedes a decision;
+- a **trade study** compares a named set of options against weighted criteria and recommends one, leaving the recorded decision to an ADR.
+
+Each member must state its position against the RFC, ADR and SDD roles (for those three, against the other two) in its companion's Relationships section, because the most common real-world failure around these artifacts is conflating them (writing an RFC and calling it a design doc, or burying an architecturally significant decision in a design doc instead of recording it as an ADR). A candidate type whose job is not to propose, record, or describe a technical decision or design, or to investigate or compare the options for one, belongs in another family.
 
 ## 2. Required catalog metadata and allowed values
 
@@ -24,10 +30,10 @@ Every member's `<type>_meta.yaml` carries the full field set defined by the [met
 |---|---|
 | family | `decision-docs` |
 | phase | `develop` (if a candidate member's phase differs, it belongs in another family) |
-| methodology | **Descriptive, not gated** (the delivery-docs / [ADR 0020](../decisions/0020-adopt-delivery-docs-family-contract.md) lesson, adopted here from the start). Each member declares what it honestly leans on; all three current members are `generic` (an RFC, an ADR, and a design doc are methodology-agnostic instruments), but a future member is free to declare otherwise rather than have the truth bent to a rule. |
+| methodology | **Descriptive, not gated** (the delivery-docs / [ADR 0020](../decisions/0020-adopt-delivery-docs-family-contract.md) lesson, adopted here from the start). Each member declares what it honestly leans on; the three founding members are `generic` (an RFC, an ADR, and a design doc are methodology-agnostic instruments), and a later member is free to declare otherwise rather than have the truth bent to a rule: `spike-report` declares `agile` and `trade-study` declares `methodology-agnostic`. |
 | sizes_available | `[lean, full]`, or `[lean]` for a type the catalog marks single-size |
 | status | `beta` until the maintainer judges the bundle settled; then `stable` eligible ([ADR 0055](../decisions/0055-retire-the-zero-fills-disclosure.md)) |
-| pairs_with | the pm-skills skill ID(s) this template serves, or `[]`; every value must resolve against the pinned skill-ID list. Only `adr` pairs with a skill today (`develop-adr`); `rfc` and `sdd` are `[]` because no `develop-rfc` or `develop-sdd` skill exists (findings EC-3 and its sdd sibling in `STATE.md`). |
+| pairs_with | the pm-skills skill ID(s) this template serves, or `[]`; every value must resolve against the pinned skill-ID list. `adr` pairs with `develop-adr` and `spike-report` with `develop-spike-summary`; `rfc`, `sdd` and `trade-study` are `[]`, because no matching skill exists (for `rfc` and `sdd`, findings EC-3 and its sdd sibling in `STATE.md`). |
 
 ## 3. Structural obligations (gate-checkable)
 
@@ -52,6 +58,16 @@ Template body (headings, placeholders, tables) is the reusable shape; guidance l
 The gate enforces section 2 and the mechanical part of section 3. **Family check letter K** validates section 2's family-specific values for every declared member (`phase: develop`, a `beta`/`stable` status, and a `[lean, full]` or `[lean]` size shape) and that this contract file resolves; methodology is descriptive and is not gated (see section 2). Of section 3's obligations, the eight files (3.1), nesting (3.2), citations (3.6), and the clean example (3.7) are enforced by checks A, C, E, and D respectively; guidance comments (3.3), the companion skeleton (3.4), and guide shape (3.5) have no mechanical check yet and are review obligations at authoring time. Sections 4 and 5 are likewise review obligations at authoring time and audit obligations thereafter. A member failing this contract is not "in the family with issues"; it is out of the family until green, and the catalog count reflects that.
 
 ## Change note
+
+**2026-12-02: the membership text catches up with the members, and no admission rule moves.** Section 1
+named three roles and section 2 said "all three current members", though `spike-report` and `trade-study`
+had joined. Section 2 also said only `adr` pairs with a skill, though `spike-report` pairs with
+`develop-spike-summary`. Section 1 now names the two later members, with a dated note pointing at ADR
+0022, which already admitted further members without a contract change. The exclusion sentence gains
+"or to investigate or compare the options for one", which describes what was admitted rather than
+widening the test: both members were admitted under ADR 0022 before this edit. The Relationships
+obligation is unchanged, and both later companions already meet it. No version moves, because no
+obligation changed. Like the 2026-10-12 note, this waits for the maintainer to read the exact text.
 
 **2026-10-12: a wording clarification, with no obligation changed.** Section 3 said a "How to fill this
 in" preamble "opens each variant". Every member's variants open with frontmatter and carry the preamble
