@@ -67,7 +67,7 @@ had joined. Section 2 also said only `adr` pairs with a skill, though `spike-rep
 "or to investigate or compare the options for one", which describes what was admitted rather than
 widening the test: both members were admitted under ADR 0022 before this edit. The Relationships
 obligation is unchanged, and both later companions already meet it. No version moves, because no
-obligation changed. Like the 2026-10-12 note, this waits for the maintainer to read the exact text.
+obligation changed. The maintainer approved the exact text on 2026-12-03, exclusion sentence included.
 
 **2026-10-12: a wording clarification, with no obligation changed.** Section 3 said a "How to fill this
 in" preamble "opens each variant". Every member's variants open with frontmatter and carry the preamble
