@@ -1,6 +1,6 @@
 ---
 name: plt-grade-doc
-description: Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a PRD, epic, user stories, use case, acceptance criteria, product or sprint backlog, change request, release notes, internal announcement, product vision, strategy or roadmap, Business Model Canvas, Lean Canvas or Lean UX Canvas, positioning statement, competitive analysis, OKRs, North Star metric, problem statement, design brief, user research plan or report, project brief, business case, persona, or experiment design or readout.
+description: Grades a product document on its type's rubric, with three fixes worth an hour. Use for a review, critique, second opinion or score of a PRD, epic, user stories, use case, acceptance criteria, product or sprint backlog, change request, release notes, internal announcement, product vision, strategy or roadmap, Business Model Canvas, Lean Canvas or Lean UX Canvas, Value Proposition Canvas, positioning statement, competitive analysis, OKRs, North Star metric, problem statement, design brief, user research plan or report, project brief, business case, persona, or experiment design or readout.
 license: Apache-2.0
 metadata:
   version: "0.29.0"
@@ -17,8 +17,8 @@ metadata:
 a blank template to a document. This one goes from a document someone already wrote to a report card
 against that document type's own researched rubric.
 
-<!-- counts: bundles=60, tier1=25 -->
-The rubrics come from the same 60 bundles, covering all 25 templatable Tier-1 document types plus thirty-four Tier-2 types.
+<!-- counts: bundles=61, tier1=25 -->
+The rubrics come from the same 61 bundles, covering all 25 templatable Tier-1 document types plus thirty-five Tier-2 types.
 
 Nobody has to adopt anything to use this. That is the point: a critique of a document that already exists
 costs the reader nothing but the reading.
@@ -35,7 +35,7 @@ costs the reader nothing but the reading.
 - **The document does not exist yet.** Use [`plt-fill-template`](../plt-fill-template/SKILL.md).
 - **The reader wants the document rewritten.** This produces a critique and a fix list. Rewriting the
   author's content is out of scope unless they ask for it after seeing the report.
-- **The document is not one of the 60 types.** Say so and offer a structure-only review. Grading a
+- **The document is not one of the 61 types.** Say so and offer a structure-only review. Grading a
   strategy memo against the PRD rubric produces confident nonsense, and forcing the nearest bundle is the
   specific failure this library rejected two candidate types to avoid.
 - **The reader wants a verdict on whether the underlying idea is good.** The rubric grades the document,

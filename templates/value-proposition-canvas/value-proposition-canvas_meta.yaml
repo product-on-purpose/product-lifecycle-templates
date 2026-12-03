@@ -1,0 +1,43 @@
+id: value-proposition-canvas
+title: Value Proposition Canvas
+trigger_name: "Value Proposition Canvas"
+summary: >-
+  The one-page canvas that maps one customer segment's ranked jobs, pains and gains against what one
+  offer does about them, and names the fit customers have yet to confirm, before the team commits to
+  building. A hypothesis that is revised while it is tested, not a validated result. Not a Business Model
+  Canvas, which holds every segment and offer at one line each, and not a persona, a Lean UX Canvas, a
+  design brief or a PRD.
+doc_type: value-proposition-canvas
+phase: discover
+family: discovery-docs
+sizes_available: [lean]
+default_size: lean
+sizing_guidance: "This bundle ships one size. Value Proposition Design prints the canvas as one figure, and this research found no source that splits it into a lighter and a fuller form; the one-size choice is this library's own, ruled by the maintainer on 2026-12-01. A team that runs only the customer half, as one civic-tech team did, can use the first four sections on their own. A second segment or a second offer is a second canvas, not a wider one."
+methodology: value proposition design
+pairs_with: []
+status: beta
+template_version: 0.1.0
+tags:
+  - discovery
+  - discover
+  - value-proposition
+  - canvas
+  - customer-profile
+  - fit
+related_templates: [user-persona, product-strategy, product-roadmap, business-model-canvas, user-research-report, design-brief, prd, lean-ux-canvas, lean-canvas, problem-statement, experiment-design-doc, competitive-analysis]
+aliases:
+  - VPC
+  - value map
+  - customer profile
+catalog_ref: 215
+maintainer: "product-on-purpose"
+last_reviewed: 2026-12-02
+license: Apache-2.0
+# Added 2026-12-02 for the discovery-docs family, the seventh member, by ADR 0095. pairs_with ships
+# empty, checked 2026-12-02 against tools/known-skills.txt. The only canvas skill there is
+# foundation-lean-canvas, which serves the Lean Canvas, a different document, so claiming it here would be
+# untrue. No other skill in that file names a value proposition, a customer profile or jobs, pains and
+# gains. The family contract says each member claims only what is true of that member; an empty list is a
+# legitimate answer. catalog_ref 215 is the next number after the highest in use, 214, and the catalog
+# gains its entry at landing, as it did for lean-ux-canvas (211). related_templates names the neighbours
+# the companion's section 8 relates this type to, plus the examples the worked example cites.

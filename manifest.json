@@ -2045,7 +2045,38 @@
       ],
       "title": "User Story",
       "trigger_name": "user stories"
+    },
+    {
+      "aliases": [
+        "VPC",
+        "value map",
+        "customer profile"
+      ],
+      "approx_tokens": {
+        "lean": 7250
+      },
+      "default_size": "lean",
+      "doc_type": "value-proposition-canvas",
+      "family": "discovery-docs",
+      "id": "value-proposition-canvas",
+      "phase": "discover",
+      "sizes_available": [
+        "lean"
+      ],
+      "sizing_guidance": "This bundle ships one size. Value Proposition Design prints the canvas as one figure, and this research found no source that splits it into a lighter and a fuller form; the one-size choice is this library's own, ruled by the maintainer on 2026-12-01. A team that runs only the customer half, as one civic-tech team did, can use the first four sections on their own. A second segment or a second offer is a second canvas, not a wider one.",
+      "status": "beta",
+      "summary": "The one-page canvas that maps one customer segment's ranked jobs, pains and gains against what one offer does about them, and names the fit customers have yet to confirm, before the team commits to building. A hypothesis that is revised while it is tested, not a validated result. Not a Business Model Canvas, which holds every segment and offer at one line each, and not a persona, a Lean UX Canvas, a design brief or a PRD.",
+      "tags": [
+        "discovery",
+        "discover",
+        "value-proposition",
+        "canvas",
+        "customer-profile",
+        "fit"
+      ],
+      "title": "Value Proposition Canvas",
+      "trigger_name": "Value Proposition Canvas"
     }
   ],
-  "count": 60
+  "count": 61
 }

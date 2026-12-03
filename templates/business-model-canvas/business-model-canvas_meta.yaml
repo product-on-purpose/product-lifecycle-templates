@@ -22,7 +22,7 @@ tags:
   - canvas
   - value-creation
   - established-business
-related_templates: [lean-canvas, product-vision, product-strategy, competitive-analysis, positioning-statement, business-case, north-star-metrics, product-roadmap, okrs, future:value-proposition-canvas]
+related_templates: [lean-canvas, product-vision, product-strategy, competitive-analysis, positioning-statement, business-case, north-star-metrics, product-roadmap, okrs, value-proposition-canvas]
 aliases:
   - BMC
   - business model
@@ -35,5 +35,5 @@ license: Apache-2.0
 # which serves the Lean Canvas (a new line's beliefs to test), the boundary this bundle draws against it,
 # so claiming it here would be untrue. The family contract says each member claims only what is true of
 # that member; an empty list is a legitimate answer. related_templates names the siblings the companion's
-# section 8 relates this type to. value-proposition-canvas carries the future: prefix until that bundle
-# lands (ADR 0095); its landing drops the prefix.
+# section 8 relates this type to. value-proposition-canvas carried the future: prefix until that bundle
+# landed on 2026-12-02 (ADR 0095), and its landing dropped the prefix.

@@ -1,6 +1,6 @@
 ---
 name: plt-fill-engineering-doc
-description: Selects and fills a product-document template from a 60-bundle library, then grades it on that type's rubric. Use when writing a risk register, RAID log, issue log, change log, KPI dashboard, tracking plan, data dictionary, test plan, test case, traceability matrix, browser or device support matrix, bug report, test summary report, ADR, RFC, software design document, spike report, trade study, definition of done or ready, design or product principles, test strategy, runbook, launch checklist, production readiness review, business continuity plan, incident postmortem, retrospective, or status report.
+description: Selects and fills a product-document template from a 61-bundle library, then grades it on that type's rubric. Use when writing a risk register, RAID log, issue log, change log, KPI dashboard, tracking plan, data dictionary, test plan, test case, traceability matrix, browser or device support matrix, bug report, test summary report, ADR, RFC, software design document, spike report, trade study, definition of done or ready, design or product principles, test strategy, runbook, launch checklist, production readiness review, business continuity plan, incident postmortem, retrospective, or status report.
 license: Apache-2.0
 metadata:
   version: "0.29.0"
@@ -14,12 +14,12 @@ metadata:
 
 # Product lifecycle templates
 
-A library of **60 researched document-template bundles**, covering the complete Tier-1 floor of a 214-type
+A library of **61 researched document-template bundles**, covering the complete Tier-1 floor of a 215-type
 product-artifact catalog. It is not a folder of blank forms. Each bundle carries the research behind its
 shape, a worked example, and a rubric for judging the result.
 
-<!-- counts: bundles=60, tier1=25 -->
-60 bundles, spanning all 25 templatable Tier-1 document types plus thirty-four Tier-2 types.
+<!-- counts: bundles=61, tier1=25 -->
+61 bundles, spanning all 25 templatable Tier-1 document types plus thirty-five Tier-2 types.
 
 ## When to use
 
@@ -32,7 +32,7 @@ shape, a worked example, and a rubric for judging the result.
 - **The document already exists and only needs editing.** Use [`plt-grade-engineering-doc`](../plt-grade-engineering-doc/SKILL.md),
   which grades an existing document against the bundle's rubric and returns a report card; do not restart
   from the template.
-- **The type is not in the library.** The catalog holds 214 types, and most of them are not built. If
+- **The type is not in the library.** The catalog holds 215 types, and most of them are not built. If
   nothing matches, say so rather than forcing the nearest bundle. Bending an adjacent type to fit is the
   specific failure this library rejected two candidate types for.
 - **You need the document filled with facts you do not have.** These templates prompt for evidence. They
@@ -42,7 +42,7 @@ shape, a worked example, and a rubric for judging the result.
 
 ### 0. Confirm the library is present, and STOP if it is not
 
-**This skill is a wrapper. The 60 bundles it indexes are not inside it.** Whether they are on disk
+**This skill is a wrapper. The 61 bundles it indexes are not inside it.** Whether they are on disk
 depends entirely on how this skill was installed:
 
 | Install route | What you have |
@@ -176,8 +176,8 @@ bundle's family contract. Separately: every relative link resolves, every resear
 per-source retrieval status, no worked example cites a sibling dated later than itself, and no example
 reuses its own template's guidance text.
 
-<!-- counts: cisteps=34, logsgated=54, sourcesgated=2167 -->
-34 CI steps; 54 research logs gated, covering 2,167 sources.
+<!-- counts: cisteps=34, logsgated=55, sourcesgated=2193 -->
+34 CI steps; 55 research logs gated, covering 2,193 sources.
 
 **Not proved by anything:**
 

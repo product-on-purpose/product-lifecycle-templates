@@ -19,7 +19,7 @@ family; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 202
 2026-10-30 at `phase: discover`; specced the same day in [`tier2-specs.md`](../tier2-specs.md); built 2026-10-30),
 `value-proposition-canvas` ([ADR 0095](../decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md),
 accepted after the maintainer's read, assigned 2026-12-01 at `phase: discover`; specced the same day in
-[`tier2-specs.md`](../tier2-specs.md); not yet built; the maintainer deferred asking Strategyzer for permission on 2026-12-01 and chose to proceed).
+[`tier2-specs.md`](../tier2-specs.md); built 2026-12-02; the maintainer deferred asking Strategyzer for permission on 2026-12-01 and chose to proceed).
 
 > **Resolved 2026-08-05, [ADR 0035](../decisions/0035-prototype-brief-fails-the-admission-test.md).**
 > `prototype-brief` was ratified as a **provisional** member, conditional on its own research passing
