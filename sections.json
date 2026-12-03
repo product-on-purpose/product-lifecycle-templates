@@ -15587,9 +15587,280 @@
         }
       },
       "template_version": "0.1.1"
+    },
+    {
+      "bundle": "value-proposition-canvas",
+      "default_format": "default",
+      "formats": {
+        "default": {
+          "frontmatter": [
+            {
+              "in_sizes": [
+                "lean"
+              ],
+              "name": "canvas_date"
+            },
+            {
+              "in_sizes": [
+                "lean"
+              ],
+              "name": "canvas_version"
+            },
+            {
+              "in_sizes": [
+                "lean"
+              ],
+              "name": "designed_by"
+            },
+            {
+              "in_sizes": [
+                "lean"
+              ],
+              "name": "offer_name"
+            },
+            {
+              "in_sizes": [
+                "lean"
+              ],
+              "name": "segment_name"
+            }
+          ],
+          "sections": [
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": false,
+              "has_table": false,
+              "id": "customer-segment",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "customer_segment"
+              ],
+              "title": "Customer Segment"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "customer-jobs",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "customer_job",
+                "job_importance",
+                "job_rank",
+                "job_type"
+              ],
+              "title": "Customer Jobs"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "pains",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "customer_pain",
+                "pain_kind",
+                "pain_rank",
+                "pain_severity"
+              ],
+              "title": "Pains"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "gains",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "customer_gain",
+                "gain_kind",
+                "gain_rank",
+                "gain_relevance"
+              ],
+              "title": "Gains"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "products-and-services",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "offer_name",
+                "product_kind",
+                "product_or_service",
+                "product_rank",
+                "product_relevance"
+              ],
+              "title": "Products and Services"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "pain-relievers",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "pain_reliever",
+                "reliever_rank"
+              ],
+              "title": "Pain Relievers"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "gain-creators",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "creator_rank",
+                "gain_creator"
+              ],
+              "title": "Gain Creators"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "fit",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "fit_offer_item",
+                "fit_profile_item",
+                "fit_result",
+                "fit_stage",
+                "unanswered_profile_items"
+              ],
+              "title": "Fit"
+            },
+            {
+              "guidance_fields": [
+                "WHAT",
+                "WHY",
+                "ASK",
+                "PRIORITY",
+                "ROW HINT",
+                "GOOD",
+                "WEAK",
+                "TRAP"
+              ],
+              "has_row_hint": true,
+              "has_table": true,
+              "id": "what-to-test-next",
+              "in_sizes": [
+                "lean"
+              ],
+              "level": 2,
+              "placeholders": [
+                "fit_claim",
+                "test_method"
+              ],
+              "title": "What to Test Next"
+            }
+          ],
+          "sizes": [
+            "lean"
+          ]
+        }
+      },
+      "template_version": "0.1.0"
     }
   ],
-  "count": 60,
-  "frontmatter_count": 358,
-  "section_count": 506
+  "count": 61,
+  "frontmatter_count": 363,
+  "section_count": 515
 }

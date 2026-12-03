@@ -62,7 +62,7 @@ otherwise have been exactly what `buildout-specs.md`'s preamble says a spec shee
 | `product-principles` | entry 214, added at the build | `standing-standards` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#standing-standards-tenth-member-product-principles), with Cagan's chapters read in the maintainer's copies | **Built 2026-11-20**, issue #360, single size, catalog entry 214, second of the pair after `design-principles`. A type of its own and `foundation` by [ADR 0090](decisions/0090-product-principles-joins-standing-standards-as-a-foundation.md), accepted 2026-11-14. Its sizes, example, strategy pointer and build go were ruled 2026-11-20, all as recommended |
 | `competitive-analysis` | `competitive-analysis` (entry 11) | `strategy-docs` | **Written 2026-11-17**; admission sources [raw-checked 2026-11-14](#strategy-docs-eighth-member-by-amendment-the-competitive-analysis), all 65 passing | **Built 2026-11-22**, issue #361, lean and full sizes, catalog entry 11. Family, `utility` and the chain place by [ADR 0091](decisions/0091-competitive-analysis-joins-strategy-docs-as-an-eighth-member.md), accepted 2026-11-14; the place immediately before the positioning statement was confirmed 2026-11-17. Its sizes, example, section 4 sentence, SWOT call and build go were ruled 2026-11-20, all as recommended |
 | `business-model-canvas` | `business-model-canvas` (entry 4) | `strategy-docs`, by [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30, in [its section](#strategy-docs-ninth-member-by-amendment-the-business-model-canvas) | **Built 2026-12-01**, issue #389, single size, catalog entry 4. Family, `utility` and the chain place by [ADR 0094](decisions/0094-business-model-canvas-joins-strategy-docs-as-a-ninth-member.md), accepted 2026-12-01; placed second in the chain before `lean-canvas`. Its choices B1 to B8 were ruled 2026-12-01, all as recommended, B3 switching the licence to Apache-2.0 |
-| `value-proposition-canvas` | none yet; an entry lands with the bundle | `discovery-docs`, by [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30 and 2026-12-01, in [its section](#discovery-docs-seventh-member-at-discover-the-value-proposition-canvas) | Not yet built; issue #390, `status:queued`. Its choices V1 to V6 were ruled 2026-12-01, all as recommended |
+| `value-proposition-canvas` | `value-proposition-canvas` (entry 215) | `discovery-docs`, by [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), accepted 2026-12-01 | **Written 2026-12-01**; admission sources raw-checked 2026-11-30 and 2026-12-01, in [its section](#discovery-docs-seventh-member-at-discover-the-value-proposition-canvas) | **Built 2026-12-02**, issue #390, single size, catalog entry 215. Family and phase place by [ADR 0095](decisions/0095-value-proposition-canvas-joins-discovery-docs-at-discover.md), accepted 2026-12-01; the seventh `discovery-docs` member, at `phase: discover`. Its choices V1 to V6 were ruled 2026-12-01, all as recommended |
 
 **2026-10-14: admission sweep 6, four candidates, and the maintainer's answers the next day.** Two research workflow runs on 2026-10-14 tested `positioning-statement` (#256), `metric-tree` (#257), `messaging-framework` (#258) and `analytics-requirements-measurement-plan` (#262) against ADR 0030's admission test and against the family contracts. Of 243 returned quotations, 236 passed a re-check against raw page text. **None was ready to spec, and the maintainer ruled on all four on 2026-10-15.** The library takes on positioning only, as product direction. `positioning-statement` is specced next, in `strategy-docs` by an amendment that stops for the maintainer's read, in a single size. *(2026-10-19: it is specced [below](#strategy-docs-sixth-member-by-amendment-the-positioning-statement-as-product-direction), by [ADR 0076](decisions/0076-positioning-statement-joins-strategy-docs-as-a-sixth-member.md) (positioning-statement joins strategy-docs as a sixth member), accepted the same day on the maintainer's delegation, which places it third in the chain between the strategy and the North Star metric.)* A follow-up the same day found one practitioner source for its boundary with `product-vision`, and found sources split on whether product management or product marketing owns it, so the spec must state its product-direction placement as this library's own position. `messaging-framework` is held, with its placement flagged under [decision procedure 10](decision-procedures.md#10-a-family-or-axis-assignment-is-uncertain). The same follow-up found that neither candidate family admits it as written: one source prescribes a quarterly review, and every source the follow-up read that names an owner names product marketing or brand. `metric-tree` is parked until someone opens AIHR's KPI tree template, which sits behind a download form. The per-feature `analytics-requirements-measurement-plan` is declined by [ADR 0074](decisions/0074-analytics-requirements-measurement-plan-per-feature-is-declined.md) (the per-feature measurement plan does not ship), accepted the same day on the maintainer's delegation. Its business-scope reading clears admission and stays unswept.
 
@@ -1796,7 +1796,7 @@ spreadsheet. The landing PR gives the companion's sentence a dated correction to
 #### Catalog corrections the landing PR must make
 
 Per [procedure 1](decision-procedures.md#1-a-catalog-call-loses-to-research), both
-`docs/internal/catalog.md:232` and `atlas/catalog-data.json:3903-3926` *(2026-10-14: the `change-log-governance` entry now sits at 3921-3949, after later landings grew the file.)*, then regenerate the atlas:
+`docs/internal/catalog.md:233` and `atlas/catalog-data.json:3903-3926` *(2026-10-14: the `change-log-governance` entry now sits at 3921-3949, after later landings grew the file.)*, then regenerate the atlas:
 
 - **`methodology: "PMBOK/ITIL"` is contradicted.** No rawchecked source shows ITIL naming or shipping a
   "change log" as such. ITIL's own two rawcheck-passed artifacts are differently-named and narrower: a
@@ -2605,7 +2605,7 @@ business case, arriving four days later: nothing here is invented for the brief 
 **`experiment-design-doc`** (bundle id the same as the catalog id; see Bundle ids) - `experimentation-docs`,
 **phase measure**, sizes `[lean, full]` **provisional**, methodology **`growth/dual-track`** (the
 catalog's own value; descriptive only, not gated, per [the contract](contracts/experimentation-docs.md)
-section 2). Catalog id `experiment-design-doc` (catalog row 142, `docs/internal/catalog.md:217`; verbatim
+section 2). Catalog id `experiment-design-doc` (catalog row 142, `docs/internal/catalog.md:218`; verbatim
 at `atlas/catalog-data.json:3627` as of `35c568bf`). Catalog name "Experiment Design doc". Catalog aliases: `A/B test plan`,
 `experiment brief`, `test design`. Catalog category: Analytics / Measurement. Catalog owner: PM / Data
 Scientist. Catalog purpose: "Define hypothesis, variants, metrics, and analysis for an experiment."
@@ -2616,7 +2616,7 @@ Catalog contents: hypothesis, variants, primary/guardrail metrics, sample size, 
 
 **`experiment-readout`** (shortened from the catalog id; see Bundle ids) - `experimentation-docs`, **phase measure**, sizes `[lean, full]` **provisional**, methodology
 **`growth`** (catalog value; descriptive only). Catalog id `experiment-readout-results-report` (catalog
-row 143, `docs/internal/catalog.md:218`; verbatim at `atlas/catalog-data.json:3653` as of `35c568bf`; *(2026-11-30: this
+row 143, `docs/internal/catalog.md:219`; verbatim at `atlas/catalog-data.json:3653` as of `35c568bf`; *(2026-11-30: this
 citation and the design doc's above it were remapped from lines 3641 and 3615, which were right when written at
 `cef91e55` and drifted as catalog rows were added above them; the commit pin keeps the next addition from
 breaking them silently.)*). Catalog name
@@ -2643,7 +2643,7 @@ The only inbound links on record are three **unbuilt** catalog rows, confirmed a
 
 - `docs/internal/catalog.md:56`, row 22, Opportunity Solution Tree: "feeds Experiment Design."
 - `docs/internal/catalog.md:61`, row 27, Concept Test / Validation Brief: "overlaps Experiment Design."
-- `docs/internal/catalog.md:221`, row 146, Funnel Analysis: "feeds Experiment Design."
+- `docs/internal/catalog.md:222`, row 146, Funnel Analysis: "feeds Experiment Design."
 
 None of `opportunity-solution-tree`, `concept-test-validation-brief`, or `funnel-analysis` is in
 `manifest.json`; all three are themselves `candidate` rows, not shipped bundles. **This matches
@@ -2820,7 +2820,7 @@ not a claim that every team's practice should split in two."*
 | **Key Results: Supporting Metrics** | yes | Eppo's "Key Results: Supporting Metrics", the guardrail/secondary tier. Same table shape |
 | **Validity Checks** | yes | **POSITION, UNSOURCED as a named section.** No template read in this pass labels a validity-checks block; the content (sample ratio mismatch, guardrail breach, novelty effect) is sourced only as scattered practice description - Microsoft ExP's "SRMs typically invalidate the A/B test and make any results and metric movements untrustworthy" and "Measure aspects of the product that we don't want to degrade but won't necessarily improve" (<https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/articles/patterns-of-trustworthy-experimentation-during-experiment-stage/>), and GrowthBook's "peeking (deciding on an experiment before it's completed)" and "cherry-picking data" (<https://www.growthbook.io/blog/experimentation-program-mistakes-to-avoid>) and "A sample ratio mismatch is a statistically significant gap between the traffic split you configured and the split your experiment produced" (<https://www.growthbook.io/blog/sample-ratio-mismatch>). The library labels this its own POSITION because the practice is well evidenced even though no source structures it as a section |
 | **Deep-Dive** | full only | Eppo's "Deep-Dive". Its companion post reads "Experiment reports discuss the" why, not the what (self-checked fragment, 2026-10-06, against <https://www.geteppo.com/blog/how-to-craft-compelling-impactful-experiment-reports>; the surrounding sentence is this bundle's own paraphrase) |
-| **Decision: Ship, Iterate or Stop** | yes | **The decision requirement is sourced; the exact triad is not.** Sai's template closes with "Next Steps" (self-checked, 2026-10-06). Per the 2026-10-05 research's own reading of that section, not independently re-checked word for word, its content names rollout, iteration, or discontinuation; Fishman pre-commits the same choice earlier, in The Plan. No source uses "ship, iterate or stop" verbatim - that phrasing is [the contract's](contracts/experimentation-docs.md) own section 1 wording, adopted by the maintainer, and is a **POSITION** here too. Note the catalog's own guidance-note column (`docs/internal/catalog.md:218`) independently carries "ship/iterate/kill decision" - a different third word, equally unsourced; see Catalog corrections *(Corrected 2026-10-11, when the bundle was built: the catalog note now reads "ship, iterate or stop decision", labelled as this library's POSITION.)* |
+| **Decision: Ship, Iterate or Stop** | yes | **The decision requirement is sourced; the exact triad is not.** Sai's template closes with "Next Steps" (self-checked, 2026-10-06). Per the 2026-10-05 research's own reading of that section, not independently re-checked word for word, its content names rollout, iteration, or discontinuation; Fishman pre-commits the same choice earlier, in The Plan. No source uses "ship, iterate or stop" verbatim - that phrasing is [the contract's](contracts/experimentation-docs.md) own section 1 wording, adopted by the maintainer, and is a **POSITION** here too. Note the catalog's own guidance-note column (`docs/internal/catalog.md:219`) independently carries "ship/iterate/kill decision" - a different third word, equally unsourced; see Catalog corrections *(Corrected 2026-10-11, when the bundle was built: the catalog note now reads "ship, iterate or stop decision", labelled as this library's POSITION.)* |
 | **Decision Owner** | yes | **POSITION, UNSOURCED.** No source read requires naming who made the call. The spec keeps it in lean because the contract finishes a readout when its decision is recorded, and a recorded decision names who made it, as an ADR names its decision-makers |
 | **Next Steps and Owners** | yes | Eppo's "Next Steps", each action item carrying an explicit owner |
 | **Implementation Details and Analysis Notes** | full only | Eppo's own section of that name; CONSORT's formal separation of Methods from Results |
@@ -3433,7 +3433,7 @@ absent.
 
 The PR that adds this spec edits no catalog field, as ADR 0067 defers these corrections to the build. Per
 [procedure 1](decision-procedures.md#1-a-catalog-call-loses-to-research), the landing PR edits both
-`docs/internal/catalog.md:215` and `atlas/catalog-data.json`, then regenerates the atlas, for each
+`docs/internal/catalog.md:216` and `atlas/catalog-data.json`, then regenerates the atlas, for each
 correction it accepts:
 
 - **`owner: "PM / Data"` is an open question, not a correction**, the same posture `change-log`'s own
@@ -4093,7 +4093,7 @@ no supporting source; see the catalog corrections below), catalog id `disaster-r
 disruptions". Contents, per the catalog: "RPO/RTO, scenarios, recovery steps, roles, testing". `size_variant:
 M/L`, `rarity: occasional`, `tier_inferred: true`.
 **The catalog's own category field disagrees with itself across the two machine artifacts**:
-`docs/internal/catalog.md:202` reads "operations/governance", and `atlas/catalog-data.json` index 134 reads
+`docs/internal/catalog.md:203` reads "operations/governance", and `atlas/catalog-data.json` index 134 reads
 "Operations / Incident". Neither this spec nor ADR 0071 adjudicates that; the catalog corrections subsection
 below flags it for the landing PR.
 
@@ -4338,7 +4338,7 @@ Per [decision-procedures.md procedure 1](decision-procedures.md#1-a-catalog-call
    to each, in the display-name form those fields use, rather than replacing either list. This type's own
    `relationships` field, `[]` today, gains "Runbook" and "Production Readiness Review" in return.
 4. **The category discrepancy between the two machine artifacts is flagged, not resolved here.**
-   `docs/internal/catalog.md:202` reads "operations/governance"; `atlas/catalog-data.json` index 134 reads
+   `docs/internal/catalog.md:203` reads "operations/governance"; `atlas/catalog-data.json` index 134 reads
    "Operations / Incident". This spec does not adjudicate which is correct. The landing PR should reconcile
    them, or record why one wins, rather than silently picking one the way the research found it already had
    been.
@@ -4829,7 +4829,7 @@ current workflow pins Sonnet. It is a projection, not a measurement, until
 **`methodology-agnostic`** (set at build from the admitting sources' lineage; see catalog correction 2
 below), catalog id `use-case-specification`, catalog name "Use Case specification", aliases `use case`,
 `use case model`. Catalog owner: BA. Purpose: "Describe actor-system interactions to achieve a goal"
-(`atlas/catalog-data.json`, id `use-case-specification`, and `docs/internal/catalog.md:78`, row 35; both verbatim). GitHub
+(`atlas/catalog-data.json`, id `use-case-specification`, and `docs/internal/catalog.md:79`, row 35; both verbatim). GitHub
 issue **#254 (bundle: use-case-specification)**.
 
 #### Demand: the sentence this library already ships, with nothing behind it
@@ -4932,7 +4932,7 @@ in the shape of ADR 0060's own equivalent passage. Three things, stated plainly:
    both set: neither amendment swept an existing member's companion.
 
 **The nearest neighbour kept out: `user-flow-task-flow`, placement deferred.** Its catalog entry
-(`docs/internal/catalog.md:106`, row 57) states its purpose as "Map the steps and decisions a user takes
+(`docs/internal/catalog.md:107`, row 57) states its purpose as "Map the steps and decisions a user takes
 through a task", at category "Design / Architecture" and stage "design", and its aliases are "flow diagram"
 and "wireflow". A naive admission test, "one actor, one goal, step by step", would admit this type too. The
 exclusion rests on what the catalog says a user flow is, a design artifact drawn as a diagram, not on the
@@ -4997,7 +4997,7 @@ spec made for the library's own section groupings against SIMM 5325-A's fourteen
 
 **A note on sourcing this naming decision.** An earlier research document in this sweep
 (`_local/research/2026-10-12_admission-sweep-5/family-question.md`) describes the catalog's current sizing
-as "brief and fully-dressed." That phrase does not appear in either machine artifact: `docs/internal/catalog.md:78`
+as "brief and fully-dressed." That phrase does not appear in either machine artifact: `docs/internal/catalog.md:79`
 and `atlas/catalog-data.json` (id `use-case-specification`) both carry the field `size_variant: S/M`, not a brief/fully-dressed
 pair. The correction below is unchanged either way: name the two shipped sizes `casual` and `fully dressed`,
 sourced to Cockburn directly, not `S/M` and not any brief/fully-dressed pairing this repository's own
@@ -5491,7 +5491,7 @@ states a recommendation the build can still reconsider against the family's own 
 #### Catalog corrections the landing PR must make
 
 Per [decision-procedures.md procedure 1](decision-procedures.md#1-a-catalog-call-loses-to-research), both
-`docs/internal/catalog.md:216` and `atlas/catalog-data.json` (index 140), then regenerate the atlas, for
+`docs/internal/catalog.md:217` and `atlas/catalog-data.json` (index 140), then regenerate the atlas, for
 each correction accepted:
 
 - **Alias "metric definitions" collides exactly, case-insensitively, with `kpi-dashboard`'s own shipped
@@ -5989,7 +5989,7 @@ sense, so the groupings below are this library's own judgment, sourced per row.
 #### Catalog corrections the landing PR must make
 
 Per [decision-procedures.md procedure 1](decision-procedures.md#1-a-catalog-call-loses-to-research), both
-`docs/internal/catalog.md:168` and `atlas/catalog-data.json` (index 102), then regenerate the atlas:
+`docs/internal/catalog.md:169` and `atlas/catalog-data.json` (index 102), then regenerate the atlas:
 
 1. **`size_variant: "M"` becomes a single size, `[lean]`.** Re-checked directly against this sweep's
    research rather than carried forward unread: neither the 2026-10-12 sweep nor the 2026-10-14 follow-up

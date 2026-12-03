@@ -75,7 +75,7 @@ Strategyzer's broader reading can still use this template for a running business
 | If the real question is | Write this instead |
 |---|---|
 | A new line or startup has a model that is still a set of beliefs to test | `lean-canvas` |
-| One segment's jobs, pains and gains, and whether one offer fits them | `value-proposition-canvas`, planned and not yet built in this library |
+| One segment's jobs, pains and gains, and whether one offer fits them | [`value-proposition-canvas`](../value-proposition-canvas/) *(dated note, 2026-12-02: this row said "planned and not yet built in this library" until that bundle landed)* |
 | Does one investment justify its spend, with a costed model | `business-case` |
 | Which problems will we solve, and which will we not | `product-strategy` |
 | Where are we trying to get to, and why is it worth it | `product-vision` |

@@ -14,6 +14,17 @@ people who want every change, release notes are for people who want to know what
 
 ### Added
 
+- **`value-proposition-canvas` is the 61st bundle.** It is the one-page canvas that maps one customer segment's ranked
+  jobs, pains and gains against what one offer does about them, and names the fit customers have yet to confirm, before
+  the team commits to building. It is written as a hypothesis that is revised while it is tested, not as a validated
+  result. It is the seventh `discovery-docs` member at `phase: discover`, by ADR 0095, and it ships one size, lean. Its
+  guide and its companion open with a "Credit, and where to go deeper" block that credits Strategyzer, Alexander
+  Osterwalder, Yves Pigneur, Greg Bernarda and Alan Smith, and links the covers of the two books it draws on, "Value
+  Proposition Design" and "Business Model Generation", to Amazon; the template and the worked example keep the credit in
+  a `canvas_credit` field. Strategyzer's permission has not been asked, because the maintainer deferred that on
+  2026-12-01. The catalog gains entry 215. Closes #390. Counts, the manifest, `sections.json`, the atlas and all four skill
+  descriptions are regenerated, and the skill descriptions gained the "Value Proposition Canvas" trigger, which needs
+  the paid trigger run before the next release.
 - **`business-model-canvas` is the 60th bundle.** It is the one-page description of how one business that already runs
   creates value for its customers, delivers it, earns from it, and what that takes, in nine blocks, written as a claim
   about the model as it runs rather than a plan or a decision. It is the ninth `strategy-docs` member at
@@ -36,6 +47,12 @@ people who want every change, release notes are for people who want to know what
 
 ### Changed
 
+- **The skill-trigger suite gains a fill request for each Strategyzer canvas**, so it now sends 57 requests. Neither
+  new case has a baseline, so the scorer reports each rather than comparing it. The release run on 2026-12-02, over
+  the descriptions both canvases changed, found no block, and each canvas request loaded the fill skill on 5 of 5 runs.
+- **`business-model-canvas` links the built `value-proposition-canvas`.** Its guide and companion now point at the
+  bundle with dated notes in place of the earlier statement that it was not built, and its meta drops the `future:`
+  prefix from `value-proposition-canvas` in `related_templates`. The bundle's history records the change.
 - **The backlog records the fresh read of the two Strategyzer canvases**, which the maintainer asked for on
   2026-11-14. It recommends admitting the Business Model Canvas and parking the Value Proposition Canvas. Nothing
   is admitted, queued or opened: both rulings and both licences wait on the maintainer.

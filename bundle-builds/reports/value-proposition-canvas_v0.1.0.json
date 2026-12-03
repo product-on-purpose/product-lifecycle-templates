@@ -1,0 +1,1006 @@
+{
+  "report_schema_version": "2.0.0",
+  "bundle": "value-proposition-canvas",
+  "template_version": "0.1.0",
+  "attribution_confidence": "medium",
+  "agents_total": 17,
+  "agents_reliably_attributed": 16,
+  "workflow_runs": 3,
+  "run_ids": [
+    "wf_0e27932a-a05",
+    "wf_1cbff9e2-b8a",
+    "wf_44c21b97-fbf"
+  ],
+  "session_ids": [
+    "2b70900b-861c-4431-a5b4-0c661e0db789"
+  ],
+  "weights": {
+    "input": 1.0,
+    "cache_write": 1.25,
+    "cache_write_1h": 2.0,
+    "cache_read": 0.1,
+    "output": 5.0
+  },
+  "prices": {
+    "as_of": "2026-11-07",
+    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "usd_per_mtok": {
+      "claude-fable-5-1": {
+        "input": 10.0,
+        "cache_write_5m": 12.5,
+        "cache_write_1h": 20.0,
+        "cache_read": 0.25,
+        "output": 50.0
+      },
+      "claude-fable-5": {
+        "input": 10.0,
+        "cache_write_5m": 12.5,
+        "cache_write_1h": 20.0,
+        "cache_read": 1.0,
+        "output": 50.0
+      },
+      "claude-opus-5-5": {
+        "input": 4.0,
+        "cache_write_5m": 5.0,
+        "cache_write_1h": 8.0,
+        "cache_read": 0.2,
+        "output": 20.0
+      },
+      "claude-opus-5": {
+        "input": 5.0,
+        "cache_write_5m": 6.25,
+        "cache_write_1h": 10.0,
+        "cache_read": 0.5,
+        "output": 25.0
+      },
+      "claude-opus-4-8": {
+        "input": 5.0,
+        "cache_write_5m": 6.25,
+        "cache_write_1h": 10.0,
+        "cache_read": 0.5,
+        "output": 25.0
+      },
+      "claude-sonnet-5-5": {
+        "input": 2.0,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 4.0,
+        "cache_read": 0.1,
+        "output": 10.0
+      },
+      "claude-sonnet-5": {
+        "input": 2.0,
+        "cache_write_5m": 2.5,
+        "cache_write_1h": 4.0,
+        "cache_read": 0.2,
+        "output": 10.0
+      },
+      "claude-sonnet-4-6": {
+        "input": 3.0,
+        "cache_write_5m": 3.75,
+        "cache_write_1h": 6.0,
+        "cache_read": 0.3,
+        "output": 15.0
+      },
+      "claude-haiku-4-5": {
+        "input": 1.0,
+        "cache_write_5m": 1.25,
+        "cache_write_1h": 2.0,
+        "cache_read": 0.1,
+        "output": 5.0
+      }
+    },
+    "web_search_usd": 0.01
+  },
+  "stages_present": [
+    "draft",
+    "lens",
+    "other",
+    "research"
+  ],
+  "complete": true,
+  "totals": {
+    "turns": 270,
+    "input": 554,
+    "output": 449825,
+    "cache_write": 2603322,
+    "cache_write_1h": 0,
+    "cache_read": 40175763,
+    "web": 0,
+    "web_search": 0,
+    "usd": 16.7017,
+    "unpriced_turns": 0
+  },
+  "weighted_total": 9521408,
+  "cost_usd": 16.7,
+  "by_stage": {
+    "draft": {
+      "agents": 5,
+      "usage": {
+        "turns": 92,
+        "input": 192,
+        "output": 208994,
+        "cache_write": 1075539,
+        "cache_write_1h": 0,
+        "cache_read": 16482695,
+        "web": 0,
+        "web_search": 0,
+        "usd": 6.4275,
+        "unpriced_turns": 0
+      },
+      "weighted": 4037855
+    },
+    "research": {
+      "agents": 6,
+      "usage": {
+        "turns": 111,
+        "input": 224,
+        "output": 82838,
+        "cache_write": 585360,
+        "cache_write_1h": 0,
+        "cache_read": 12784964,
+        "web": 0,
+        "web_search": 0,
+        "usd": 3.5708,
+        "unpriced_turns": 0
+      },
+      "weighted": 2424610
+    },
+    "other": {
+      "agents": 2,
+      "usage": {
+        "turns": 50,
+        "input": 104,
+        "output": 77845,
+        "cache_write": 430038,
+        "cache_write_1h": 0,
+        "cache_read": 9217509,
+        "web": 0,
+        "web_search": 0,
+        "usd": 4.4518,
+        "unpriced_turns": 0
+      },
+      "weighted": 1848627
+    },
+    "lens": {
+      "agents": 4,
+      "usage": {
+        "turns": 17,
+        "input": 34,
+        "output": 80148,
+        "cache_write": 512385,
+        "cache_write_1h": 0,
+        "cache_read": 1690595,
+        "web": 0,
+        "web_search": 0,
+        "usd": 2.2516,
+        "unpriced_turns": 0
+      },
+      "weighted": 1210315
+    }
+  },
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "agents": 16,
+      "usage": {
+        "turns": 236,
+        "input": 482,
+        "output": 398527,
+        "cache_write": 2396927,
+        "cache_write_1h": 0,
+        "cache_read": 33704542,
+        "web": 0,
+        "web_search": 0,
+        "usd": 13.3492,
+        "unpriced_turns": 0
+      },
+      "weighted": 8359730
+    },
+    "claude-opus-5-5": {
+      "agents": 1,
+      "usage": {
+        "turns": 34,
+        "input": 72,
+        "output": 51298,
+        "cache_write": 206395,
+        "cache_write_1h": 0,
+        "cache_read": 6471221,
+        "web": 0,
+        "web_search": 0,
+        "usd": 3.3525,
+        "unpriced_turns": 0
+      },
+      "weighted": 1161678
+    }
+  },
+  "by_requested_tier": {
+    "sonnet": {
+      "agents": 16,
+      "usage": {
+        "turns": 236,
+        "input": 482,
+        "output": 398527,
+        "cache_write": 2396927,
+        "cache_write_1h": 0,
+        "cache_read": 33704542,
+        "web": 0,
+        "web_search": 0,
+        "usd": 13.3492,
+        "unpriced_turns": 0
+      },
+      "weighted": 8359730
+    },
+    "opus": {
+      "agents": 1,
+      "usage": {
+        "turns": 34,
+        "input": 72,
+        "output": 51298,
+        "cache_write": 206395,
+        "cache_write_1h": 0,
+        "cache_read": 6471221,
+        "web": 0,
+        "web_search": 0,
+        "usd": 3.3525,
+        "unpriced_turns": 0
+      },
+      "weighted": 1161678
+    }
+  },
+  "by_deliverable": {
+    "(none)": {
+      "agents": 2,
+      "usage": {
+        "turns": 50,
+        "input": 104,
+        "output": 77845,
+        "cache_write": 430038,
+        "cache_write_1h": 0,
+        "cache_read": 9217509,
+        "web": 0,
+        "web_search": 0,
+        "usd": 4.4518,
+        "unpriced_turns": 0
+      },
+      "weighted": 1848627
+    },
+    "templates": {
+      "agents": 1,
+      "usage": {
+        "turns": 26,
+        "input": 54,
+        "output": 67385,
+        "cache_write": 256496,
+        "cache_write_1h": 0,
+        "cache_read": 5282796,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.8435,
+        "unpriced_turns": 0
+      },
+      "weighted": 1185879
+    },
+    "companion": {
+      "agents": 1,
+      "usage": {
+        "turns": 25,
+        "input": 52,
+        "output": 66752,
+        "cache_write": 244286,
+        "cache_write_1h": 0,
+        "cache_read": 4977403,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.7761,
+        "unpriced_turns": 0
+      },
+      "weighted": 1136910
+    },
+    "example": {
+      "agents": 1,
+      "usage": {
+        "turns": 17,
+        "input": 36,
+        "output": 43326,
+        "cache_write": 231652,
+        "cache_write_1h": 0,
+        "cache_read": 3026087,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.3151,
+        "unpriced_turns": 0
+      },
+      "weighted": 808840
+    },
+    "relationships": {
+      "agents": 1,
+      "usage": {
+        "turns": 28,
+        "input": 58,
+        "output": 21079,
+        "cache_write": 131262,
+        "cache_write_1h": 0,
+        "cache_read": 3728312,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.9119,
+        "unpriced_turns": 0
+      },
+      "weighted": 642362
+    },
+    "guide": {
+      "agents": 1,
+      "usage": {
+        "turns": 11,
+        "input": 24,
+        "output": 23137,
+        "cache_write": 213132,
+        "cache_write_1h": 0,
+        "cache_read": 1847938,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.949,
+        "unpriced_turns": 0
+      },
+      "weighted": 566918
+    },
+    "debates": {
+      "agents": 1,
+      "usage": {
+        "turns": 23,
+        "input": 46,
+        "output": 14823,
+        "cache_write": 112646,
+        "cache_write_1h": 0,
+        "cache_read": 2760244,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.706,
+        "unpriced_turns": 0
+      },
+      "weighted": 490993
+    },
+    "accuracy-teaching-point": {
+      "agents": 1,
+      "usage": {
+        "turns": 5,
+        "input": 10,
+        "output": 30915,
+        "cache_write": 154840,
+        "cache_write_1h": 0,
+        "cache_read": 568400,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.7531,
+        "unpriced_turns": 0
+      },
+      "weighted": 404975
+    },
+    "gap": {
+      "agents": 1,
+      "usage": {
+        "turns": 19,
+        "input": 38,
+        "output": 9448,
+        "cache_write": 81882,
+        "cache_write_1h": 0,
+        "cache_read": 2015565,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5008,
+        "unpriced_turns": 0
+      },
+      "weighted": 351187
+    },
+    "practice": {
+      "agents": 1,
+      "usage": {
+        "turns": 15,
+        "input": 30,
+        "output": 14982,
+        "cache_write": 87563,
+        "cache_write_1h": 0,
+        "cache_read": 1593191,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5281,
+        "unpriced_turns": 0
+      },
+      "weighted": 343713
+    },
+    "meta": {
+      "agents": 1,
+      "usage": {
+        "turns": 13,
+        "input": 26,
+        "output": 8394,
+        "cache_write": 129973,
+        "cache_write_1h": 0,
+        "cache_read": 1348471,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5438,
+        "unpriced_turns": 0
+      },
+      "weighted": 339309
+    },
+    "origins": {
+      "agents": 1,
+      "usage": {
+        "turns": 15,
+        "input": 30,
+        "output": 12632,
+        "cache_write": 89569,
+        "cache_write_1h": 0,
+        "cache_read": 1592906,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5096,
+        "unpriced_turns": 0
+      },
+      "weighted": 334442
+    },
+    "citation-support": {
+      "agents": 1,
+      "usage": {
+        "turns": 3,
+        "input": 6,
+        "output": 20736,
+        "cache_write": 161659,
+        "cache_write_1h": 0,
+        "cache_read": 234811,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.635,
+        "unpriced_turns": 0
+      },
+      "weighted": 329241
+    },
+    "chaining-consistency": {
+      "agents": 1,
+      "usage": {
+        "turns": 6,
+        "input": 12,
+        "output": 14869,
+        "cache_write": 102411,
+        "cache_write_1h": 0,
+        "cache_read": 639291,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.4687,
+        "unpriced_turns": 0
+      },
+      "weighted": 266300
+    },
+    "structure": {
+      "agents": 1,
+      "usage": {
+        "turns": 11,
+        "input": 22,
+        "output": 9874,
+        "cache_write": 82438,
+        "cache_write_1h": 0,
+        "cache_read": 1094746,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.4144,
+        "unpriced_turns": 0
+      },
+      "weighted": 261914
+    },
+    "dod-family-conformance": {
+      "agents": 1,
+      "usage": {
+        "turns": 3,
+        "input": 6,
+        "output": 13628,
+        "cache_write": 93475,
+        "cache_write_1h": 0,
+        "cache_read": 248093,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.3948,
+        "unpriced_turns": 0
+      },
+      "weighted": 209799
+    }
+  },
+  "by_attribution": {
+    "label": {
+      "agents": 15,
+      "usage": {
+        "turns": 220,
+        "input": 450,
+        "output": 371980,
+        "cache_write": 2173284,
+        "cache_write_1h": 0,
+        "cache_read": 30958254,
+        "web": 0,
+        "web_search": 0,
+        "usd": 12.2499,
+        "unpriced_turns": 0
+      },
+      "weighted": 7672780
+    },
+    "name": {
+      "agents": 1,
+      "usage": {
+        "turns": 34,
+        "input": 72,
+        "output": 51298,
+        "cache_write": 206395,
+        "cache_write_1h": 0,
+        "cache_read": 6471221,
+        "web": 0,
+        "web_search": 0,
+        "usd": 3.3525,
+        "unpriced_turns": 0
+      },
+      "weighted": 1161678
+    },
+    "path": {
+      "agents": 1,
+      "usage": {
+        "turns": 16,
+        "input": 32,
+        "output": 26547,
+        "cache_write": 223643,
+        "cache_write_1h": 0,
+        "cache_read": 2746288,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.0993,
+        "unpriced_turns": 0
+      },
+      "weighted": 686950
+    }
+  },
+  "agents": [
+    {
+      "run": "wf_0e27932a-a05",
+      "agent_id": "aea9a33b41286f5bc",
+      "label": "value-proposition-canvas/draft:templates",
+      "stage": "draft",
+      "deliverable": "templates",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 26,
+        "input": 54,
+        "output": 67385,
+        "cache_write": 256496,
+        "cache_write_1h": 0,
+        "cache_read": 5282796,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.8435,
+        "unpriced_turns": 0
+      },
+      "weighted": 1185879
+    },
+    {
+      "run": "agent-tool",
+      "agent_id": "a3b7d184ace942834",
+      "label": "",
+      "stage": "other",
+      "deliverable": "",
+      "model": "claude-opus-5-5",
+      "requested_model": "opus",
+      "attribution": "name",
+      "confidence": "low",
+      "file_written": "",
+      "usage": {
+        "turns": 34,
+        "input": 72,
+        "output": 51298,
+        "cache_write": 206395,
+        "cache_write_1h": 0,
+        "cache_read": 6471221,
+        "web": 0,
+        "web_search": 0,
+        "usd": 3.3525,
+        "unpriced_turns": 0
+      },
+      "weighted": 1161678
+    },
+    {
+      "run": "wf_0e27932a-a05",
+      "agent_id": "a44560c5389c72060",
+      "label": "value-proposition-canvas/draft:companion",
+      "stage": "draft",
+      "deliverable": "companion",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 25,
+        "input": 52,
+        "output": 66752,
+        "cache_write": 244286,
+        "cache_write_1h": 0,
+        "cache_read": 4977403,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.7761,
+        "unpriced_turns": 0
+      },
+      "weighted": 1136910
+    },
+    {
+      "run": "wf_0e27932a-a05",
+      "agent_id": "aef9f3d55c7c29496",
+      "label": "value-proposition-canvas/draft:example",
+      "stage": "draft",
+      "deliverable": "example",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 17,
+        "input": 36,
+        "output": 43326,
+        "cache_write": 231652,
+        "cache_write_1h": 0,
+        "cache_read": 3026087,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.3151,
+        "unpriced_turns": 0
+      },
+      "weighted": 808840
+    },
+    {
+      "run": "agent-tool",
+      "agent_id": "a783352b8933085af",
+      "label": "",
+      "stage": "other",
+      "deliverable": "",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "path",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 16,
+        "input": 32,
+        "output": 26547,
+        "cache_write": 223643,
+        "cache_write_1h": 0,
+        "cache_read": 2746288,
+        "web": 0,
+        "web_search": 0,
+        "usd": 1.0993,
+        "unpriced_turns": 0
+      },
+      "weighted": 686950
+    },
+    {
+      "run": "wf_44c21b97-fbf",
+      "agent_id": "ad4a6c6d539d66e82",
+      "label": "value-proposition-canvas/research:relationships",
+      "stage": "research",
+      "deliverable": "relationships",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 28,
+        "input": 58,
+        "output": 21079,
+        "cache_write": 131262,
+        "cache_write_1h": 0,
+        "cache_read": 3728312,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.9119,
+        "unpriced_turns": 0
+      },
+      "weighted": 642362
+    },
+    {
+      "run": "wf_0e27932a-a05",
+      "agent_id": "a47d30fb501523837",
+      "label": "value-proposition-canvas/draft:guide",
+      "stage": "draft",
+      "deliverable": "guide",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 11,
+        "input": 24,
+        "output": 23137,
+        "cache_write": 213132,
+        "cache_write_1h": 0,
+        "cache_read": 1847938,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.949,
+        "unpriced_turns": 0
+      },
+      "weighted": 566918
+    },
+    {
+      "run": "wf_44c21b97-fbf",
+      "agent_id": "a77dc31aaf1f1734f",
+      "label": "value-proposition-canvas/research:debates",
+      "stage": "research",
+      "deliverable": "debates",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 23,
+        "input": 46,
+        "output": 14823,
+        "cache_write": 112646,
+        "cache_write_1h": 0,
+        "cache_read": 2760244,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.706,
+        "unpriced_turns": 0
+      },
+      "weighted": 490993
+    },
+    {
+      "run": "wf_1cbff9e2-b8a",
+      "agent_id": "a7ffd7979036daef0",
+      "label": "value-proposition-canvas/lens:accuracy-teaching-point",
+      "stage": "lens",
+      "deliverable": "accuracy-teaching-point",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 5,
+        "input": 10,
+        "output": 30915,
+        "cache_write": 154840,
+        "cache_write_1h": 0,
+        "cache_read": 568400,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.7531,
+        "unpriced_turns": 0
+      },
+      "weighted": 404975
+    },
+    {
+      "run": "wf_44c21b97-fbf",
+      "agent_id": "ac7de5c9d850fb313",
+      "label": "value-proposition-canvas/research:gap",
+      "stage": "research",
+      "deliverable": "gap",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 19,
+        "input": 38,
+        "output": 9448,
+        "cache_write": 81882,
+        "cache_write_1h": 0,
+        "cache_read": 2015565,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5008,
+        "unpriced_turns": 0
+      },
+      "weighted": 351187
+    },
+    {
+      "run": "wf_44c21b97-fbf",
+      "agent_id": "ac1c9d6f2ec9849db",
+      "label": "value-proposition-canvas/research:practice",
+      "stage": "research",
+      "deliverable": "practice",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 15,
+        "input": 30,
+        "output": 14982,
+        "cache_write": 87563,
+        "cache_write_1h": 0,
+        "cache_read": 1593191,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5281,
+        "unpriced_turns": 0
+      },
+      "weighted": 343713
+    },
+    {
+      "run": "wf_0e27932a-a05",
+      "agent_id": "a0f77b5100581e155",
+      "label": "value-proposition-canvas/draft:meta",
+      "stage": "draft",
+      "deliverable": "meta",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 13,
+        "input": 26,
+        "output": 8394,
+        "cache_write": 129973,
+        "cache_write_1h": 0,
+        "cache_read": 1348471,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5438,
+        "unpriced_turns": 0
+      },
+      "weighted": 339309
+    },
+    {
+      "run": "wf_44c21b97-fbf",
+      "agent_id": "a65986c13a4453b19",
+      "label": "value-proposition-canvas/research:origins",
+      "stage": "research",
+      "deliverable": "origins",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 15,
+        "input": 30,
+        "output": 12632,
+        "cache_write": 89569,
+        "cache_write_1h": 0,
+        "cache_read": 1592906,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.5096,
+        "unpriced_turns": 0
+      },
+      "weighted": 334442
+    },
+    {
+      "run": "wf_1cbff9e2-b8a",
+      "agent_id": "ac96b86f462bf369a",
+      "label": "value-proposition-canvas/lens:citation-support",
+      "stage": "lens",
+      "deliverable": "citation-support",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 3,
+        "input": 6,
+        "output": 20736,
+        "cache_write": 161659,
+        "cache_write_1h": 0,
+        "cache_read": 234811,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.635,
+        "unpriced_turns": 0
+      },
+      "weighted": 329241
+    },
+    {
+      "run": "wf_1cbff9e2-b8a",
+      "agent_id": "a2a5dcf0e193d9ebd",
+      "label": "value-proposition-canvas/lens:chaining-consistency",
+      "stage": "lens",
+      "deliverable": "chaining-consistency",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 6,
+        "input": 12,
+        "output": 14869,
+        "cache_write": 102411,
+        "cache_write_1h": 0,
+        "cache_read": 639291,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.4687,
+        "unpriced_turns": 0
+      },
+      "weighted": 266300
+    },
+    {
+      "run": "wf_44c21b97-fbf",
+      "agent_id": "af7d3919734e81da2",
+      "label": "value-proposition-canvas/research:structure",
+      "stage": "research",
+      "deliverable": "structure",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 11,
+        "input": 22,
+        "output": 9874,
+        "cache_write": 82438,
+        "cache_write_1h": 0,
+        "cache_read": 1094746,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.4144,
+        "unpriced_turns": 0
+      },
+      "weighted": 261914
+    },
+    {
+      "run": "wf_1cbff9e2-b8a",
+      "agent_id": "a52027592b3bcac5e",
+      "label": "value-proposition-canvas/lens:dod-family-conformance",
+      "stage": "lens",
+      "deliverable": "dod-family-conformance",
+      "model": "claude-sonnet-5-5",
+      "requested_model": "sonnet",
+      "attribution": "label",
+      "confidence": "high",
+      "file_written": "",
+      "usage": {
+        "turns": 3,
+        "input": 6,
+        "output": 13628,
+        "cache_write": 93475,
+        "cache_write_1h": 0,
+        "cache_read": 248093,
+        "web": 0,
+        "web_search": 0,
+        "usd": 0.3948,
+        "unpriced_turns": 0
+      },
+      "weighted": 209799
+    }
+  ],
+  "agent_tool_agents": 2,
+  "landing_sweep": {
+    "in_totals": false,
+    "agents": 1,
+    "workflow_runs": 0,
+    "run_ids": [],
+    "totals": {
+      "turns": 68,
+      "input": 142,
+      "output": 52485,
+      "cache_write": 345800,
+      "cache_write_1h": 0,
+      "cache_read": 9545318,
+      "web": 0,
+      "web_search": 0,
+      "usd": 2.3442,
+      "unpriced_turns": 0
+    },
+    "weighted_total": 1649349,
+    "cost_usd": 2.34,
+    "agent_tool_agents": 1
+  }
+}

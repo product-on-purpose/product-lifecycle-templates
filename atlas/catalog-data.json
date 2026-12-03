@@ -5456,6 +5456,37 @@
       ],
       "state": "built",
       "state_note": ""
+    },
+    {
+      "id": "value-proposition-canvas",
+      "name": "Value Proposition Canvas",
+      "aliases": [
+        "VPC",
+        "value map",
+        "customer profile"
+      ],
+      "category": "Research / Discovery",
+      "stage": "discovery",
+      "owner": "PM / product trio",
+      "purpose": "Map one customer segment's ranked jobs, pains and gains against what one offer does about them, and name the fit customers have yet to confirm, before the team commits to building",
+      "methodology": "value proposition design",
+      "formality": "lightweight",
+      "rarity": "occasional",
+      "size_variant": "S",
+      "tier": 2,
+      "tier_inferred": true,
+      "must_have": false,
+      "built": true,
+      "relationships": [
+        "Business Model Canvas",
+        "User Persona",
+        "User Research Report",
+        "Experiment Design doc",
+        "Design Brief",
+        "PRD"
+      ],
+      "state": "built",
+      "state_note": ""
     }
   ]
 }

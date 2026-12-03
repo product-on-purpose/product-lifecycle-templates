@@ -183,6 +183,9 @@ with its landing sweep (USD 1.03) filed outside the totals;
 business-model-canvas 9,515,768, USD 17.24, for 17, the usual 15 on Sonnet 5.5 plus an Opus head writer (USD 4.30) and a
 fix agent (USD 1.29) run through the Agent tool, without which it reads USD 11.65, its single-template drafting USD 5.69,
 with its landing sweep (USD 0.80) filed outside the totals;
+value-proposition-canvas 9,521,408, USD 16.70, for 17, the usual 15 on Sonnet 5.5 plus an Opus head writer (USD 3.35) and
+a fix agent (USD 1.10) run through the Agent tool, without which it reads USD 12.25, its single-template drafting USD 6.43,
+with its landing sweep (USD 2.34) filed outside the totals;
 test-summary-report 12,123,040, USD 41.22, and spike-report 9,881,764, USD 33.21,
 both drafted on Opus by per-bundle scripts that pinned no model; weighted means input x1.0, cache write
 x1.25, cache read x0.1, output x5.0). Subagents only: the orchestrator's own spend is not measured.
