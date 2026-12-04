@@ -6,6 +6,16 @@ library's own `release-notes` template, read [`docs/releases/`](docs/releases/).
 
 Newest first.
 
+## v0.30.0
+
+**Two Strategyzer canvases bring the library to 61 bundles.** `business-model-canvas` describes how a business
+that already runs creates, delivers and earns from value, in nine blocks on one page. `value-proposition-canvas`
+maps one customer segment's jobs, pains and gains against what one offer does about them, before a team builds.
+Both credit Strategyzer and the books' authors; Strategyzer's permission has not been asked, and the maintainer
+deferred that request. The product skills now load for either canvas by name. No MCP tool or install route changed.
+
+---
+
 ## v0.29.0
 
 **The skills split into four, so new document types fit again.** Each skill's description lists the types it
