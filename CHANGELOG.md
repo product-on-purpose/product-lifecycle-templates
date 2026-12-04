@@ -12,6 +12,16 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Fixed
+
+- **The 2026-09-03 and 2026-10-23 eval write-ups now name the judge panel that ran, and record four limitations.**
+  Both said the 2026-09-03 run judged with Sonnet in all three seats. Its raw rows and transcripts record
+  `claude-opus-5` in seat 3, as the protocol requires. Each write-up gains a dated "Known limitations" section. First,
+  judges could consult an advisor model while scoring: 12 of 24 judges received advice in September and 7 of 48 in
+  October. Second, writers are kept from the probes and distractors by instruction only. Third, one scenario per run
+  has a probe that asks for a fact the judges are told to penalise. Fourth, judges saw drafts with frontmatter, which
+  protocol section 5 says is stripped. No score changed, and the harness is not yet fixed.
+
 ## [0.30.0] - 2026-12-03
 
 A minor release: two bundles, the Business Model Canvas (the 60th) and the Value Proposition Canvas (the 61st),
