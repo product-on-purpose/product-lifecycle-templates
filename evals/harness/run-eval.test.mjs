@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -55,10 +55,11 @@ function fakeSession(root, opts) {
       const record = { runId: 'wf_fake', args: null, script: 'x' }
       const note = opts.note !== undefined ? opts.note(o) : opts.leakyNote ? 'see ' + o.cwd : 'fine'
       if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C', notes: note }], meta: { harnessVersion: 2, complete: true } }
-      writeFileSync(join(dir, 'wf_fake.json'), opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
+      writeFileSync(join(dir, 'wf_fake.json'), opts.recordText !== undefined ? opts.recordText : opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
     }
     if (opts.stdout !== undefined) return { status: 0, stdout: opts.stdout }
-    return { status: 0, stdout: JSON.stringify({ session_id: sessionId, total_cost_usd: 1.25 }) }
+    // What a headless session prints when it ends well, as smoke-3's session did.
+    return { status: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', is_error: false, session_id: sessionId, total_cost_usd: 1.25 }) }
   }
   return { spawnClaude: spawnClaude, calls: calls }
 }
@@ -395,6 +396,77 @@ test('raw rows that repeat a local path stay on this machine even when the check
     assert.ok(byCase.problems.some((p) => /path or id from this machine/.test(p)), byCase.problems.join('; '))
     const clean = runEval({ name: '2027-01-15_clean', smoke: true }, deps(root, { spawnClaude: fakeSession(root, {}).spawnClaude, runCheck: fakeCheck(true, { 'gen1:C:s': 'a0123456789abcdef' }).runCheck }))
     assert.equal(clean.verdict, 'pass', clean.problems.join('; '))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// Added after the fifth review. Before it, a quoted email in a row was published, a flag named like an email voided
+// a clean run, a session that printed "{}" or an error subtype passed, an unreadable local report let the rows out
+// unscanned for agent ids, and a workflow record of "null" stopped the launcher before the check ran.
+test('the raw-row scan reads an email in any form, and the run needs the session to report success', () => {
+  const root = tempRoot()
+  const run = (name, session, extra) => runEval({ name: '2027-01-15_' + name, smoke: true }, deps(root, Object.assign({ spawnClaude: fakeSession(root, session).spawnClaude, runCheck: fakeCheck(true).runCheck }, extra || {})))
+  const leaked = (r) => r.problems.some((p) => /path or id from this machine/.test(p))
+  try {
+    // The default environment removes CLAUDE_CODE_USER_EMAIL, someone@example.com. A row that repeats it stays local.
+    const plain = run('plain', { note: () => 'SOMEONE@EXAMPLE.COM wrote this' })
+    assert.equal(plain.verdict, 'void')
+    assert.ok(leaked(plain), plain.problems.join('; '))
+    const quoted = run('quoted', { note: () => '"qa"@example.invalid' }, { env: { PATH: '/bin', CLAUDE_USER_EMAIL: '"qa"@example.invalid' } })
+    assert.equal(quoted.verdict, 'void')
+    assert.ok(leaked(quoted), quoted.problems.join('; '))
+    assert.ok(!existsSync(quoted.files.raw))
+    // A removed flag is no address. The rows hold "true", and that is no leak.
+    const flag = run('flag', {}, { env: { PATH: '/bin', CLAUDE_EMAIL_VERIFIED: 'true' } })
+    assert.equal(flag.verdict, 'pass', flag.problems.join('; '))
+    // The session's own word that it ended well.
+    for (const [name, stdout] of [['empty', '{}'], ['turns', JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true })], ['iserror', JSON.stringify({ type: 'result', subtype: 'success', is_error: true })], ['subtype', JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: false })]]) {
+      const r = run(name, { stdout: stdout })
+      assert.equal(r.verdict, 'void', name)
+      assert.ok(r.problems.includes('the session did not report a successful end'), name + ': ' + r.problems.join('; '))
+    }
+    // A local report the scan cannot read keeps the rows local.
+    const unread = run('unread', {}, { runCheck: (argv) => {
+      const chk = fakeCheck(true).runCheck(argv)
+      writeFileSync(argv[argv.indexOf('--local-json') + 1], '{', 'utf8')
+      return chk
+    } })
+    assert.equal(unread.verdict, 'void')
+    assert.ok(unread.problems.some((p) => /no readable agent ids/.test(p)), unread.problems.join('; '))
+    assert.ok(!existsSync(unread.files.raw))
+    // A record of "null" is recorded as a problem, and the check still runs.
+    const check = fakeCheck(true)
+    const nul = run('nullrecord', { recordText: 'null' }, { runCheck: check.runCheck })
+    assert.equal(nul.verdict, 'void')
+    assert.ok(nul.problems.includes('the workflow record is not a JSON object'), nul.problems.join('; '))
+    assert.equal(check.calls.length, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('the result subtypes match the CLI schema, written out here rather than imported', () => {
+  // The headless result schema in CLI 2.1.329. A subtype dropped from the launcher's list would read as unrecognised.
+  const schema = ['success', 'error_during_execution', 'error_max_turns', 'error_max_budget_usd', 'error_max_structured_output_retries']
+  for (const s of schema) assert.equal(sessionSummary({ subtype: s }).subtype, s)
+  assert.deepEqual([...RESULT_SUBTYPES].sort(), [...schema].sort())
+})
+
+test('the version must open what --version prints, and a link into the checkout counts as inside it', () => {
+  assert.equal(publicVersion(' 2.1.329 (Claude Code)'), '2.1.329')
+  assert.equal(publicVersion('C:/tool/1.2.3/claude 2.1.329 (Claude Code)'), null)
+  assert.equal(publicVersion('2.1.329.4'), null)
+  const root = tempRoot()
+  try {
+    const checkout = join(root, 'checkout')
+    const physical = join(checkout, 'tmp')
+    mkdirSync(physical, { recursive: true })
+    const alias = join(root, 'temporary')
+    // A junction on Windows; elsewhere Node makes a directory link.
+    symlinkSync(physical, alias, 'junction')
+    assert.equal(isInside(checkout, alias), true)
+    assert.equal(isInside(checkout, root), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

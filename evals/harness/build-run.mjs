@@ -80,6 +80,20 @@ export function embedJson(value) {
     .replace(/\u2029/g, '\\u2029')
 }
 
+// The probe section reaches judges whole, but lib.probeRows reads only lines that open with a pipe. A section with
+// no table would send judges no probes, and a table written without outer pipes would reach judges unread. The
+// build refuses both: the section must give at least one probe row and hold exactly one divider row, a line of
+// pipes, colons, dashes and spaces only. This lives here, not in eval-lib.mjs, because the library is inlined into
+// the run script, and a change there would change every built script.
+export function checkProbeSection(parsed, id) {
+  const rows = lib.probeRows(parsed)
+  if (!rows.length) throw new Error('scenario ' + id + ': the probe section gives no probe rows')
+  const lines = parsed['Retrieval probes'].split('\n')
+  const dividers = lines.filter((l) => l.indexOf('|') >= 0 && l.indexOf('-') >= 0 && /^[\s|:-]+$/.test(l)).length
+  if (dividers !== 1) throw new Error('scenario ' + id + ': the probe section holds ' + dividers + ' table divider rows, not one')
+  return rows
+}
+
 export function buildInputs(opts) {
   const repo = opts.repo || REPO
   const digests = {}
@@ -118,6 +132,7 @@ export function buildInputs(opts) {
   }
   const built = scenarios.map((s) => {
     const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
+    checkProbeSection(parsed, s.id)
     const brief = lib.writerBrief(parsed)
     return {
       id: s.id,

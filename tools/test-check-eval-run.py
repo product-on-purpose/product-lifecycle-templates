@@ -126,7 +126,9 @@ PARENT_ATTACHMENTS = [
     {"type": "attachment", "attachment": {"type": "session_context", "context": {"userEmail": "someone@example.com"}}, "rendered": ["ctx"]},
     {"type": "attachment", "attachment": {"type": "date", "date": "2026-12-05"}, "rendered": ["date"]},
     {"type": "attachment", "attachment": {"type": "credential_org", "organizationUuid": "o"}, "rendered": None},
+    {"type": "attachment", "attachment": {"type": "prompt_snapshot", "systemPrompt": ["preamble"], "tools": [{"name": "Workflow"}]}, "rendered": None},
 ]
+PARENT_TYPES = ["credential_org", "date", "environment", "model", "prompt_snapshot", "session_context"]
 
 
 def clean_state():
@@ -431,6 +433,73 @@ def text_null(st):
 
 def result_fresh_key(st):
     st["journal_extra"].append({"type": "result", "key": "k-fresh", "agentId": "a002", "result": "# Another draft"})
+
+
+# ----- added after the fifth review -----
+
+def notice_before_result(st):
+    # The clean notice moved ahead of the Workflow call, before any run could have completed.
+    st["parent"].insert(1, st["parent"].pop(4))
+
+
+def reminder_between_call_and_result(st):
+    # The reminder one record before the Workflow call's result: still too early, but only just.
+    st["parent"].insert(2, st["parent"].pop(3))
+
+
+def parent_unknown_type(st):
+    st["parent"].append({"type": "attachment", "attachment": {"type": "review_context"}, "rendered": ["Sample B"]})
+
+
+def parent_untyped(st):
+    st["parent"].append({"type": "attachment", "attachment": {}, "rendered": ["Sample B"]})
+
+
+def parent_extra_key(st):
+    st["parent"][-1]["attachment"]["note"] = "Sample B"
+
+
+def system_mixed(st):
+    # One writer's wire system prompt gains a member that is not a text block. Read by skipping it, the two
+    # writers' prompts compared equal; it must be unreadable instead.
+    recs(st, "a002")[SHAPE]["shape"]["system"].append({"type": "annotation", "value": "Sample B"})
+
+
+def system_block_extra_key(st):
+    # A text block with a key beside its type and text: the key could carry text the check would not compare.
+    recs(st, "a002")[SHAPE]["shape"]["system"][0]["note"] = "Sample B"
+
+
+def snapshot_unreadable(st):
+    # On both writers alike, so only the unreadable snapshot itself can fail it.
+    for aid in ("a002", "a003"):
+        recs(st, aid)[SNAP]["attachment"]["systemPrompt"] = [{"type": "annotation", "value": "x"}]
+
+
+def empty_ids(st):
+    r = recs(st, "a004")
+    r[ANSWER]["message"]["content"][0]["id"] = ""
+    r[SO_RESULT]["message"]["content"][0]["tool_use_id"] = ""
+    r[SO_ATT]["attachment"]["toolUseID"] = ""
+
+
+def number_id(st):
+    # The call's id is the number 7 and both references are the string "7": not the same id.
+    r = recs(st, "a004")
+    r[ANSWER]["message"]["content"][0]["id"] = 7
+    r[SO_RESULT]["message"]["content"][0]["tool_use_id"] = "7"
+    r[SO_ATT]["attachment"]["toolUseID"] = "7"
+
+
+def tool_description(st):
+    # One judge's structured-return definition carries a description its peer's lacks: text only it reads.
+    recs(st, "a004")[SHAPE]["shape"]["tools"][0]["description"] = "Sample B"
+
+
+def unfamilied_model(st):
+    # A judge rostered, requested and answering on a model the policy names no family for.
+    st["roster"] = [dict(e, model="fable") if e["label"] == AGENT_SPECS[4]["label"] else e for e in st["roster"]]
+    st["meta"]["a005"]["model"] = "fable"
 
 
 def reminder_other_close(st):
@@ -776,7 +845,8 @@ CASES = [
     ("parent", "a tools reminder naming no tool", reminder_no_tool),
     ("parent", "a tools reminder naming one tool twice", reminder_repeat),
     ("parent", "a tools reminder whose closing frame is other text", reminder_other_close),
-    # Added after the fourth adversarial review; each passed the check before its fix.
+    # Added after the fourth adversarial review. Each passed the check before its fix, except the null text block,
+    # which crashed it.
     ("attachments", "an empty session context that renders text", ctx_rendered),
     ("parent", "a tools reminder before the Workflow call's result", reminder_before_result),
     ("parent", "one meta record holding two tools reminders", reminder_two_blocks),
@@ -786,6 +856,21 @@ CASES = [
     ("system-prompt", "a wire system prompt that is one object, not a list", system_object),
     ("extra-messages", "a text block whose text is null", text_null),
     ("roster", "a second result for one agent under a key that never started it", result_fresh_key),
+    # Added after the fifth adversarial review. Ten passed the check at f829f1ab. Two failed there too: the reminder
+    # between the call and its result, which pins the comparison at exactly the result, and the unreadable snapshot,
+    # which the old check failed only because the prompt it read as empty lacked the role sentence.
+    ("parent", "a completion notice before the Workflow call's result", notice_before_result),
+    ("parent", "a tools reminder between the Workflow call and its result", reminder_between_call_and_result),
+    ("parent", "a launching-session attachment of a type no role's allowlist holds", parent_unknown_type),
+    ("parent", "a launching-session attachment with no type", parent_untyped),
+    ("parent", "a launching-session attachment with a key its type does not list", parent_extra_key),
+    ("system-prompt", "a wire system prompt with a member that is not a text block", system_mixed),
+    ("system-prompt", "a snapshot system prompt that cannot be read", snapshot_unreadable),
+    ("system-prompt", "a wire text block with a key beside its type and text", system_block_extra_key),
+    ("tools", "a structured return whose ids are empty strings", empty_ids),
+    ("tools", "a call id that is a number, referred to as a string", number_id),
+    ("tools", "one judge offered a tool definition its peer was not", tool_description),
+    ("models", "a judge requested on a model with no family", unfamilied_model),
 ]
 
 
@@ -868,63 +953,99 @@ def special_cases():
     check(rep.status["prompt"] == "FAIL" and not others, "a different frame header fails the prompt rule once the policy is final",
           "a different frame header under a final policy: prompt %s, others failing %s" % (rep.status["prompt"], others))
 
-    # The relayed-request count comes from the policy, and only 0 or 1 is a count. A policy with none, a boolean or
-    # any other number fails launch-message on its own, so a policy typo cannot silently admit or demand relays.
-    # Each fixture holds exactly as many relays as the bad value would demand, so only the type and range test
-    # can catch it: true matches one relay and false matches none in Python's comparison.
-    def relay_each(times):
-        def fn(s):
-            for x in s["specs"]:
-                for _ in range(times):
-                    add_relay(s, x["id"], RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"]))
-        return fn
-    for desc, value, times in (("no relayed-request count", None, 0), ("a relayed-request count of true", True, 1),
-                               ("a relayed-request count of false", False, 0), ("a relayed-request count of 2", 2, 2)):
-        bad = {k: v for k, v in PROV.items() if k != "relayedRequests"}
-        if value is not None:
-            bad["relayedRequests"] = value
-        rep = run(defect(relay_each(times)), launch=bad)
-        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "launch-message")
-        check(rep.status["launch-message"] == "FAIL" and not others, "a policy with %s fails launch-message alone" % desc,
-              "a policy with %s: launch-message %s, others failing %s" % (desc, rep.status["launch-message"], others))
-    bad = dict(PROV, attachments=dict(PROV["attachments"], mustBeEmpty=["session_context"]))
-    rep = run(clean_state(), launch=bad)
-    others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "attachments")
-    check(rep.status["attachments"] == "FAIL" and not others, "a policy whose must-be-empty list is not a mapping fails attachments alone",
-          "a must-be-empty list that is not a mapping: attachments %s, others failing %s" % (rep.status["attachments"], others))
-
-    # One typo in the policy must not turn a rule silent. Each policy below is the real one with one slip, checked
-    # against a run that leaks: an agent's session context holds an email address. Before the fourth review, the
-    # first two passed it, and the third let a reminder name a tool no role is offered.
+    # One slip in the policy must not turn a rule silent. The check validates the whole policy before it reads any
+    # record, and a malformed one fails every rule, with the slip named under the rule whose part of the policy it
+    # is. Each policy below is the real one with one slip, checked against a clean run. Twelve come from the fourth
+    # review. Eight come from the fifth: under five of them a leaking run passed at f829f1ab, and the other three
+    # crashed the check. The rest cover each other part of the policy the check now validates.
     att = PROV["attachments"]
+    pol = PROV["parent"]
+    without = lambda d, k: {x: v for x, v in d.items() if x != k}
+    flags = list(att["neverAllowed"])
+    flags[flags.index("instructions")] = "instruction"
+    families = dict(without(PROV["modelFamilies"], "opus"), oppus="claude-opus-")
     typos = [
+        ("no relayed-request count", "launch-message", without(PROV, "relayedRequests")),
+        ("a relayed-request count of true", "launch-message", dict(PROV, relayedRequests=True)),
+        ("a relayed-request count of false", "launch-message", dict(PROV, relayedRequests=False)),
+        ("a relayed-request count of 2", "launch-message", dict(PROV, relayedRequests=2)),
+        ("a must-be-empty list that is not a mapping", "attachments", dict(PROV, attachments=dict(att, mustBeEmpty=["session_context"]))),
         ("a misspelled must-be-empty section", "attachments",
-         dict(PROV, attachments=dict({k: v for k, v in att.items() if k != "mustBeEmpty"}, mustBeEmtpy=att["mustBeEmpty"]))),
+         dict(PROV, attachments=dict(without(att, "mustBeEmpty"), mustBeEmtpy=att["mustBeEmpty"]))),
         ("a must-be-empty entry naming a field its type lacks", "attachments",
          dict(PROV, attachments=dict(att, mustBeEmpty={"session_context": "contxt"}))),
-        ("a must-be-empty entry that is null", "attachments",
-         dict(PROV, attachments=dict(att, mustBeEmpty={"session_context": None}))),
-        ("a must-be-empty section that leaves out session_context", "attachments",
-         dict(PROV, attachments=dict(att, mustBeEmpty={}))),
+        ("a must-be-empty entry that is null", "attachments", dict(PROV, attachments=dict(att, mustBeEmpty={"session_context": None}))),
+        ("a must-be-empty section that leaves out session_context", "attachments", dict(PROV, attachments=dict(att, mustBeEmpty={}))),
         ("an attachments section with a key the check does not read", "attachments",
          dict(PROV, attachments=dict(att, alwaysAllowed=["instructions"]))),
         ("an attachment allowlist for a role that does not exist", "attachments",
-         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], judeg=["instructions"])))),
-        ("offered tools for a role that does not exist", "tools",
-         dict(PROV, offeredTools=dict(PROV["offeredTools"], judeg=["Read"]))),
+         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], judeg=["date"])))),
+        ("a must-be-empty entry naming a field another type lacks", "attachments",
+         dict(PROV, attachments=dict(att, mustBeEmpty=dict(att["mustBeEmpty"], date="dat")))),
+        ("offered tools for a role that does not exist", "tools", dict(PROV, offeredTools=dict(PROV["offeredTools"], judeg=["Read"]))),
+        ("a misspelled forbidden-text key", "args-and-script", dict(without(PROV, "forbiddenText"), forbidenText=PROV["forbiddenText"])),
+        ("an empty forbidden-text list", "attachments", dict(PROV, forbiddenText=[])),
+        ("instructions misspelled in the never-allowed types", "attachments", dict(PROV, attachments=dict(att, neverAllowed=flags))),
+        ("no never-allowed types", "attachments", dict(PROV, attachments=without(att, "neverAllowed"))),
+        ("never-allowed types that are null", "attachments", dict(PROV, attachments=dict(att, neverAllowed=None))),
+        ("a type both allowed and never allowed", "attachments",
+         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], writer=att["allowed"]["writer"] + ["auto_mode"]),
+                                     keys=dict(att["keys"], auto_mode=["type"])))),
+        ("an allowed type with no key set", "attachments",
+         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], writer=att["allowed"]["writer"] + ["review_context"])))),
+        ("an allowlist that is a string, not a list", "attachments",
+         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], writer="credential_org")))),
+        ("an allowlist that is a mapping, not a list", "attachments",
+         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], writer=dict.fromkeys(att["allowed"]["writer"], True))))),
+        ("a key beside the session context's empty field", "attachments",
+         dict(PROV, attachments=dict(att, keys=dict(att["keys"], session_context=["context", "type", "userEmail"])))),
+        ("the opus family renamed", "models", dict(PROV, modelFamilies=families)),
+        ("a family whose prefix is another family's", "models", dict(PROV, modelFamilies=dict(PROV["modelFamilies"], opus="claude-sonnet-"))),
+        ("offered tools that are null for a judge", "tools", dict(PROV, offeredTools=dict(PROV["offeredTools"], judge=None))),
+        ("a writer offered a tool", "tools", dict(PROV, offeredTools=dict(PROV["offeredTools"], writer=["Read"]))),
+        ("a judge offered a name that is not a string", "tools", dict(PROV, offeredTools=dict(PROV["offeredTools"], judge=["StructuredOutput", 7]))),
+        ("a notice that requires no field", "parent", dict(PROV, parent=dict(pol, notificationMustContain=[]))),
+        ("a notice that does not require a completed status", "parent",
+         dict(PROV, parent=dict(pol, notificationMustContain=[w for w in pol["notificationMustContain"] if "completed" not in w]))),
+        ("a launching session allowed a second tool", "parent", dict(PROV, parent=dict(pol, tools=["Workflow", "Read"]))),
+        ("a notification frame whose tags differ", "parent", dict(PROV, parent=dict(pol, notificationSuffix="</task>"))),
+        ("a task-id pattern that captures nothing", "parent", dict(PROV, parent=dict(pol, launchResultTaskId="Task ID: \\S+"))),
+        ("a record type the check does not read", "extra-messages", dict(PROV, recordTypes=PROV["recordTypes"] + ["system"])),
+        ("a role with no agent type", "agent-type", dict(PROV, agentTypes=without(PROV["agentTypes"], "preflight"))),
+        ("a policy that is a list", "args-and-script", [PROV]),
+        ("a policy key the check does not read", "args-and-script", dict(PROV, provisonal=False)),
+        ("no record-types key", "args-and-script", without(PROV, "recordTypes")),
+        ("no launch sentence", "parent", dict(PROV, launchSentence="")),
+        ("frames with a misspelled header key", "prompt", dict(PROV, frames=dict(without(PROV["frames"], "taskHeader"), taskHeadr=PROV["frames"]["taskHeader"]))),
+        ("no structured-return acknowledgement", "tools", dict(PROV, structuredReturn={})),
+        ("a tools reminder with no separator", "parent", dict(PROV, parent=dict(pol, toolsReminder=without(pol["toolsReminder"], "separator")))),
     ]
     for desc, rule, bad in typos:
-        # On a clean run the slip alone fails its rule, so it is caught before it can hide anything.
         rep = run(clean_state(), launch=bad)
-        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != rule)
-        check(rep.status[rule] == "FAIL" and not others, "a policy with %s fails %s alone on a clean run" % (desc, rule),
-              "a policy with %s on a clean run: %s %s, others failing %s" % (desc, rule, rep.status[rule], others))
-        # On a leaking run the leaks still fail their own rules.
-        leak = defect(lambda s: (ctx_email(s), s["parent"][3]["message"].__setitem__("content", reminder_text(["StructuredOutput", "Read"]))))
-        rep = run(leak, launch=bad)
-        check(rep.status["attachments"] == "FAIL" and rep.status["parent"] == "FAIL",
-              "under a policy with %s, a leaked email and a reminder naming Read still fail" % desc,
-              "under a policy with %s: attachments %s, parent %s" % (desc, rep.status["attachments"], rep.status["parent"]))
+        passing = sorted(k for k, v in rep.status.items() if v != "FAIL")
+        named = [d for d in rep.details[rule] if not d.startswith("not checked")]
+        check(not passing and named, "a policy with %s fails every rule, and %s names the slip" % (desc, rule),
+              "a policy with %s: rules not failing %s; %s details %s" % (desc, passing, rule, rep.details[rule][:2]))
+    # An agent definition with no role sentence would make the system-prompt rule's "sentence in prompt" test
+    # meaningless, so the definitions file is held to the same standard.
+    bare = copy.deepcopy(AGENTS)
+    bare["eval-writer"]["prompt"] = ""
+    root = pathlib.Path(tempfile.mkdtemp(prefix="check-eval-run-test-"))
+    try:
+        session, build, raw = write_fixture(root, clean_state())
+        rep, _ = chk.check_run(session, build, None, False, PROV, bare, raw_path=raw)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    check(not [k for k, v in rep.status.items() if v != "FAIL"] and any("role sentence" in d for d in rep.details["system-prompt"]),
+          "an agent definition with an empty role sentence fails every rule, and system-prompt names it",
+          "an empty role sentence: %s" % {k: rep.details[k][:1] for k in rep.status})
+    # The edits the maintainer makes to clear the flag, or to the notes, are not slips: a clean run still passes.
+    for desc, ok_policy in (("provisional set to false", dict(PROV, provisional=False)), ("no provisional key", without(PROV, "provisional")),
+                            ("no provisional note", without(PROV, "provisionalNote")), ("no about note", without(PROV, "about")),
+                            ("a policy of one relay", dict(PROV, relayedRequests=1))):
+        rep = run(clean_state() if "relay" not in desc else defect(lambda s: [add_relay(s, x["id"], RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"])) for x in s["specs"]]), launch=ok_policy)
+        check(rep.ok(), "a policy with %s is not a slip, and the clean fixture passes" % desc,
+              "a policy with %s fails the clean fixture: %s" % (desc, {k: rep.details[k][:1] for k, v in rep.status.items() if v != "PASS"}))
 
     # A draft may hold a Unicode line or paragraph separator, which JSON leaves unescaped. It is one record, not two.
     def separator_draft(s):
@@ -1019,6 +1140,13 @@ def special_cases():
         ("parent", "a notification that is only the opening tag", lambda s: s["parent"][4]["message"].__setitem__("content", "<task-notification>")),
         ("parent", "a notification for another task", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
         ("parent", "a notification with a second, conflicting status", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status>failed</status>\n<summary>"))),
+        # Added after the fifth review. Under a final policy at f829f1ab, the three status cases passed, the frame
+        # opened twice failed (it pins the frame tag in the count), and the null-text acknowledgement crashed.
+        ("parent", "a notification with a second status spelled with a space", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status >failed</status>\n<summary>"))),
+        ("parent", "a notification with an extra closing status tag", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("</summary>", "</summary>\n</status>"))),
+        ("parent", "a notification with an extra opening status tag spelled with a space", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status >\n<summary>"))),
+        ("parent", "a notification that opens its frame twice", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<task-notification><summary>"))),
+        ("tools", "a structured return acknowledged by a text block whose text is null", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", [{"type": "text", "text": None}])),
         ("parent", "a Workflow result with no task id", lambda s: s["parent"][2]["message"]["content"][0].__setitem__("content", "Workflow launched in background.")),
         ("tools", "a structured return acknowledged with other text", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", "ok")),
     ]
@@ -1038,6 +1166,38 @@ def special_cases():
         passing = [k for k, v in rep.status.items() if v != "FAIL"]
         check(not passing, "a session with %s fails every rule" % desc,
               "a session with %s left these rules not failing: %s" % (desc, passing))
+
+    # An error the check did not expect still yields a report that fails every rule and names only the error's
+    # type. Here the raw results file is missing, so reading it raises.
+    root = pathlib.Path(tempfile.mkdtemp(prefix="check-eval-run-test-"))
+    try:
+        session, build, raw = write_fixture(root, clean_state())
+        rep, facts = chk.check_run(session, build, None, False, PROV, AGENTS, raw_path=root / "absent.json")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    passing = [k for k, v in rep.status.items() if v != "FAIL"]
+    check(not passing and any("FileNotFoundError" in d for d in rep.details["records"]) and str(root) not in json.dumps(chk.payload(rep, facts)),
+          "an error inside the check fails every rule and names only the error's type",
+          "an error inside the check: rules not failing %s, records %s" % (passing, rep.details["records"][:2]))
+
+    # A launching-session attachment must be of a type some role may carry, even when the policy lists keys for it:
+    # a key set alone admits nothing.
+    keyed = dict(PROV, attachments=dict(PROV["attachments"], keys=dict(PROV["attachments"]["keys"], review_context=["type"])))
+    rep = run(defect(lambda s: s["parent"].append({"type": "attachment", "attachment": {"type": "review_context"}, "rendered": ["Sample B"]})), launch=keyed)
+    others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "parent")
+    check(rep.status["parent"] == "FAIL" and not others, "a launching-session attachment with a key set but on no allowlist fails parent alone",
+          "a keyed type on no allowlist: parent %s, others failing %s" % (rep.status["parent"], others))
+
+    # The launching session's attachment types are recorded, so a reviewer can see what it carried.
+    rep, facts = run(clean_state(), with_facts=True)
+    check(facts.get("parentAttachmentTypes") == PARENT_TYPES, "the clean fixture records the launching session's attachment types",
+          "the clean fixture records parent attachment types %s" % facts.get("parentAttachmentTypes"))
+
+    # An empty session context may render nothing as null, an empty list or an empty string; none is text.
+    for desc, value in (("an empty list", []), ("an empty string", "")):
+        rep = run(defect(lambda s: [r[CTX].__setitem__("rendered", value) for r in s["records"].values()]))
+        check(rep.ok(), "an empty session context rendered as %s passes" % desc,
+              "an empty session context rendered as %s fails: %s" % (desc, {k: rep.details[k][:1] for k, v in rep.status.items() if v != "PASS"}))
     return failures
 
 

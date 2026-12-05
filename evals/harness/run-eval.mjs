@@ -27,7 +27,7 @@
 
 import { createHash, randomUUID } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -116,12 +116,13 @@ export function cleanEnv(env) {
   const out = {}
   const removed = []
   // The value of a removed variable that names an email is kept in memory, never written, so the raw rows can be
-  // scanned for it before they are published.
+  // scanned for it before they are published. Only a value holding "@" counts: a flag such as "true" is no address,
+  // and scanning for it voided a clean run.
   const secrets = []
   for (const k of Object.keys(env)) {
     if (k.toUpperCase() !== 'CLAUDE_CONFIG_DIR' && DROP.some((re) => re.test(k))) {
       removed.push(k)
-      if (/EMAIL/i.test(k) && typeof env[k] === 'string' && env[k].length >= 4) secrets.push(env[k])
+      if (/EMAIL/i.test(k) && typeof env[k] === 'string' && env[k].length >= 4 && env[k].indexOf('@') >= 0) secrets.push(env[k])
     } else out[k] = env[k]
   }
   Object.assign(out, SESSION_SWITCHES)
@@ -142,10 +143,21 @@ export function findSessionDirs(configDir, sessionId) {
 }
 
 // True when dir is root or a folder under it. Outside means the relative path's first part is the parent folder
-// itself, not a folder named like "..cache", or that the path is absolute, as across Windows drives.
-export function isInside(root, dir) {
-  const rel = relative(resolve(root), resolve(dir))
+// itself, not a folder named like "..cache", or that the path is absolute, as across Windows drives. The paths are
+// compared as written and again after links are resolved, so a junction or a symbolic link that leads into the
+// checkout counts as inside. A path that cannot be resolved, because it does not exist, is judged as written.
+function under(root, dir) {
+  const rel = relative(root, dir)
   return rel === '' || (rel.split(/[\\/]/)[0] !== '..' && !isAbsolute(rel))
+}
+
+export function isInside(root, dir) {
+  if (under(resolve(root), resolve(dir))) return true
+  try {
+    return under(realpathSync.native(root), realpathSync.native(dir))
+  } catch {
+    return false
+  }
 }
 
 // A session that refuses its one tool call ends without a session folder, because no workflow or agent ran. Its
@@ -183,10 +195,25 @@ export function publicEnvNames(names) {
   return hidden ? shown.concat([hidden + ' other name' + (hidden === 1 ? '' : 's')]) : shown
 }
 
-// The CLI's version number alone, never the rest of what --version prints.
+// The CLI's version number alone, never the rest of what --version prints. The number must open the text, as it
+// does in "2.1.329 (Claude Code)": a number found later could be part of a path.
 export function publicVersion(text) {
-  const m = typeof text === 'string' ? text.match(/\b\d+\.\d+\.\d+\b/) : null
-  return m ? m[0] : null
+  const m = typeof text === 'string' ? text.match(/^\s*(\d+\.\d+\.\d+)(?![\d.])/) : null
+  return m ? m[1] : null
+}
+
+// Every string a parsed JSON value holds, keys included. The raw rows are scanned in this form as well as in their
+// serialized text, because serializing escapes a quote or a backslash, and an escaped string no longer matches.
+function stringsOf(value, out) {
+  if (typeof value === 'string') out.push(value)
+  else if (Array.isArray(value)) for (const v of value) stringsOf(v, out)
+  else if (value && typeof value === 'object') {
+    for (const k of Object.keys(value)) {
+      out.push(k)
+      stringsOf(value[k], out)
+    }
+  }
+  return out
 }
 
 // True unless the policy says, in so many words, "provisional": false. A policy that loses the key fails closed.
@@ -321,8 +348,11 @@ export function runEval(o, depsIn) {
     } catch {
       out = null
     }
-    if (out && typeof out === 'object' && !Array.isArray(out)) state.out = out
-    else problems.push('the session printed no readable result')
+    if (out && typeof out === 'object' && !Array.isArray(out)) {
+      state.out = out
+      // A pass needs the session's own word that it ended well. An empty object, or an error subtype, is not that.
+      if (out.subtype !== 'success' || out.is_error !== false) problems.push('the session did not report a successful end')
+    } else problems.push('the session printed no readable result')
     if (res.error && res.error.code === 'ETIMEDOUT') problems.push('the session timed out')
     else if (res.error) problems.push('the session could not start (' + (res.error.code || 'error') + ')')
     if (res.status !== 0) problems.push('the session exited with status ' + res.status)
@@ -343,6 +373,8 @@ export function runEval(o, depsIn) {
         state.workflowId = records[0].replace(/\.json$/, '')
         const read = readRecord(join(wfDir, records[0]))
         if (read.error) problems.push('the workflow record cannot be read (' + read.error + ')')
+        // "null" or a bare number parses as JSON. Reading a field from it would throw before the check could run.
+        else if (!read.record || typeof read.record !== 'object' || Array.isArray(read.record)) problems.push('the workflow record is not a JSON object')
         else {
           state.record = read.record
           if (!state.record.result) problems.push('the session ended before its workflow finished: its record holds no result')
@@ -367,18 +399,24 @@ export function runEval(o, depsIn) {
       if (chk.error) problems.push('the transcript check could not run (' + (chk.error.code || 'error') + ')')
       state.checkPassed = chk.status === 0
       if (!state.checkPassed) problems.push('the transcript check failed')
-      // The agents' ids, from the local report the check wrote, join the strings the raw rows must not hold.
+      // The agents' ids, from the local report the check wrote, join the strings the raw rows must not hold. A report
+      // that cannot be read leaves the scan without them, so the rows are not published.
       const local = readRecord(p.files.localCheck)
       const ids = local.record && local.record.private && local.record.private.agentIds
-      state.agentIds = ids && typeof ids === 'object' ? Object.values(ids).filter((v) => typeof v === 'string') : []
+      if (ids && typeof ids === 'object' && !Array.isArray(ids)) state.agentIds = Object.values(ids).filter((v) => typeof v === 'string')
+      else {
+        state.agentIds = []
+        problems.push('the local check report holds no readable agent ids, so the raw results cannot be scanned for them')
+      }
     }
 
     // The raw rows are published only from a run that passed, and only when they name nothing from this machine.
     // Judges write free-text notes, and a note could repeat a path or an id an agent saw.
     if (rawText !== null && state.checkPassed && problems.length === 0) {
-      // Case is ignored, because a Windows path names the same folder in any case.
-      const lower = rawText.toLowerCase()
-      const leaks = privateStrings(state, deps).filter((s) => lower.includes(s.toLowerCase()))
+      // Case is ignored, because a Windows path names the same folder in any case. The rows are scanned as written
+      // and as the strings they parse to.
+      const haystacks = [rawText].concat(stringsOf(state.record.result, [])).map((t) => t.toLowerCase())
+      const leaks = privateStrings(state, deps).filter((s) => haystacks.some((h) => h.includes(s.toLowerCase())))
       if (leaks.length) problems.push('the raw results hold a path or id from this machine, so they stay local')
       else writeFileSync(p.files.raw, rawText, 'utf8')
     }
@@ -397,7 +435,7 @@ export function runEval(o, depsIn) {
 }
 
 // The strings from this machine and this session that must never reach a public file, in each form a JSON file
-// could hold them: as written, with forward slashes, and with each backslash escaped.
+// could hold them: as written, with forward slashes, with each backslash escaped, and escaped as a JSON string.
 export function privateStrings(state, deps) {
   const out = new Set()
   // The checkout's own path counts too: no agent should have seen it, so a raw file that holds it stays local. So
@@ -409,6 +447,7 @@ export function privateStrings(state, deps) {
     out.add(v)
     out.add(v.split('\\').join('/'))
     out.add(v.split('\\').join('\\\\'))
+    out.add(JSON.stringify(v).slice(1, -1))
   }
   return Array.from(out)
 }

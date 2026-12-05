@@ -1,7 +1,8 @@
 # Plan: the eval harness gives every agent exactly its inputs, and each run proves it
 
-Status: **proposed 2026-12-04, revised the same day after two adversarial reviews, awaiting the maintainer's read
-and the smoke run.** It implements the second half of rank 2 in the 2026-11-24 research synthesis: repair the eval harness before
+Status: **proposed 2026-12-04, revised after five adversarial reviews and two completed smoke runs, the second of
+which passed on 2026-12-05. It awaits the maintainer's read and the decision on the launch policy's provisional
+flag.** It implements the second half of rank 2 in the 2026-11-24 research synthesis: repair the eval harness before
 any sixth run. The decisions are recorded in
 [ADR 0096 (the eval harness controls every agent's inputs)](decisions/0096-the-eval-harness-controls-every-agents-inputs.md),
 which stays proposed until the maintainer accepts it. Section 8 lists the choices that are the maintainer's, and
@@ -126,9 +127,10 @@ arm's instruction. The file is passed to the run session with `--agents`. It is 
 it never appears in the maintainer's other sessions.
 
 A writer with no tools cannot open the scenario file, the templates or the rubric. Whether a schema-bound judge with
-no tools can still return its structured answer was unproven until the smoke run (section 6). It can: the runtime
-offers each judge one tool, the structured return, whatever the definition says, and the check requires that offer
-and exactly one accepted return. "No tools" for a judge therefore means none but that one.
+no tools can still return its structured answer was unproven until the smoke run (section 6). It can: under the
+shipped definition, the runtime offered each judge one tool, the structured return. What another definition would
+be offered was not tested. The check pins that offer in code and requires exactly one accepted return. "No tools"
+for a judge therefore means none but that one.
 
 ### 3.3 One command launches a run with the extras switched off
 
@@ -146,7 +148,9 @@ A launcher, `evals/harness/run-eval.mjs`, replaces the hand-typed Workflow call:
    into a folder named for the run.
 3. It makes a new, empty folder in the system's temporary directory and copies the built script into it as
    `run.workflow.mjs`. That folder is the session's working directory, so nothing the session sees names the
-   library. If the temporary directory lies inside the checkout, the launch stops before any session starts.
+   library. If the temporary directory lies inside the checkout, the launch stops before any session starts. The
+   paths are compared as written and again with links resolved, so a junction into the checkout counts as inside.
+   Before the fifth review only the written form was compared, and a junction passed.
 4. It starts a headless session in that folder. Each switch closes a channel that reached agents in an earlier run:
 
    | Switch | What it closes |
@@ -167,35 +171,42 @@ A launcher, `evals/harness/run-eval.mjs`, replaces the hand-typed Workflow call:
    whenever the sign-in carries one. An API-key sign-in, which `--bare` requires, probably avoids it; that is read
    from the CLI's code, not tested. The smoke run showed that it does not reach Workflow agents: each agent carried a
    session context whose context was empty. The check therefore admits an agent's session context only when its
-   context is exactly an empty mapping and the attachment carries no rendered text (section 3.5).
+   context is exactly an empty mapping and its `rendered` field is missing, null, an empty list or an empty string
+   (section 3.5). The check does not require an agent to carry a session context at all.
 
    The launch sentence goes to standard input, which is then closed. It asks for the script to be run with no args
    and waited for, and for each agent to complete its task exactly as written. The session gets eight hours by
    default, and `--timeout-minutes` can set a shorter limit. A session that runs longer is stopped and the run is
    void.
 5. It finds the session's folder by its id. Exactly one folder must hold it. A session whose folder holds anything
-   but one workflow record, whose record cannot be read, or whose record has no result, is void. So is a session
-   that prints no readable result, an empty output included. A zero exit status is not taken as a finished run,
+   but one workflow record, whose record cannot be read or is not a JSON object, or whose record has no result, is
+   void. So is a session that prints no readable result, an empty output included, and one whose output does not
+   report the subtype `success` with its error flag false. A zero exit status is not taken as a finished run,
    because the Workflow tool returns before its agents do. When no folder holds the session, there is nothing to
    check, so the transcript check does not run. The launcher then says whether the session left a transcript
    without a workflow or agent folder, which is how the first smoke attempt read, and the provenance record names
    the reason. When the folder is found, the check runs even if the record has no result.
 6. It writes the raw rows to a staging file beside the local ids and runs the transcript check (section 3.5) on
    that file. The rows are published only when the check passes, the launch had no problem, and the rows hold none
-   of this machine's strings: the session and workflow ids, every agent id the check found, the session's folders,
-   the home and configuration folders, the checkout's own path, and the value of any variable with `EMAIL` in its
-   name that the launcher removed. Each is searched for as written, with forward slashes and with escaped
-   backslashes, in any letter case. Otherwise they stay in staging. The provenance record is always written, and the
-   check report whenever the check ran. A void run, a timeout or a launcher error still writes the provenance record
-   and the local ids, so the reason is on record and the transcripts can be found.
+   of this machine's strings; otherwise they stay in staging. The strings are the session and workflow ids, every
+   agent id the check found, the session's folders, the home and configuration folders, the checkout's own path,
+   and the value of any variable with `EMAIL` in its name that the launcher removed, when that value holds an `@`.
+   Each is searched for as written, with forward slashes, with escaped backslashes and escaped as a JSON string, in
+   any letter case, both in the rows' text and in every string the rows parse to. A string shorter than four
+   characters is not searched for, and an email address the launcher did not remove is outside the scan. A local
+   check report whose agent ids cannot be read keeps the rows in staging, because the scan would lack them. Once
+   the name is reserved, the provenance record is written, even on a void run, a timeout or a launcher error, and
+   so are the local ids, so the reason is on record and the transcripts can be found. A bad option or a failed
+   build stops the launch before the reservation, and then nothing is written. The check report is written
+   whenever the check is started: an error the check did not expect fails every rule and is still reported.
 
 A measured run writes its check report and provenance record into `evals/results/`, and its raw rows beside them
 once they are published. A smoke run writes the same files into `_local/eval-runs/`, because it tests the launcher
 and measures nothing. The provenance record names the git commit, whether the tree was clean, the CLI's version
-number, the launch flags and sentence, the hash of the built script, the definitions file, the launch file, the
+number when it opens what `--version` prints (otherwise nothing), the launch flags and sentence, the hash of the built script, the definitions file, the launch file, the
 check and every input, and the hash of the raw file. It names each variable removed when the name is a plain
 upper-case name, and counts the others, so a name cannot carry an address into the record. It records how the
-session says it ended: its result subtype, from the CLI's own list or else `unrecognised`, its error flag, its turn
+session says it ended: its result subtype, from the CLI's own list, `unrecognised` when off it, or nothing when absent, its error flag, its turn
 count, and the number of refused tools, each named only when it is Workflow or Read. The session's own text stays
 out, because it can quote a local path. It holds a SHA-256 of the session and workflow ids, not the ids. It records
 a launcher error by its code, never by its message, because a message can hold a path on this machine. The ids go into a gitignored file under `_local/eval-runs/`, because they
@@ -206,7 +217,9 @@ them (section 3.5).
 
 - **A preflight agent runs first.** It is an `eval-judge` agent on Haiku that reports its tools, whether any
   instruction file is in its context, and any request relayed to it. The run stops before any writer starts if any
-  answer is wrong, and the stop does not quote a relayed request. It stops by
+  answer is wrong, and the stop does not quote a relayed request. A relayed request is read after trimming, so a
+  report of whitespace alone counts as none. The stop does quote the tools list the agent reported, which section 9
+  records as a limit. It stops by
   throwing, so the run returns no result and no gates, and the launcher records it as void. Its output goes into no
   scored context. It is an early warning; the transcript check is the proof.
 - **Each arm's prompt carries its inputs inline**, per the table in section 3.1. The sentences that told writers what
@@ -241,7 +254,11 @@ them (section 3.5).
   may have been cut at the shared budget, and by the three-step rule above, 150-word condition included. Section 8
   records the alternative.
 - **A rubric or probe section must hold exactly one table.** A second table would otherwise be read as more rows of
-  the first, and its columns would reach judges under the first table's names, so the build refuses it.
+  the first, and its columns would reach judges under the first table's names, so the build refuses it. The table
+  reader counts only lines that open with a pipe. Since the fifth review the build also refuses a probe section
+  that gives no probe row, or that holds other than one divider row, a line of pipes, colons, dashes and spaces.
+  That catches a second table written without outer pipes, which otherwise reached judges unread. A rubric section
+  has no such divider count.
 - **The judge order shifts by draft number as well as by seat.** In a three-draft panel, each draft is shown once
   in each position across the three seats. In a two-draft panel, each seat sees each order once over each pair of
   drafts, so the build refuses an odd draft count for a measured run. The same schedule repeats across scenarios
@@ -275,19 +292,19 @@ launching session's transcript and the build record. It fails the run on any of 
 | Rule | Fails when |
 |---|---|
 | Records | The session holds any workflow record besides the one being checked, that record has no journal, or a journal line cannot be read. A check that cannot read the record stops, and fails every rule it did not reach |
-| Parent | The launching session received any message but the launch sentence, the one result of its Workflow call, the run's completion notice and the runtime's reminders of tools used; received a tool result for any other call; carried an attachment of a type the policy never allows, such as instruction files; called any tool but Workflow; or called Workflow other than once, on the run script, with no args. The notice must be closed and name this run's task id, read from the Workflow call's result, the Workflow call itself and a completed status, and each of those fields and tags must appear in it once. A reminder must be a whole record, marked as meta by the runtime, arriving after the Workflow call's result. It must be exactly the policy's frame around one or more distinct tool names, each offered to a role the policy defines. The check records how many reminders it saw, and the parent's attachment types |
+| Parent | The launching session received any message but the launch sentence, the one result of its Workflow call, the run's completion notice and the runtime's reminders of tools used; received a tool result for any other call; carried an attachment with no type, of a type no role's allowlist holds or the policy never allows, such as instruction files, or with a key its type does not list; called any tool but Workflow; or called Workflow other than once, on the run script, with no args. The notice must arrive after the Workflow call's result, be closed, and name this run's task id, read from the Workflow call's result, the Workflow call itself and a completed status. Each required value must appear in it once, and the opening and closing tag of the frame and of each required field must each appear once, whitespace inside a tag allowed. Fields the policy does not name are not checked, and tag-shaped text inside a field is counted as a tag. A reminder must be a whole record, marked as meta by the runtime, arriving after the Workflow call's result. It must be exactly the policy's frame around one or more distinct tool names, each offered to a role the policy defines. The check records how many reminders it saw, and the parent's attachment types |
 | Result | The run does not report harness version 2, does not report itself complete, or returns rows that differ from the set the build expects |
 | Roster | An agent in the roster did not run, ran twice, or did not return; an agent ran that the roster does not hold; one agent id was started twice; a result names no agent, names an agent the journal never started, sits under a key other than the one that started its agent, or appears twice; an agent's returned answer is not the one its transcript shows, which is a writer's last text block and the input of a judge's accepted structured return; the transcripts read are not the roster; or an agent transcript has no journal start, or sits outside the workflow's folder |
 | Args and script | The run had any args, its script differs from the built script by one byte, or the build was made under a different launch policy |
-| Launch message | An agent is relayed a request a number of times other than the policy's count, or a relayed request is anything other than the launch sentence in a well-formed frame. The count is none for a headless launch, as the smoke run showed, and was once for the interactive October run. A policy whose count is not 0 or 1 fails this rule for the run, before any agent is read. The launcher refuses any count but 0, because it always launches headless, so a typo of 1 cannot pass a launched run. Leading and trailing whitespace is ignored in the comparison |
+| Launch message | An agent is relayed a request a number of times other than the policy's count, or a relayed request is anything other than the launch sentence in a well-formed frame. The count is none for a headless launch, as the smoke run showed, and was once for the interactive October run. A policy whose count is not 0 or 1 is malformed: every rule fails, and this one names the problem. The launcher refuses any count but 0, because it always launches headless, so a typo of 1 cannot pass a launched run. Leading and trailing whitespace is ignored in the comparison |
 | Prompt | The computed task an agent received differs from the prompt the build computed for it, or from the one the run reports, or its frame is malformed. For a judge, the build computes only the head of the task, everything before the first artifact, because the drafts are not known until the run; the run's hash of the whole task covers the rest |
 | Extra messages | An agent received any further message, any content block other than text or a tool result, a text block whose text is not a string, content that is neither a string nor a list of blocks, a record of a type the policy does not list, or a line that is not a JSON object. Content written as one string is read as one text message and checked like any other |
-| Attachments | An attachment has no type, a type outside its role's allowlist, or a key outside the keys its type is known to carry. `instructions`, `advisor_tool` and `skill_listing` are never allowed. A `session_context` is allowed only when its context is exactly an empty mapping and the record carries no rendered text, so any content in it fails, an email address included. A malformed attachment policy fails this rule for the run: a section other than the four the policy defines, an allowlist for a role the definitions do not hold, a `mustBeEmpty` entry naming a field its type does not carry, or a `session_context` admitted with no `mustBeEmpty` entry. A deferred tool listing fails when any of its fields offers a tool outside the role's offer, holds an entry with no readable name, or points at an announcement the transcript does not hold |
+| Attachments | An attachment has no type, a type outside its role's allowlist, or a key outside the keys its type is known to carry. `instructions`, `advisor_tool` and `skill_listing` are never allowed, and the check pins those three in code. A `session_context` is allowed only when its context is exactly an empty mapping and its `rendered` field is missing, null, an empty list or an empty string, so any content in it fails, an email address included. A malformed attachment policy fails every rule, and this one names it: a section other than the four the policy defines, an allowlist for a role other than the three, a list that is not of distinct non-empty strings, a never-allowed list that omits a pinned type or shares a type with an allowlist, an allowed type with no key list, a `mustBeEmpty` entry naming a field its type does not carry, or a `session_context` admitted with no `mustBeEmpty` entry or with a key list other than its type and that field. A deferred tool listing fails when any of its fields offers a tool outside the role's offer, holds an entry with no readable name, or points at an announcement the transcript does not hold |
 | Agent type | An agent did not run as its role's agent type, or on the model the roster requested, or its record names no requested model |
-| System prompt | Any recorded system prompt, from the snapshot or from the request sent on the wire, lacks its role's sentence from the definitions file or holds forbidden text; a request on the wire records no system prompt, or records it as anything but a string or a list of text blocks; or agents of one role on one model ran with different sets of distinct system prompts |
+| System prompt | Any recorded system prompt, from the snapshot or from the request sent on the wire, lacks its role's sentence from the definitions file or holds forbidden text; a request on the wire records no system prompt, or records it as anything but a string or a list whose every member holds exactly a type of `text` and a string text; a snapshot's system prompt cannot be read; or agents of one role on one model ran with different sets of distinct system prompts |
 | Advisor | Any record carries `advisorModel`, an advisor call or an advisor result, including a failed one, or a request offers the advisor |
-| Tools | A writer is offered a tool, calls one, or receives a tool result. A judge or the preflight is offered anything but the structured return, is not offered it on every request, calls anything else, or does not end with exactly one accepted structured return. The runtime must record that answer once, after the call, naming it and holding exactly its input. A call with no id, or a tool result that answers no call, fails. A policy whose offered tools are not exactly one list of names per role fails this rule for the run |
-| Models | A response's model is not shaped like a Claude model id, is outside its role's family, one role mixes model versions, or the agent's answer names no model |
+| Tools | A writer is offered a tool, calls one, or receives a tool result. A judge or the preflight is offered anything but the structured return, is not offered it on every request, calls anything else, or does not end with exactly one accepted structured return. The runtime must record that answer once, after the call, naming it and holding exactly its input. A call or result whose id is not a non-empty string, or a tool result that answers no call, fails. Agents of one role must be offered identical tool definitions, the advisor's aside. The offers are pinned in code, writers none and the other two roles the structured return alone, so a policy that differs is malformed: every rule fails, and this one names it |
+| Models | A response's model is not shaped like a Claude model id, is outside its role's family, one role mixes model versions, the agent's answer names no model, or the agent was requested on a model with no family. The three families are pinned in code |
 
 A rule that reads per-agent transcripts fails when no transcript was read, so an empty run cannot pass. A frame must
 start with the exact header the policy records, and every non-empty line of its body must be indented by two
@@ -307,20 +324,26 @@ text that acknowledges an accepted structured return. They were taken from the O
 frame header, the task id, the notice or the acknowledgement is recorded in the report rather than failed, and the
 launcher refuses every run except a smoke run. A policy that omits the flag counts as provisional. The build
 records the policy's hash, and the check fails a run built under a different policy. The smoke run's review sets
-the policy and clears the flag. Anything the check cannot read is a failure, not a pass.
+the policy and clears the flag. A record the check cannot read is a failure, not a pass, and an error the check did
+not expect fails every rule. Some content is admitted without being judged: a notice field the policy does not
+name, the rendered text of an attachment type a role's allowlist admits, and the launching session's own system
+prompt and offers (section 9).
 
 Three values came from the 2026-12-04 smoke run itself, launched headless on CLI 2.1.329: `relayedRequests`, the
 number of relayed launch sentences each agent gets; `attachments.mustBeEmpty`, which names the one field of
 `session_context` that must be an empty mapping; and `parent.toolsReminder`, the frame of the runtime's reminder to
 the launching session. The reminder's separator, a comma and a space, is inferred from the runtime's own format, not
 observed: the smoke run's one reminder named one tool. Section 8 records why each was set. The check validates the
-shape of the policy before it reads any transcript, because the build and the check read the same file, and a
-typo both agree on would otherwise pass unseen.
+whole policy before it reads any record, because the build and the check read the same file, and a typo both agree
+on would otherwise pass unseen. A malformed policy fails every rule: the rule that owns each problem names it, and
+every other rule reports "not checked". Before the fifth review the check read the launching session first and
+failed only the owning rule. Under five of eight malformed policies that review tried, a leaking run passed, and
+the other three crashed the check.
 
 It prints the models by role and requested model, so the two Sonnet judge seats form one group. It also prints
 digests of any relayed text, and each rule's count of failing agents. A failure that belongs to a group, such as
 two system prompts within one role, is charged to every agent in the group. A failure of the policy itself is
-charged to the run, not to any agent. For a version-2 run, its public JSON report holds no message text and no
+charged to the run, not to any agent, and no agent is read under it. For a version-2 run, its public JSON report holds no message text and no
 agent id in the fields that name agents. A runtime-supplied name reaches it only when shaped like the plain name it
 should be: a label on the roster, a Claude model id, a built-in tool name or a type name. That test is a shape, not
 a list, so a word-shaped value in a type field, such as an agent id written where a record type belongs, would
@@ -343,13 +366,14 @@ who can write there could write a folder that passes. The check also does not pr
 launch with the exact sentence and call passes the parent rule, and it is `analyze.mjs` that refuses such a run,
 because it has no launcher provenance record.
 
-A fixture-based self-test fails 93 single defects, each on exactly its rule, and holds 45 special cases. Its fixture
+A fixture-based self-test fails 105 single defects, each on exactly its rule, and holds 84 special-case assertions.
+Its fixture
 takes the smoke run's headless shape: no relayed sentence, an empty session context first, one tools reminder after
 the Workflow result, and the launching session's own attachments, its session context holding a placeholder email
-among them. Each policy typo the fourth review named is a special case that must fail its rule alone on a clean run.
-A one-off mutation test loosened each guard added after the smoke run and after the fourth review, 26 mutants in
-all. Each made at least one case fail except the two guards on a call or result with no id, which cover each
-other's case; a 27th mutant loosens both and fails. Run against
+among them. Each policy typo the fourth and fifth reviews named is a special case under which every rule must fail
+and the owning rule must name the problem. A one-off mutation test after the fifth review loosened 68 guards and
+three pairs; 65 of the 71 failed a case, and section 9 explains the six that did not. A mutant that survives shows
+a case the tests do not distinguish, so this is evidence about the tests, not proof of the guards. Run against
 September and October, the check must fail both, and the table below records which rules fire and which report
 "not recorded" for each run (AC-11).
 
@@ -546,9 +570,10 @@ smoke run, may not include the agents. What it showed:
 
 - The transcript check passed all 14 rules, and the launcher published the raw rows into `_local/eval-runs/`, as a
   smoke run does.
-- The check recorded no policy difference and no frame header that differs from the policy. Every format the
-  provisional policy describes therefore held on CLI 2.1.329: the task id, the completion notice, the
-  structured-return acknowledgement and the task frame. The relay frame's header was again not sampled.
+- The check recorded no policy difference and no frame header that differs from the policy. Every format the run
+  encountered therefore held on CLI 2.1.329 as the policy describes it: the task id, the completion notice, the
+  structured-return acknowledgement and the task frame. The run encountered no relay frame, no rejected return and
+  no reminder naming two tools, so it says nothing about the relay header, the rejection text or the separator.
 - The launching session got one tools reminder. Its attachment types were `credential_org`, `date`, `environment`,
   `model`, `prompt_snapshot` and `session_context`, the same six as the first smoke run, with no instruction files.
 - Each role on each model got one system prompt, once in the snapshot and once on the wire. All four texts are
@@ -580,8 +605,10 @@ either, so it stays a stated limit until more runs show it.
 ## 7. Comparability
 
 **The first run on this harness is a new baseline, comparable with no earlier run on any axis.** Judges now see
-cleaned and capped drafts and a projected rubric. Writers receive their arm's instruction alone, no relayed launch
-sentence, and an empty session context. Each of those can move scores without any template changing. Any report that sets
+cleaned and capped drafts and a projected rubric. Writers receive one computed task, which holds the scenario's
+brief, their arm's instruction, the length and output rules every arm shares and, on the treatment arms, the
+template and guide inline. They receive no relayed launch sentence, and at most an empty session context. Each of
+those can move scores without any template changing. Any report that sets
 a new number beside an old one must say so.
 
 ---
@@ -608,8 +635,8 @@ smoke run.
 
 | Change | Decision | Why, and the alternative |
 |---|---|---|
-| The relayed launch sentence | **Made: expect none.** The policy's `relayedRequests` is 0, and the check accepts only 0 or 1 there | A headless session relayed it to no agent, so an agent's only message is its computed task. The alternative keeps expecting one, which voids every headless run. A policy with no count, a boolean or any other number fails the launch-message rule for the run, and the launcher refuses any count but 0 |
-| `session_context` on an agent | **Made: allow it only when its context is empty.** The policy's `mustBeEmpty` names the field, which must be exactly an empty mapping | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes, so any content fails, and so do a missing field, an empty list and any rendered text. The fourth review added the rendered text and the check of the policy's own shape |
+| The relayed launch sentence | **Made: expect none.** The policy's `relayedRequests` is 0, and the check accepts only 0 or 1 there | A headless session relayed it to no agent, so the only task text an agent receives is its computed task. A schema-bound agent also receives the runtime's tool result for its structured return. The alternative keeps expecting one, which voids every headless run. A policy with no count, a boolean or any other number is malformed, so every rule fails and the launch-message rule names it, and the launcher refuses any count but 0 |
+| `session_context` on an agent | **Made: allow it only when its context is empty.** The policy's `mustBeEmpty` names the field, which must be exactly an empty mapping | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes, so any content fails, and so do a missing field, an empty list and any rendered text. The fourth review added the rendered text and the check of the policy's own shape. The fifth admitted a rendered field that is an empty list or an empty string, which carries no text and had voided a clean run |
 | The launching session's tools reminder | **Made: allow meta reminders that name only tools the roles are offered.** Each must be a whole record after the Workflow call's result, and the policy's exact frame around distinct names. The check records how many it saw and sets no limit | It holds only the word `StructuredOutput`, and it reaches no agent. One run is too few to say how many reminders a longer run gets, so the count is recorded, not bounded. The alternative is a `--bare` launch with an API key, untested here |
 | Attachment types no clean agent carried | **Dropped from this batch.** The policy keeps both deferred-tool types and `total_tokens_reminder` | No pass needs the change, and it rests on the same single run. The check already fails a deferred listing that offers any tool outside a role's offer |
 | The provisional flag | **Clear it** once the second smoke run passes the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run must record no difference first. `2026-12-05_smoke-3` met that condition. Clearing it stays the maintainer's decision |
@@ -678,7 +705,7 @@ verdict. The "Accepted" column below records the decision made at pass 2, not th
 | 11. An empty draft can be scored, and a verdict missing its notes passes | Accepted | A draft under 50 shown words voids the run. Notes, the strongest label and a rationale are required, and rows are reconciled key for key |
 | 12. One response with a model can cover an answer with none | Accepted | The agent's answer itself must name a model, and a requested model must be recorded |
 | 13. Two launches under one name can overwrite each other | Accepted | The launcher reserves the name with an exclusive file create before it writes or launches anything |
-| 14. A stalled or crashed launch leaves no report | Accepted | The session has a timeout, the ids are written first, exactly one session folder must exist, and provenance is always written |
+| 14. A stalled or crashed launch leaves no report | Accepted | The session has a timeout, the ids are written first, exactly one session folder must exist, and provenance is written for every launch that reserved its name |
 | 15. The policy can become final by omission | Accepted | One top-level flag, read as provisional unless it is exactly `false`. Tests inject both states. The build records the policy's hash |
 | 16. The projection tests can miss a leak, and the rubric is projected by column position | Accepted | Rubric columns are checked by name, and a test compares what the run sends with what the build computed on its own |
 | 17. The cleaner leaves commented frontmatter, breaks `C#`, misstates its cut rule, and passes a forged artifact marker | Accepted | Each case is fixed and tested, and the judge notice now states the cut rule with its two fallbacks |
@@ -845,6 +872,10 @@ functions it did not yet have.
 | A policy count of 1 passes a headless launch that relays | Low | The launcher refuses any count but 0 |
 | A string holding U+2028, U+2029 or U+0085 splits its transcript line in two, which voids a clean run | Not rated | Lines are split on newlines only. A special case holds a draft with all three characters |
 
+Note added after pass 5, 2026-12-05: pass 5 found several rows in both tables only partly closed, among them the
+rendered text, the system-prompt shape, the notice fields, the parent attachments and the raw-row scan. The pass-5
+section below says what each still let through and what changed.
+
 Of the twelve pass-2 findings that pass 3 reopened, pass 4 found eight still partly closed. Of the twelve rows from
 pass 3's own ledger that it re-checked, it found four still partly closed. Where a row repeats a finding above, the
 table says so:
@@ -888,3 +919,95 @@ test:
 - Every limit listed after pass 3 still stands.
 
 The pass-4 fixes have had no review of their own. A fifth pass is the maintainer's call.
+
+### Pass 5, on the pass-4 fixes, 2026-12-05
+
+Codex reviewed the three commits from `63195a5e` to `f829f1ab`: the pass-4 fixes in `c80a92cd`, the second smoke
+run's record and the corrected count. It built its own fixtures against the check, mutated the check and the
+launcher, and probed the launcher and the build. It recommended keeping the policy provisional: under a final
+policy, the check passed fixtures holding excluded text, a conflicting completion status and the wrong judge model,
+and the launcher published an email value it knew to protect. Its sandbox needed a change to how temporary folders
+were made before the tests would run; it then ran the whole self-test and all the Node tests.
+
+**How the findings were checked.** Every probe was first run again on `f829f1ab`. The 38 check fixtures gave 22
+passes, 12 failures and 4 crashes, and six check mutants and two launcher mutants survived, as Codex reported. An
+acceptance table then predicted each probe's outcome after the fixes, before any code changed. Every outcome after
+the fixes matches it. No finding was refuted. Codex also reproduced the corrected pass-4 count: fifteen
+counterexamples passed the check committed in `63195a5e`, six malformed policies and nine transcripts.
+
+| Finding | Rating | What changed |
+|---|---|---|
+| A policy typo switched a guard off: a misspelled `forbiddenText` key, a misspelled never-allowed type, or a renamed model family. A run carrying forbidden text, instruction files or a judge in the wrong family passed | High | The check validates the whole policy before it reads any record, and a malformed policy fails every rule (section 3.5). The never-allowed types, the model families and the role offers are pinned in code |
+| A policy that offered writers `Read` passed a run whose writers were offered it | High | The offers are pinned in code: writers none, the other two roles the structured return alone |
+| Some malformed policies, and a null text block inside a judge's acknowledgement, crashed the check before it gave a verdict | Medium | The validator catches the policies. The acknowledgement reader requires string text. An error the check did not expect now fails every rule, and the report is still written |
+| The launching session could carry an attachment of an unknown type, or with no type, holding rendered text | High | A parent attachment needs a type that some role's allowlist holds, and only the keys its type lists |
+| A wire system prompt mixing a text block with another member dropped that member before the comparison | High | Every member must be exactly a text block with string text, or the prompt cannot be read and fails. An unreadable snapshot fails too |
+| A judge offered a tool definition with an added description passed | High | Agents of one role must be offered identical tool definitions, the advisor's aside |
+| A notice with a second status written `<status >`, an extra closing tag, or arriving before the Workflow call's result passed | Medium | Tags are counted with whitespace allowed inside them, opening and closing tags once each, and the notice must follow the result |
+| A call and result whose ids were empty strings, or a number and a string, reconciled | Medium | An id must be a non-empty string |
+| An empty `rendered` list or string on an empty session context voided a clean run | Medium | Both count as no text |
+| A known email written with quotes was published, because serializing escaped the quotes | High | The scan reads every string the rows parse to, and each private string's JSON-escaped form |
+| A removed flag named like an email, holding `true`, voided a clean run | Medium | Only a value holding `@` is scanned for |
+| A local check report the launcher could not read let the rows out without the agent-id scan | Medium | The rows stay in staging |
+| A session that printed `{}` or an error subtype passed | Medium | A pass needs the subtype `success` and the error flag false |
+| A workflow record of `null` threw before the check ran | Medium | It is recorded as a problem, and the check still runs |
+| The provenance version could be read from a path | Low | The version must open what `--version` prints |
+| A junction into the checkout read as outside it | Medium | Paths are compared again with links resolved |
+| A probe section with no table sent judges no probes, and a second table without outer pipes reached judges unread | High | The build refuses both (section 3.4). The check sits in the build, not the inlined library, so the run script is unchanged |
+| Six check mutants and two launcher mutants survived, and four new policy tests were already green on the old check | Medium | Each mutant now has a test that kills it, except one near-equivalent, below. The policy tests now require every rule to fail and the owning rule to name the problem |
+
+Codex rated the 21 rows of the two pass-4 tables: eight closed, ten partly closed and three not closed. The three
+not closed are word-shaped runtime names in the public check report, frontmatter whose key is a quoted phrase, and
+the clean fixture's answer shapes. All three were already recorded as limits, and they remain limits below.
+
+The document mismatches it found are corrected in sections 3.2, 3.3, 3.4, 3.5, 6, 7 and 8, ADR 0096 (harness input
+controls), `evals/README.md` and the CHANGELOG. The most consequential was the claim that the policy was validated
+before any transcript was read: the check had read the launching session and the journal first.
+
+**Proof that the policy and the run script did not change.** No fix needed a policy edit, so `launch.json` is
+byte-identical and smoke-3's recorded policy hash still matches. Re-checked with the new code, smoke-3 passes all
+14 rules with no recorded difference, both under its own policy and under a final one, and its report is
+byte-identical to the one before the fixes. The script built at the fix commit differs from smoke-3's only in the
+commit field the build embeds. The legacy check on September and October gives byte-identical reports.
+
+**Mutation testing.** A new one-off mutation test loosens 68 guards in the check, one at a time: the pass-4 guards,
+ported to the rewritten code, Codex's check mutants, and one for each guard pass 5 added. It also loosens three
+pairs of guards together. A pattern that is not found exactly once counts as skipped, never as killed, and none
+was skipped. 65 of the 71 made the self-test fail. The six that survived are explained:
+
+- Two guards on a call or result with no id cover each other's case, and so do the guard on an untyped parent
+  attachment and the one on a type no allowlist holds. Loosening either guard of a pair alone survives. Loosening
+  both fails, for each of the three pairs.
+- The guard on a never-allowed parent type is covered by the allowlist guard, because the policy check now refuses
+  a type that is both allowed and never allowed.
+- Reading reminder names from every role in the offers equals reading them from the defined roles, because the
+  offers are pinned to exactly those roles.
+- Treating any falsy `rendered` value as empty differs only on `{}`, `0` and `false`, none of which carries text.
+
+The launcher's mutants are run against its Node tests. Codex's two, which drop the email values from the scan and
+drop a subtype from the list, now fail a test. So does each of eight mutants of the launcher's pass-5 guards. The
+two raw-row scans, of the parsed strings and of the escaped form, each catch the quoted email alone, so loosening
+both together is the mutant that fails. A ninth, which drops the build's probe-section call, fails the build test.
+
+The tests after pass 5: 72 Node tests, and 105 single defects plus 84 special-case assertions in the check's
+self-test.
+
+**Limits that remain after pass 5.** Each is recorded, not fixed:
+
+- Tag-shaped text inside a notice field, such as quoted markup in the result, is counted as a tag, so it voids the
+  run. While the policy is provisional this is recorded as a difference.
+- A notice field the policy does not name, such as an operator note, is not checked.
+- A status written as `<status >completed` fails, because the policy pins the exact spelling.
+- An attachment type a role's allowlist admits, such as `date`, is not checked for rendered text.
+- The launching session's own system prompt and wire offers are not checked.
+- The preflight reads a relayed request after trimming, so whitespace alone counts as none, and its stop message
+  quotes the tools list the agent reported. Changing either would change the run script.
+- Frontmatter whose key is a quoted phrase keeps its words. The cleaner is part of the inlined library, so a fix
+  would change the run script.
+- A reminder holding a byte-order mark or CRLF inside it, and a reminder bundled with the notice in one record,
+  fail closed.
+- Every limit listed after pass 4 still stands, apart from the parts this pass closed. Of the pass-2 limits, equal
+  additions to every prompt of a role, unchecked whole wire bodies and judge-panel content still apply.
+
+The pass-5 fixes have had no review of their own. Codex's recommendation stands: keep the policy provisional.
+Clearing the flag is the maintainer's decision.

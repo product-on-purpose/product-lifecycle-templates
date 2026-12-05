@@ -8,11 +8,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as lib from './eval-lib.mjs'
-import { buildInputs, buildRun, inlineLib, embedJson, assertRunBytes, parseBuildArgs, REPO } from './build-run.mjs'
+import { buildInputs, buildRun, checkProbeSection, inlineLib, embedJson, assertRunBytes, parseBuildArgs, REPO } from './build-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const read = (p) => lib.normalizeEol(readFileSync(join(REPO, p), 'utf8'))
@@ -554,6 +555,43 @@ test('AC-9: a preflight that reports a relayed request stops the run, and the er
 test('AC-3: a probe section with a second table is refused on the path the build uses for judges', () => {
   const parsed = { 'The ask': 'a', 'What you know': 'b', 'Retrieval probes': '| Q | A |\n|---|---|\n| q | a |\n\n| X | Y |\n|---|---|\n| x | y |\n', Distractors: 'd' }
   assert.throws(() => lib.judgeScenario(parsed), /holds 2 tables/)
+})
+
+// Added after the fifth review. lib.probeRows reads only lines that open with a pipe, so before this check a probe
+// section with no table built a run whose judges were sent no probes, and a second table written without outer
+// pipes reached judges unread.
+test('AC-3: the build refuses a probe section with no table, or with a second table that has no outer pipes', () => {
+  const base = { 'The ask': 'a', 'What you know': 'b', Distractors: 'd' }
+  const table = '> A note line.\n\n| Q | A |\n|---|---|\n| q | a |\n'
+  assert.equal(checkProbeSection({ ...base, 'Retrieval probes': table }, 'x').length, 1)
+  assert.throws(() => checkProbeSection({ ...base, 'Retrieval probes': 'Ask the judge what the limit is.' }, 'x'), /gives no probe rows/)
+  assert.throws(() => checkProbeSection({ ...base, 'Retrieval probes': table + '\nX | Y\n---|---\nx | y\n' }, 'x'), /holds 2 table divider rows/)
+  assert.throws(() => checkProbeSection({ ...base, 'Retrieval probes': table + '\nX | Y\n:-- | --:\nx | y\n' }, 'x'), /holds 2 table divider rows/)
+  // A horizontal rule holds no pipe, so it is no divider.
+  assert.equal(checkProbeSection({ ...base, 'Retrieval probes': table + '\n---\n' }, 'x').length, 1)
+  for (const s of lib.selectScenarios(null)) {
+    const parsed = lib.parseScenario(readFileSync(join(REPO, 'evals', 'scenarios', s.id + '.md'), 'utf8'), s.id)
+    assert.ok(checkProbeSection(parsed, s.id).length >= 1, s.id + ' builds')
+  }
+  // The build calls the check: a copy of the inputs whose scenario has no probe table is refused.
+  const dir = mkdtempSync(join(tmpdir(), 'probe-'))
+  try {
+    const id = 'acceptance-criteria-001'
+    const files = ['evals/harness/control-prompt.md', 'evals/harness/treatment-prompt.md', 'templates/acceptance-criteria/acceptance-criteria_template-full.md', 'templates/acceptance-criteria/acceptance-criteria_guide.md', 'evals/rubrics/acceptance-criteria.md', 'evals/scenarios/' + id + '.md']
+    for (const f of files) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true })
+      writeFileSync(join(dir, f), readFileSync(join(REPO, f), 'utf8'))
+    }
+    assert.equal(buildInputs({ repo: dir, scenarios: [id], smoke: true, generations: 1 }).scenarios.length, 1)
+    const p = join(dir, 'evals/scenarios/' + id + '.md')
+    const text = lib.normalizeEol(readFileSync(p, 'utf8'))
+    const start = text.indexOf('## Retrieval probes')
+    const end = text.indexOf('\n## ', start + 1)
+    writeFileSync(p, text.slice(0, start) + '## Retrieval probes\n\nAsk the judge what the limit is.\n' + text.slice(end))
+    assert.throws(() => buildInputs({ repo: dir, scenarios: [id], smoke: true, generations: 1 }), /gives no probe rows/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('AC-9: a run given args stops', async () => {

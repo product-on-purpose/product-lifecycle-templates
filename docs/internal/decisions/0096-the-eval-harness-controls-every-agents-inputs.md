@@ -67,26 +67,30 @@ Chosen option 3, as the plan's section 3 specifies:
   neutral system sentence shared by both. The runtime still offers each judge its structured return, and the check
   requires exactly one accepted return from each.
 - `evals/harness/run-eval.mjs` launches the run from an empty folder in the system's temporary directory, and
-  stops if that folder lies inside the checkout. It sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, and switches off
+  stops if that folder lies inside the checkout, as written or through a link. It sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, and switches off
   instruction files and auto-memory with two more variables. It removes the variables a parent session sets and
   those that choose an endpoint or a model, and loads no user settings, MCP servers or skills. The session has the
   Workflow tool, and Read only because Workflow will not load a script without it; any other call fails the check.
   It sends a fixed launch sentence. No switch removes the account's email address from the session's context. It reserves the run's
   name before launch and gives the session eight hours by default, or a shorter limit. It then runs the check on
-  staged rows, and publishes the rows only when the check passes and they hold none of this machine's known strings,
-  agent ids included. The provenance record is always written, and the check report whenever the session's folder
-  is found. The provenance record names the session by hash, never by id, and it is written even when the launch
-  fails.
+  staged rows, and publishes the rows only when the session reports success, the check passes, and the rows hold
+  none of the known strings the plan's section 3.3 lists, agent ids included. That scan covers known strings only,
+  not every email address. Once the run's name is reserved, the provenance record is written, even when the launch
+  fails, and the check report is written whenever the check runs. The provenance record names the session by hash,
+  never by id.
 - `tools/check-eval-run.py` applies 14 rules. It holds the launching session to the launch sentence, one Workflow
   call, its one result, the run's completion notice and the runtime's reminders of tools used, and fails it on any
   attachment the policy never allows. It holds every agent to its roster entry under its own id, the prompt the
   build computed for it, the policy's count of relayed requests, which is none for a headless launch, its role's
   attachment allowlist, its role's tools and its role's model
-  family. Each agent's returned answer must be the one its transcript shows. Anything it cannot read fails,
-  including an agent that left no transcript. Its public report holds no message text, and shows a runtime-supplied name
-  only when it has the shape that name should have. A shape is not a list, so the plan's section 9 records the case
-  that test misses. The check validates the policy's own shape before reading any transcript. It defends against runtime leakage and
-  operator error, not against a forged transcript folder.
+  family. Each agent's returned answer must be the one its transcript shows. A record it cannot read fails,
+  including an agent that left no transcript, and an error it did not expect fails every rule. Some content is
+  admitted without being judged, and the plan's section 9 lists it. Its public report holds no message text, and
+  shows a runtime-supplied name only when it has the shape that name should have. A shape is not a list, so the
+  plan's section 9 records the case that test misses. The check validates the whole policy before it reads any
+  record, and a malformed policy fails every rule. The parts that define the experiment, the role offers, the model
+  families and the never-allowed attachment types, are pinned in the check's code. It defends against runtime
+  leakage and operator error, not against a forged transcript folder.
 - Until a smoke run replaces the provisional launch policy, the launcher starts nothing but a smoke run. A policy
   counts as provisional unless it says otherwise in so many words.
 - Judges see each draft with any wrapping fence and frontmatter removed, ATX headings in sentence case, and any
@@ -124,10 +128,13 @@ empty session context on every agent, and one runtime reminder to the launching 
 three matching policy changes, and the plan's section 8 records them. The check now expects no relayed sentence,
 admits a session context only when it is empty, and admits only the runtime's reminders naming offered tools. A
 fourth Codex review found ways to pass those three rules with content the design excludes, and a parent that could
-carry instruction files unseen. Each is fixed and tested, and the plan's section 9 logs them with the limits that
-remain. The second smoke run, on 2026-12-05 under the new policy and the fixed check, passed all 14 rules and
-recorded no policy difference. This record stays proposed until the maintainer's read, and the launch policy stays
-provisional until the maintainer clears its flag.
+carry instruction files unseen. Those findings were fixed with tests, and the plan's section 9 logs them with the
+limits that remain. The second smoke run, on 2026-12-05 under the new policy and the fixed check, passed all 14
+rules and recorded no policy difference. A fifth Codex review then found that several of those fixes were only
+partly closed: a policy typo could switch a guard off, and the launcher could publish a quoted email value it knew.
+The fixes it called for changed neither the policy nor the run script, so the second smoke run still passes under
+the new check. The plan's section 9 logs them, and those fixes have had no review of their own. This record stays
+proposed until the maintainer's read, and the launch policy stays provisional until the maintainer clears its flag.
 
 ## Open choices
 

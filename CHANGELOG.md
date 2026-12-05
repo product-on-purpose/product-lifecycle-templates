@@ -30,7 +30,7 @@ people who want every change, release notes are for people who want to know what
   rule by rule. The launcher publishes a run's raw rows only after the check passes. `analyze.mjs` refuses a
   version-2 file unless its check report and provenance record both passed, for a measured run under a final launch
   policy, and gives identical output on all six earlier files. CI gains one step, "Eval harness self-tests", making
-  35. Four adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
+  35. Five adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
   review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: two paths
   could print an agent's id or an off-roster label in the public report. Each now has a test that fails on the code before its fix, and the plan logs
   every finding. A smoke run on 2026-12-04 ran all eleven agents,
@@ -38,10 +38,17 @@ people who want every change, release notes are for people who want to know what
   does not meet. With the maintainer's approval, the policy and the check now expect no relayed launch sentence,
   admit an agent's session context only when it is empty, and admit only the runtime's reminders naming offered
   tools. The fourth review found ways to pass those rules with excluded content, and a launching session that could
-  carry instruction files unseen; each is fixed and tested, and the plan logs the limits that remain. A second smoke
-  run under the new policy passed all 14 rules on 2026-12-05 and recorded no policy difference. The policy stays
-  provisional until the maintainer clears its flag. A sixth measured run also waits on four known problems the plan
-  names.
+  carry instruction files unseen; those were fixed with tests, and the plan logs the limits that remain. A second
+  smoke run under the new policy passed all 14 rules on 2026-12-05 and recorded no policy difference. The fifth
+  review found several of the fourth review's fixes only partly closed. A typo in the launch policy could switch a
+  guard off, and the launcher could publish a quoted email value it knew to protect. The check now validates the
+  whole policy before reading any record, fails every rule on a malformed one, and pins the role offers, the model
+  families and the never-allowed attachment types in code. The launcher now needs the session to report success,
+  scans the rows' parsed strings, and keeps the rows local when it cannot read the agent ids. The build refuses a
+  probe section with no table or with a second one. None of this changed the policy or the run script, and the
+  second smoke run still passes under the new check. The fifth review's fixes have had no review of their own. The
+  policy stays provisional until the maintainer clears its flag. A sixth measured run also waits on four known
+  problems the plan names.
 
 ### Fixed
 
