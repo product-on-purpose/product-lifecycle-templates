@@ -37,11 +37,15 @@ const ITERATIONS = flag('iterations', 10000)
 
 if (!path) {
   console.error('usage: node evals/harness/analyze.mjs <raw-rows.json> [--seed N] [--iterations N]')
-  console.error('  the json may be the workflow return object, or a bare array of rows')
+  console.error('  the json is one of the six reviewed pre-version-2 files, or a version-2 NAME_raw.json with its')
+  console.error('  NAME_check.json and NAME_provenance.json beside it')
   process.exit(2)
 }
 
-const raw = JSON.parse(readFileSync(path, 'utf8'))
+// The file is read once, and the same bytes are hashed and parsed, so nothing can change between the two.
+const text = readFileSync(path).toString('utf8')
+const lfSha = createHash('sha256').update(text.split('\r\n').join('\n'), 'utf8').digest('hex')
+const raw = JSON.parse(text)
 const rows = Array.isArray(raw) ? raw : (raw.rows ?? [])
 
 if (!rows.length) {
@@ -53,36 +57,68 @@ if (!rows.length) {
   process.exit(1)
 }
 
-// A harness-version-2 run counts only if its transcript check passed. The check is what proves each agent got its
-// inputs and nothing else, and the 2026-09-03 and 2026-10-23 runs show that a clean-looking result proves nothing
-// about that. So a version-2 file needs the check report the launcher wrote beside it: passed, made under a final
-// attachment allowlist, and made for these exact bytes. Earlier files carry no version and are analysed as before.
+// A run counts only if its transcript check passed. The check is what proves each agent got its inputs and nothing
+// else, and the 2026-09-03 and 2026-10-23 runs show that a clean-looking result proves nothing about that.
+//
+// The six files written before harness version 2 are recognised by the SHA-256 of their bytes, with LF line
+// endings, and by nothing else. Each was reviewed when this guard was added, and is analysed exactly as before.
+// Recognising them by shape instead (a bare array, or no version field) would let any file opt out of the guard by
+// dropping a field. Every other file must be a version-2 result, with the check report and the provenance record
+// the launcher wrote beside it: both passed, under a final launch policy, not a smoke run, for these exact bytes.
 // See docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md.
-const version = Array.isArray(raw) ? null : (raw.meta && raw.meta.harnessVersion)
-if (typeof version === 'number' && version >= 2) {
-  const reportPath = path.replace(/_raw\.json$/, '_check.json')
-  let problem = null
-  if (reportPath === path) {
-    problem = 'a version-2 raw file must be named NAME_raw.json, with NAME_check.json beside it'
-  } else if (!existsSync(reportPath)) {
-    problem = 'no transcript check report sits beside it (' + reportPath + ')'
-  } else {
-    const report = JSON.parse(readFileSync(reportPath, 'utf8'))
-    const bytes = readFileSync(path).toString('utf8').split('\r\n').join('\n')
-    const sha = createHash('sha256').update(bytes, 'utf8').digest('hex')
-    if (report.verdict !== 'pass') problem = 'its transcript check failed, so the run is void'
-    else if (report.allowlistProvisional !== false) problem = 'its transcript check ran under a provisional attachment allowlist'
-    else if (report.rawSha256 !== sha) problem = 'its check report was made for a different raw file'
+const REVIEWED_PRE_V2 = new Set([
+  'bc278a5875f4f2e48adc7e729f6e4c8c21f1ac1953592cebd3bcd3739b558466', // 2026-08-08_matched-rerun_run1_raw.json
+  '51a671919c0bcb252f37ed10e05e2e19e10d87970dbd1c8e7ae4b154914a20c7', // 2026-08-08_matched-rerun_run2_raw.json
+  '2bdb20b5190a4ef000835473dc9735233f61558c3ddf78980a2819d9203f2c2e', // 2026-08-08_pilot_raw.json
+  '67de93ec62bf78610ce76638b2242f11bf644ee6281ee70ddfe181b619e40d5e', // 2026-08-21_first-runnable_raw.json
+  'b9913cb292185540c4ccab2bdd2bd5822a92bcca15420503393ca46f321bc8ae', // 2026-09-03_two-scenario_raw.json
+  '416cfa004ef348d4e0123a19aae382710b6be9e9445ec3305712712e8018f400', // 2026-10-23_four-scenario_raw.json
+])
+const preV2 = REVIEWED_PRE_V2.has(lfSha)
+
+function readBeside(suffix) {
+  const p = path.replace(/_raw\.json$/, suffix)
+  if (!existsSync(p)) return { missing: p }
+  try {
+    return { value: JSON.parse(readFileSync(p, 'utf8')) }
+  } catch {
+    return { missing: p }
   }
+}
+
+function v2Problem() {
+  if (Array.isArray(raw) || !raw || typeof raw !== 'object' || !raw.meta || raw.meta.harnessVersion !== 2) {
+    return 'it is neither one of the six reviewed pre-version-2 files nor a harness-version-2 result'
+  }
+  if (!/_raw\.json$/.test(path)) return 'a version-2 raw file must be named NAME_raw.json, with NAME_check.json and NAME_provenance.json beside it'
+  const report = readBeside('_check.json')
+  if (report.missing) return 'no transcript check report sits beside it (' + report.missing + ')'
+  const r = report.value
+  if (r.verdict !== 'pass') return 'its transcript check failed, so the run is void'
+  if (r.policyProvisional !== false) return 'its transcript check ran under a provisional launch policy'
+  if (r.smoke !== false) return 'it is a smoke run, which tests the launcher and measures nothing'
+  if (r.rawSha256 !== lfSha) return 'its check report was made for a different raw file'
+  const prov = readBeside('_provenance.json')
+  if (prov.missing) return 'no provenance record sits beside it (' + prov.missing + ')'
+  const v = prov.value
+  if (v.verdict !== 'pass') return 'its launch was void: ' + JSON.stringify(v.problems || [])
+  if (v.policyProvisional !== false) return 'it was launched under a provisional launch policy'
+  if (!v.build || v.build.smoke !== false) return 'its provenance does not record a measured run'
+  if (v.rawSha256 !== lfSha) return 'its provenance record was made for a different raw file'
+  return null
+}
+
+if (!preV2) {
+  const problem = v2Problem()
   if (problem) {
     console.error('FAIL: ' + problem)
-    console.error('      A version-2 run is analysed only when its transcript check passed. See ADR 0096.')
+    console.error('      A run is analysed only when its transcript check and its launch both passed. See ADR 0096.')
     process.exit(1)
   }
 }
 // Session A compared T with C on the pilot's terms until version 2. Version 2 changes what judges see and what
 // writers receive, so its session A is not comparable with the pilot and is not labelled as if it were.
-const SESSION_A = typeof version === 'number' && version >= 2 ? 'session A, unmatched treatment' : 'pilot-comparable'
+const SESSION_A = preV2 ? 'pilot-comparable' : 'session A, unmatched treatment'
 
 // mulberry32. Small, seeded, and adequate for a percentile bootstrap; nothing here is cryptographic.
 function rng(seed) {

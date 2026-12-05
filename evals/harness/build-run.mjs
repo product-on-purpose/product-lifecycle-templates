@@ -86,10 +86,18 @@ export function buildInputs(opts) {
   const read = reader(repo, digests)
   const scenarios = lib.selectScenarios(opts.scenarios || null)
   if (!scenarios.length) throw new Error('no scenarios selected')
-  const generations = opts.generations || 2
-  const wordCap = opts.wordCap || DEFAULT_WORD_CAP
+  // A supplied value is validated, never replaced: "--generations 0" or a typo must stop the build, not quietly
+  // become the default.
+  const generations = opts.generations === undefined ? 2 : opts.generations
+  const wordCap = opts.wordCap === undefined ? DEFAULT_WORD_CAP : opts.wordCap
   if (!Number.isInteger(generations) || generations < 1) throw new Error('generations must be a positive integer')
   if (!Number.isInteger(wordCap) || wordCap < 200) throw new Error('word cap must be an integer of at least 200')
+  if (!opts.smoke) {
+    // A two-draft panel balances its order only over a pair of drafts (lib.judgeOrder).
+    if (generations % 2 !== 0) throw new Error('a measured run needs an even number of drafts; only a smoke run may use an odd one')
+    // Writers are told 900 words (lib.LENGTH_RULE). A different cap would cut drafts the writers were not warned of.
+    if (wordCap !== DEFAULT_WORD_CAP) throw new Error('a measured run uses a word cap of ' + DEFAULT_WORD_CAP + ', the length writers are told')
+  }
 
   const control = read('evals/harness/control-prompt.md')
   const treatment = read('evals/harness/treatment-prompt.md')
@@ -158,17 +166,52 @@ export function buildRun(opts) {
   assertRunBytes(script)
 
   const roster = lib.rosterFor(inputs.scenarios, inputs.generations)
+  const expected = expectedPrompts(inputs)
   const record = {
     harnessVersion: lib.HARNESS_VERSION,
     script: 'output-eval.run.workflow.mjs',
     scriptSha256: sha256(script),
     libSha256: sha256(lib.normalizeEol(libSource)),
     harnessSha256: sha256(harnessSource),
+    policySha256: sha256(lib.normalizeEol(readFileSync(join(HERE, 'launch.json'), 'utf8'))),
     build: inputs.build,
     inputDigests: inputs.digests,
     rosterSize: roster.length,
+    preflightPromptSha256: expected.preflight,
+    judgeArtifactMark: lib.ARTIFACT_MARK,
+    writerPromptHashes: expected.writers,
+    judgeHeadHashes: expected.judgeHeads,
+    expectedRowKeys: lib.expectedRowKeys(inputs.scenarios, inputs.generations),
   }
   return { script: script, roster: roster, record: record }
+}
+
+// What each agent should be sent, computed here from the inputs rather than read back from the run. The run reports
+// a hash of every prompt it sends, but a run that wired the wrong brief into a prompt would report that prompt's
+// hash faithfully. The transcript check compares each agent's task with these. A judge's prompt ends in the drafts,
+// which exist only at run time, so its head (everything before the first artifact) is what is fixed here.
+export function expectedPrompts(inputs) {
+  const writers = {}
+  const judgeHeads = {}
+  for (const s of inputs.scenarios) {
+    const t = inputs.types[s.type]
+    for (let gen = 1; gen <= inputs.generations; gen++) {
+      for (const arm of lib.armsFor(s)) {
+        writers[lib.writerLabel(gen, arm, s.id)] = sha256(lib.writerPrompt(arm, {
+          type: s.type,
+          brief: s.brief,
+          template: t.template,
+          guide: t.guide,
+          controlInstruction: t.controlInstruction,
+          treatmentInstruction: t.treatmentInstruction,
+          gen: gen,
+          generations: inputs.generations,
+        }))
+      }
+    }
+    judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario }))
+  }
+  return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads }
 }
 
 // The bytes a Workflow runtime will load: UTF-8, LF only, no byte-order mark.
@@ -189,14 +232,21 @@ export function writeBuild(result, outDir) {
   return scriptPath
 }
 
+// A whole number written in digits, or a usage error. Number('') is 0 and Number('12abc') is NaN, so neither is
+// trusted to signal a typo.
+export function strictInt(flag, value) {
+  if (typeof value !== 'string' || !/^[0-9]+$/.test(value)) throw new Error(flag + ' needs a whole number, not ' + JSON.stringify(value))
+  return Number(value)
+}
+
 export function parseBuildArgs(argv) {
   const opts = {}
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--smoke') opts.smoke = true
     else if (a === '--scenarios') opts.scenarios = argv[++i].split(',').map((s) => s.trim()).filter(Boolean)
-    else if (a === '--generations') opts.generations = Number(argv[++i])
-    else if (a === '--word-cap') opts.wordCap = Number(argv[++i])
+    else if (a === '--generations') opts.generations = strictInt(a, argv[++i])
+    else if (a === '--word-cap') opts.wordCap = strictInt(a, argv[++i])
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--help' || a === '-h') opts.help = true
     else throw new Error('unknown argument: ' + a)

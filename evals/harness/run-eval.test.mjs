@@ -14,11 +14,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { cleanEnv, claudeArgs, plan, runEval, AGENTS_FILE } from './run-eval.mjs'
+import { cleanEnv, claudeArgs, parseArgs, plan, policyProvisional, runEval, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES } from './run-eval.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
 const LAUNCH = JSON.parse(readFileSync(join(HERE, 'launch.json'), 'utf8'))
+const FINAL = Object.assign({}, LAUNCH, { provisional: false })
 const sha = (text) => createHash('sha256').update(text, 'utf8').digest('hex')
 
 function tempRoot() {
@@ -32,12 +33,15 @@ function fakeSession(root, opts) {
   const spawnClaude = (args, o) => {
     calls.push({ args: args, opts: o, cwdFiles: readdirSync(o.cwd), script: readFileSync(join(o.cwd, LAUNCH.scriptName), 'utf8') })
     const sessionId = args[args.indexOf('--session-id') + 1]
+    if (opts.timeout) return { status: null, stdout: '', error: Object.assign(new Error('spawnSync claude ETIMEDOUT ' + root), { code: 'ETIMEDOUT' }) }
     if (opts.noSession) return { status: 0, stdout: '{}' }
-    const dir = join(root, 'config', 'projects', 'C--somewhere', sessionId, 'workflows')
-    mkdirSync(dir, { recursive: true })
-    const record = { runId: 'wf_fake', args: null, script: 'x' }
-    if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C' }], meta: { harnessVersion: 2, complete: true } }
-    writeFileSync(join(dir, 'wf_fake.json'), JSON.stringify(record), 'utf8')
+    for (const project of opts.twoFolders ? ['C--somewhere', 'D--elsewhere'] : ['C--somewhere']) {
+      const dir = join(root, 'config', 'projects', project, sessionId, 'workflows')
+      mkdirSync(dir, { recursive: true })
+      const record = { runId: 'wf_fake', args: null, script: 'x' }
+      if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C' }], meta: { harnessVersion: 2, complete: true } }
+      writeFileSync(join(dir, 'wf_fake.json'), opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
+    }
     return { status: 0, stdout: JSON.stringify({ session_id: sessionId, total_cost_usd: 1.25 }) }
   }
   return { spawnClaude: spawnClaude, calls: calls }
@@ -49,8 +53,8 @@ function fakeCheck(passes) {
     calls: calls,
     runCheck: (argv) => {
       calls.push(argv)
-      const out = argv[argv.indexOf('--json') + 1]
-      writeFileSync(out, JSON.stringify({ verdict: passes ? 'pass' : 'fail', allowlistProvisional: true }), 'utf8')
+      writeFileSync(argv[argv.indexOf('--json') + 1], JSON.stringify({ verdict: passes ? 'pass' : 'fail', policyProvisional: true }), 'utf8')
+      writeFileSync(argv[argv.indexOf('--local-json') + 1], JSON.stringify({ verdict: passes ? 'pass' : 'fail', private: { agentIds: {} } }), 'utf8')
       return { status: passes ? 0 : 1, stdout: 'stub check' }
     },
   }
@@ -71,35 +75,52 @@ function deps(root, extra) {
   }, extra)
 }
 
+// Every file a run leaves in the results or local folders, read as text, for the privacy assertions.
+function publicFiles(root, name, smoke) {
+  const dir = smoke ? join(root, 'local', name) : join(root, 'results')
+  return readdirSync(dir).filter((f) => f.startsWith(name)).map((f) => ({ name: f, text: readFileSync(join(dir, f), 'utf8') }))
+}
+
 test('the launch arguments switch off each channel the plan names', () => {
   const args = claudeArgs('11111111-2222-3333-4444-555555555555')
   const pairs = [['--output-format', 'json'], ['--model', 'sonnet'], ['--agents', AGENTS_FILE], ['--setting-sources', 'project'],
-    ['--allowedTools', 'Workflow'], ['--system-prompt-snapshot', 'on'], ['--session-id', '11111111-2222-3333-4444-555555555555']]
+    ['--tools', 'Workflow'], ['--allowedTools', 'Workflow'], ['--system-prompt-snapshot', 'on'], ['--session-id', '11111111-2222-3333-4444-555555555555']]
   for (const [flag, value] of pairs) assert.equal(args[args.indexOf(flag) + 1], value, flag)
   for (const flag of ['-p', '--strict-mcp-config', '--disable-slash-commands']) assert.ok(args.includes(flag), flag)
 })
 
-test('the session environment drops every parent-session variable and turns the advisor off', () => {
-  const { env, removed } = cleanEnv({ PATH: 'p', CLAUDECODE: '1', CLAUDE_CODE_USER_EMAIL: 'e', claude_lower: 'x', ANTHROPIC_BASE_URL: 'u', MCP_A: '1', CLAUDE_CONFIG_DIR: 'c', ANTHROPIC_API_KEY: 'k' })
-  assert.deepEqual(Object.keys(env).sort(), ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL', 'CLAUDE_CONFIG_DIR', 'PATH'])
+test('the session environment drops every parent-session and model-choosing variable, in any case, and turns the advisor off', () => {
+  const { env, removed } = cleanEnv({
+    PATH: 'p', CLAUDECODE: '1', CLAUDE_CODE_USER_EMAIL: 'e', claude_lower: 'x', ANTHROPIC_BASE_URL: 'u', anthropic_base_url: 'u2',
+    MCP_A: '1', mcp_b: '1', Claude_Config_Dir: 'c', ANTHROPIC_API_KEY: 'k', ANTHROPIC_MODEL: 'm', ANTHROPIC_SMALL_FAST_MODEL: 'h',
+    ANTHROPIC_DEFAULT_OPUS_MODEL: 'o', anthropic_default_sonnet_model: 's', ANTHROPIC_CUSTOM_HEADERS: 'x: y',
+  })
+  assert.deepEqual(Object.keys(env).sort(), ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL', 'Claude_Config_Dir', 'PATH'])
   assert.equal(env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL, '1')
-  assert.deepEqual(removed, ['ANTHROPIC_BASE_URL', 'CLAUDECODE', 'CLAUDE_CODE_USER_EMAIL', 'MCP_A', 'claude_lower'])
+  assert.deepEqual(removed, ['ANTHROPIC_BASE_URL', 'ANTHROPIC_CUSTOM_HEADERS', 'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_MODEL',
+    'ANTHROPIC_SMALL_FAST_MODEL', 'CLAUDECODE', 'CLAUDE_CODE_USER_EMAIL', 'MCP_A', 'anthropic_base_url', 'anthropic_default_sonnet_model',
+    'claude_lower', 'mcp_b'])
 })
 
-test('the launcher refuses a bad name, a provisional allowlist, a dirty tree and a used name', () => {
+test('the launcher refuses a bad name, a policy not explicitly final, a dirty tree, a used name and a malformed number', () => {
   const root = tempRoot()
   try {
     const d = deps(root)
     assert.throws(() => plan({ name: 'two-scenario', smoke: true }, d), /--out needs a name/)
     assert.throws(() => plan({ name: '2027-01-15_x' }, d), /provisional/)
-    const final = JSON.parse(JSON.stringify(LAUNCH))
-    final.attachments.provisional = false
-    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: final, gitStatus: () => ' M a.md' })), /uncommitted/)
-    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: final, gitStatus: () => null })), /git status/)
+    const keyless = Object.assign({}, LAUNCH)
+    delete keyless.provisional
+    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: keyless })), /provisional/)
+    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: Object.assign({}, LAUNCH, { provisional: 'false' }) })), /provisional/)
+    assert.ok(policyProvisional(null) && !policyProvisional(FINAL))
+    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: FINAL, gitStatus: () => ' M a.md' })), /uncommitted/)
+    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: FINAL, gitStatus: () => null })), /git status/)
     mkdirSync(join(root, 'results'), { recursive: true })
     writeFileSync(join(root, 'results', '2027-01-15_x_raw.json'), '{}')
-    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: final })), /already exists/)
+    assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: FINAL })), /already exists/)
     assert.doesNotThrow(() => plan({ name: '2027-01-15_y', smoke: true }, deps(root, { gitStatus: () => ' M a.md' })))
+    assert.throws(() => parseArgs(['--generations', 'two']), /whole number/)
+    assert.throws(() => parseArgs(['--timeout-minutes', '-5']), /whole number/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -117,6 +138,7 @@ test('a smoke run starts one clean session and writes its three files and the lo
     assert.deepEqual(call.cwdFiles, [LAUNCH.scriptName])
     assert.equal(call.script, readFileSync(join(root, 'build', '2027-01-15_smoke', 'output-eval.run.workflow.mjs'), 'utf8'))
     assert.equal(call.opts.input, LAUNCH.launchSentence)
+    assert.equal(call.opts.timeout, DEFAULT_TIMEOUT_MINUTES * 60 * 1000)
     assert.equal(call.opts.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL, '1')
     for (const k of ['CLAUDECODE', 'CLAUDE_CODE_USER_EMAIL', 'CLAUDE_CODE_SESSION_ID', 'ANTHROPIC_BASE_URL', 'MCP_SERVER_X']) {
       assert.equal(call.opts.env[k], undefined, k)
@@ -134,6 +156,7 @@ test('a smoke run starts one clean session and writes its three files and the lo
     assert.equal(prov.rawSha256, sha(raw))
     assert.equal(prov.reportedCostUsd, 1.25)
     assert.equal(prov.build.smoke, true)
+    assert.equal(prov.policyProvisional, true)
     assert.ok(prov.envRemoved.includes('CLAUDE_CODE_USER_EMAIL'))
     // Nothing that identifies this machine or this session goes into the provenance record.
     for (const secret of [sessionId, 'wf_fake', 'someone@example.com', root, root.split('\\').join('/'), 'C--somewhere']) {
@@ -146,7 +169,10 @@ test('a smoke run starts one clean session and writes its three files and the lo
     const argv = c.calls[0]
     assert.equal(argv[argv.indexOf('--workflow') + 1], 'wf_fake')
     assert.equal(argv[argv.indexOf('--build') + 1], join(root, 'build', '2027-01-15_smoke'))
+    assert.equal(argv[argv.indexOf('--local-json') + 1], join(root, 'local', '2027-01-15_smoke_check-local.json'))
     assert.ok(argv.includes('--raw'))
+    // A second launch under the same name is refused, whatever state the first left.
+    assert.throws(() => runEval({ name: '2027-01-15_smoke', smoke: true }, deps(root, { spawnClaude: s.spawnClaude, runCheck: c.runCheck })), /already exists/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -166,15 +192,61 @@ test('a session that ends before its workflow finishes is void and writes no raw
   }
 })
 
-test('a session that leaves no folder is void, and a failing check voids a finished run', () => {
+test('a session that leaves no folder, two folders or an unreadable record is void, and a failing check voids a finished run', () => {
   const root = tempRoot()
   try {
     const none = runEval({ name: '2027-01-15_none', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { noSession: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
     assert.equal(none.verdict, 'void')
     assert.ok(none.problems.some((p) => /no session folder/.test(p)))
+    const two = runEval({ name: '2027-01-15_two', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { twoFolders: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.ok(two.problems.some((p) => /more than one session folder/.test(p)), two.problems.join('; '))
+    const bad = runEval({ name: '2027-01-15_bad', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { badRecord: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.ok(bad.problems.some((p) => /cannot be read/.test(p)), bad.problems.join('; '))
     const failed = runEval({ name: '2027-01-15_fail', smoke: true }, deps(root, { spawnClaude: fakeSession(root, {}).spawnClaude, runCheck: fakeCheck(false).runCheck }))
     assert.equal(failed.verdict, 'void')
     assert.ok(failed.problems.includes('the transcript check failed'))
+    // A void run's public files name no session, no workflow and no folder on this machine.
+    const sessionId = JSON.parse(readFileSync(join(root, 'local', '2027-01-15_fail_ids.json'), 'utf8')).sessionId
+    for (const f of publicFiles(root, '2027-01-15_fail', true)) {
+      for (const secret of [sessionId, 'wf_fake', root, root.split('\\').join('/'), 'C--somewhere']) {
+        assert.ok(!f.text.includes(secret), f.name + ' holds ' + secret)
+      }
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a session that times out is void, keeps its ids, and records a code rather than the error text', () => {
+  const root = tempRoot()
+  try {
+    const r = runEval({ name: '2027-01-15_slow', smoke: true, timeoutMinutes: 1 }, deps(root, { spawnClaude: fakeSession(root, { timeout: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.equal(r.verdict, 'void')
+    assert.ok(r.problems.includes('the session timed out'), r.problems.join('; '))
+    const ids = JSON.parse(readFileSync(join(root, 'local', '2027-01-15_slow_ids.json'), 'utf8'))
+    assert.ok(ids.sessionId && ids.sessionCwd)
+    const prov = readFileSync(join(root, 'local', '2027-01-15_slow', '2027-01-15_slow_provenance.json'), 'utf8')
+    assert.ok(!prov.includes(root) && !prov.includes('spawnSync'), 'provenance holds the error text')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a bad option stops before the name is reserved; a failure after it still writes provenance', () => {
+  const root = tempRoot()
+  try {
+    assert.throws(() => runEval({ name: '2027-01-15_odd', generations: 3 }, deps(root, { launch: FINAL })), /even number of drafts/)
+    assert.ok(!existsSync(join(root, 'local', '2027-01-15_odd_ids.json')))
+    assert.ok(!existsSync(join(root, 'results')))
+    const dirty = () => {
+      const d = mkdtempSync(join(root, 'cwd-'))
+      writeFileSync(join(d, 'stray.txt'), 'x')
+      return d
+    }
+    const r = runEval({ name: '2027-01-15_stray', smoke: true }, deps(root, { makeCwd: dirty, spawnClaude: fakeSession(root, {}).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.equal(r.verdict, 'void')
+    assert.ok(r.problems.some((p) => /launcher stopped/.test(p)))
+    assert.ok(existsSync(join(root, 'local', '2027-01-15_stray', '2027-01-15_stray_provenance.json')))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -196,26 +268,42 @@ function v2Rows() {
   return { summary: {}, rows: rows, meta: { harnessVersion: 2, complete: true } }
 }
 
-test('analyze refuses a version-2 file unless a passing, final check report for those bytes sits beside it', () => {
+test('analyze refuses a version-2 file unless a passing, final, measured check and launch for those bytes sit beside it', () => {
   const root = tempRoot()
   try {
     const rawPath = join(root, '2027-01-15_x_raw.json')
     const rawText = JSON.stringify(v2Rows(), null, 2) + '\n'
     writeFileSync(rawPath, rawText, 'utf8')
     const report = (o) => writeFileSync(join(root, '2027-01-15_x_check.json'), JSON.stringify(o), 'utf8')
+    const prov = (o) => writeFileSync(join(root, '2027-01-15_x_provenance.json'), JSON.stringify(o), 'utf8')
+    const goodReport = { verdict: 'pass', policyProvisional: false, smoke: false, rawSha256: sha(rawText) }
+    const goodProv = { verdict: 'pass', policyProvisional: false, build: { smoke: false }, rawSha256: sha(rawText) }
 
     let r = analyze([rawPath])
     assert.equal(r.status, 1)
     assert.match(r.stderr, /no transcript check report/)
 
-    report({ verdict: 'fail', allowlistProvisional: false, rawSha256: sha(rawText) })
+    report(Object.assign({}, goodReport, { verdict: 'fail' }))
     assert.match(analyze([rawPath]).stderr, /check failed/)
-    report({ verdict: 'pass', allowlistProvisional: true, rawSha256: sha(rawText) })
-    assert.match(analyze([rawPath]).stderr, /provisional/)
-    report({ verdict: 'pass', allowlistProvisional: false, rawSha256: sha('other') })
+    report(Object.assign({}, goodReport, { policyProvisional: true }))
+    assert.match(analyze([rawPath]).stderr, /provisional launch policy/)
+    report(Object.assign({}, goodReport, { policyProvisional: undefined }))
+    assert.match(analyze([rawPath]).stderr, /provisional launch policy/)
+    report(Object.assign({}, goodReport, { smoke: true }))
+    assert.match(analyze([rawPath]).stderr, /smoke run/)
+    report(Object.assign({}, goodReport, { rawSha256: sha('other') }))
     assert.match(analyze([rawPath]).stderr, /different raw file/)
 
-    report({ verdict: 'pass', allowlistProvisional: false, rawSha256: sha(rawText) })
+    report(goodReport)
+    assert.match(analyze([rawPath]).stderr, /no provenance record/)
+    prov(Object.assign({}, goodProv, { verdict: 'void', problems: ['the session timed out'] }))
+    assert.match(analyze([rawPath]).stderr, /launch was void/)
+    prov(Object.assign({}, goodProv, { build: { smoke: true } }))
+    assert.match(analyze([rawPath]).stderr, /measured run/)
+    prov(Object.assign({}, goodProv, { rawSha256: sha('other') }))
+    assert.match(analyze([rawPath]).stderr, /different raw file/)
+
+    prov(goodProv)
     r = analyze([rawPath])
     assert.equal(r.status, 0, r.stderr)
     assert.match(r.stdout, /session A, unmatched treatment/)
@@ -230,6 +318,37 @@ test('analyze refuses a version-2 file unless a passing, final check report for 
     assert.match(analyze([odd]).stderr, /must be named NAME_raw.json/)
   } finally {
     rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('analyze cannot be bypassed by a bare array, a missing meta, or a version written as text', () => {
+  const root = tempRoot()
+  try {
+    const shapes = {
+      bare: v2Rows().rows,
+      nometa: { summary: {}, rows: v2Rows().rows },
+      textversion: Object.assign(v2Rows(), { meta: { harnessVersion: '2', complete: true } }),
+      v1: Object.assign(v2Rows(), { meta: { harnessVersion: 1 } }),
+    }
+    for (const [name, body] of Object.entries(shapes)) {
+      const p = join(root, '2027-01-15_' + name + '_raw.json')
+      writeFileSync(p, JSON.stringify(body, null, 2) + '\n', 'utf8')
+      const r = analyze([p])
+      assert.equal(r.status, 1, name)
+      assert.match(r.stderr, /neither one of the six reviewed pre-version-2 files/, name)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('analyze still reads each of the six reviewed pre-version-2 files, as the pilot-comparable comparison', () => {
+  const files = readdirSync(join(REPO, 'evals', 'results')).filter((f) => /_raw\.json$/.test(f)).sort()
+  assert.equal(files.length, 6, files.join(', '))
+  for (const f of files) {
+    const r = analyze(['evals/results/' + f], REPO)
+    assert.equal(r.status, 0, f + ': ' + r.stderr)
+    assert.match(r.stdout, /pilot-comparable/, f)
   }
 })
 

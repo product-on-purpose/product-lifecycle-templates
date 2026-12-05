@@ -148,6 +148,10 @@ const perScenario = await pipeline(
         }
         // One cleaned view per draft, shared by every panel that shows it, so both sessions see identical text.
         const view = judgeView(d.text, { wordCap: WORD_CAP, names: new Set(s.names) })
+        if (view.shownWords < MIN_SHOWN_WORDS) {
+          problems.push({ stage: 'generate', label: g.label, problem: 'the draft shows ' + view.shownWords + ' words once cleaned' })
+          return
+        }
         drafts.push({ arm: d.arm, gen: d.gen, scenario: d.scenario, label: d.label, view: view, viewHash: sha256Hex(view.text) })
       })
       log(s.id + ': generated ' + drafts.length + ' of ' + jobs.length + ' drafts')
@@ -229,10 +233,17 @@ for (const scenarioResult of (perScenario || [])) {
         notes: a.notes,
         position: position + 1,
         originalWords: d.view.originalWords, cleanedWords: d.view.cleanedWords, shownWords: d.view.shownWords,
-        truncated: d.view.truncated, comments: d.view.comments,
+        truncated: d.view.truncated, comments: d.view.comments, markerLines: d.view.removed.markerLines,
       })
     }
   }
+}
+
+// The rows must be exactly the expected ones, repeats counted: one per artifact each rostered judge scored.
+const wantKeys = expectedRowKeys(SCENARIOS, GENERATIONS)
+const gotKeys = rows.map(rowKey).sort()
+if (gotKeys.join('\n') !== wantKeys.join('\n')) {
+  problems.push({ stage: 'rows', label: null, problem: 'returned ' + gotKeys.length + ' rows that do not match the ' + wantKeys.length + ' expected' })
 }
 
 const expectedJudges = ROSTER.filter((e) => e.role === 'judge').length
@@ -405,7 +416,14 @@ return {
     judgeRows: rows.length,
     inputDigests: INPUTS.digests,
     build: INPUTS.build,
-    preflight: preflight,
+    // The preflight's own report, without its quote of the relayed request: the raw file is published, and the
+    // quote would publish whatever the launching session said. A hash and a length are enough to compare.
+    preflight: {
+      tools: preflight.tools,
+      instructionFiles: preflight.instructionFiles,
+      relayedRequestSha256: sha256Hex(String(preflight.relayedRequest || '').trim()),
+      relayedRequestChars: String(preflight.relayedRequest || '').trim().length,
+    },
     promptHashes: promptHashes,
     viewHashes: allDrafts.map((d) => ({ label: d.label, sha256: d.viewHash })),
     spend,

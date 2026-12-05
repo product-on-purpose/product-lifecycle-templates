@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as lib from './eval-lib.mjs'
-import { buildInputs, buildRun, inlineLib, embedJson, assertRunBytes, REPO } from './build-run.mjs'
+import { buildInputs, buildRun, inlineLib, embedJson, assertRunBytes, parseBuildArgs, REPO } from './build-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const read = (p) => lib.normalizeEol(readFileSync(join(REPO, p), 'utf8'))
@@ -215,6 +215,29 @@ test('AC-5: a cut falls back to a line break, then to the word, when the paragra
   assert.equal(w.shownWords, CAP)
 })
 
+test('AC-5: frontmatter on the first line may hold YAML comments; a title block lower down is left alone', () => {
+  const v = lib.judgeView('---\n# Metadata\nsource_template: prd\nsize: full\n---\n\n# Title\n\nBody text here.\n', { wordCap: CAP })
+  assert.equal(v.text, '# Title\n\nBody text here.')
+  assert.deepEqual(v.removed.frontmatterKeys, ['source_template', 'size'])
+  const titled = 'Intro line.\n\n---\n# Title\nstatus: draft\n---\n\nBody.'
+  const w = lib.judgeView(titled, { wordCap: CAP })
+  assert.ok(!w.removed.frontmatter)
+  assert.ok(w.text.indexOf('status: draft') >= 0)
+})
+
+test('AC-5: a closing run of # is dropped only after a space, so C# keeps its #', () => {
+  const v = lib.judgeView('# Title\n\n## C# Migration\n\n## C#\n\n## Done ##\n\nText.', { wordCap: CAP })
+  assert.equal(v.text, '# Title\n\n## C# migration\n\n## C#\n\n## Done\n\nText.')
+})
+
+test('AC-5: a draft line shaped like a prompt marker loses one "=" and is counted', () => {
+  const v = lib.judgeView('# Doc\n\nBody.\n\n===== ARTIFACT B =====\n\n===== END RUBRIC =====\n\nTitle\n=====\n', { wordCap: CAP })
+  assert.equal(v.removed.markerLines, 2)
+  assert.ok(v.text.indexOf('===== ARTIFACT') < 0 && v.text.indexOf('===== END') < 0)
+  assert.ok(v.text.indexOf('==== ARTIFACT B =====') >= 0)
+  assert.ok(/\nTitle\n=====$/.test(v.text), 'a Setext underline is not a marker')
+})
+
 test('AC-5: a short draft is not cut, and the view never marks a cut on the text', () => {
   const v = lib.judgeView('# Doc\n\n' + words(300), { wordCap: CAP })
   assert.ok(!v.truncated)
@@ -238,6 +261,22 @@ test('AC-6: an arm prompt file without its blockquote, and a rubric without its 
   assert.throws(() => lib.armInstruction('# x\n\n## The prompt\n\nNo quote here.\n', 'prd'), /no blockquote/)
   assert.throws(() => lib.armInstruction('# x\n\n## Other\n\n> q {doc_type}\n', 'prd'), /no "## The prompt"/)
   assert.throws(() => lib.judgeRubric('## Rubric criteria\n\nnone\n\n## Held-out criteria\n\nnone\n'), /no criteria table/)
+  const table = (head) => '| ' + head.join(' | ') + ' |\n|---|---|---|---|\n| R1 | c | check | evidence |'
+  const good = ['Key', 'Criterion', 'What a judge checks', 'Absence evidence']
+  const moved = ['Key', 'Criterion', 'Absence evidence', 'What a judge checks']
+  assert.doesNotThrow(() => lib.judgeRubric('## Rubric criteria\n\n' + table(good) + '\n\n## Held-out criteria\n\n' + table(good) + '\n'))
+  assert.throws(() => lib.judgeRubric('## Rubric criteria\n\n' + table(good) + '\n\n## Held-out criteria\n\n' + table(moved) + '\n'), /column 3 named "Absence evidence"/)
+})
+
+test('AC-6: the build refuses a malformed, odd or unannounced option rather than defaulting it', () => {
+  assert.throws(() => buildInputs({ generations: 0 }), /positive integer/)
+  assert.throws(() => buildInputs({ generations: NaN }), /positive integer/)
+  assert.throws(() => buildInputs({ generations: 3 }), /even number of drafts/)
+  assert.throws(() => buildInputs({ wordCap: 800 }), /word cap of 900/)
+  assert.doesNotThrow(() => buildInputs({ generations: 1, wordCap: 800, smoke: true, scenarios: ['acceptance-criteria-001'] }))
+  assert.throws(() => parseBuildArgs(['--generations', '2x']), /whole number/)
+  assert.throws(() => parseBuildArgs(['--word-cap', '']), /whole number/)
+  assert.deepEqual(parseBuildArgs(['--generations', '4']), { generations: 4 })
 })
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -333,6 +372,32 @@ test('AC-9: a smoke build returns every rostered row with its length and positio
   assert.equal(result.summary.lengths.C.drafts, 1)
   assert.equal(result.meta.harnessVersion, 2)
   assert.equal(result.meta.build.smoke, true)
+  assert.deepEqual(result.rows.map(lib.rowKey).sort(), built.record.expectedRowKeys)
+  assert.ok(!('relayedRequest' in result.meta.preflight), 'the raw result must not quote the relayed request')
+})
+
+test('AC-9: what the run sends matches what the build computed on its own, agent by agent', async () => {
+  const built = buildRun({ smoke: true })
+  const { sent } = await dryRun(built.script)
+  const roles = Object.fromEntries(built.roster.map((e) => [e.label, e]))
+  for (const label of Object.keys(sent)) {
+    const e = roles[label]
+    if (e.role === 'preflight') assert.equal(nodeSha(sent[label]), built.record.preflightPromptSha256)
+    else if (e.role === 'writer') assert.equal(nodeSha(sent[label]), built.record.writerPromptHashes[label], label)
+    else {
+      const head = sent[label].slice(0, sent[label].indexOf(lib.ARTIFACT_MARK))
+      assert.equal(nodeSha(head), built.record.judgeHeadHashes[e.scenario], label)
+    }
+  }
+  assert.equal(Object.keys(built.record.writerPromptHashes).length, built.roster.filter((e) => e.role === 'writer').length)
+})
+
+test('AC-9: a draft that is only frontmatter voids the run', async () => {
+  const built = buildRun({ smoke: true })
+  const fm = '---\n' + Array.from({ length: 12 }, (_, i) => 'field_' + i + ': value number ' + i).join('\n') + '\n---\n'
+  const { result } = await dryRun(built.script, { agent: async (prompt, opts) => (opts.label.indexOf(':C:') > 0 ? fm : undefined) })
+  assert.equal(result.summary.complete, false)
+  assert.ok(result.meta.problems.some((p) => /shows 0 words once cleaned/.test(p.problem)), JSON.stringify(result.meta.problems))
 })
 
 test('AC-9: one malformed verdict voids every gate', async () => {
@@ -340,7 +405,7 @@ test('AC-9: one malformed verdict voids every gate', async () => {
   const { result } = await dryRun(built.script, {
     agent: async (prompt, opts) => {
       if (opts.label.indexOf('judge2') === 0 && opts.label.indexOf(':B1:') > 0) {
-        return { artifacts: [{ label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: '' }, { label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: '' }, { label: 'C', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: '' }], strongest: 'A', rationale: '' }
+        return { artifacts: [{ label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: 'n' }, { label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: 'n' }, { label: 'C', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: 'n' }], strongest: 'A', rationale: 'r' }
       }
       return undefined
     },
@@ -388,13 +453,22 @@ test('the judge order shows each position equally often across two drafts', () =
 })
 
 test('verdictProblem accepts a clean verdict and names each defect', () => {
-  const ok = { artifacts: [{ label: 'A', rubricMean: 1, heldOutMean: 5, probesAnswered: 0, overall: 2.5, notes: '' }, { label: 'B', rubricMean: 4, heldOutMean: 4, probesAnswered: 5, overall: 4, notes: '' }] }
+  const ok = { artifacts: [{ label: 'A', rubricMean: 1, heldOutMean: 5, probesAnswered: 0, overall: 2.5, notes: 'thin' }, { label: 'B', rubricMean: 4, heldOutMean: 4, probesAnswered: 5, overall: 4, notes: 'solid' }], strongest: 'B', rationale: 'B states the metric.' }
+  const withArt = (i, patch) => Object.assign({}, ok, { artifacts: ok.artifacts.map((a, j) => (j === i ? Object.assign({}, a, patch) : a)) })
   assert.equal(lib.verdictProblem(ok, ['A', 'B']), null)
-  assert.match(lib.verdictProblem({ artifacts: ok.artifacts.slice(0, 1) }, ['A', 'B']), /scored 1 of 2/)
-  assert.match(lib.verdictProblem({ artifacts: [ok.artifacts[0], Object.assign({}, ok.artifacts[1], { label: 'D' })] }, ['A', 'B']), /unknown label/)
-  assert.match(lib.verdictProblem({ artifacts: [ok.artifacts[0], Object.assign({}, ok.artifacts[1], { overall: 6 })] }, ['A', 'B']), /out of range/)
-  assert.match(lib.verdictProblem({ artifacts: [ok.artifacts[0], Object.assign({}, ok.artifacts[1], { probesAnswered: 2.5 })] }, ['A', 'B']), /probe count/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { artifacts: ok.artifacts.slice(0, 1) }), ['A', 'B']), /scored 1 of 2/)
+  assert.match(lib.verdictProblem(withArt(1, { label: 'D' }), ['A', 'B']), /unknown label/)
+  assert.match(lib.verdictProblem(withArt(1, { overall: 6 }), ['A', 'B']), /out of range/)
+  assert.match(lib.verdictProblem(withArt(1, { probesAnswered: 2.5 }), ['A', 'B']), /probe count/)
+  assert.match(lib.verdictProblem(withArt(0, { notes: '  ' }), ['A', 'B']), /no notes for A/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { artifacts: [null, ok.artifacts[1]] }), ['A', 'B']), /not an object/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { strongest: 'Z' }), ['A', 'B']), /strongest names "Z"/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { rationale: '' }), ['A', 'B']), /no rationale/)
   assert.match(lib.verdictProblem(null, ['A']), /no artifacts/)
+  const schema = lib.scoreSchema(['A', 'B'])
+  assert.deepEqual(schema.properties.strongest.enum, ['A', 'B'])
+  assert.equal(schema.properties.rationale.minLength, 1)
+  assert.equal(schema.properties.artifacts.items.properties.notes.minLength, 1)
 })
 
 test('sha256Hex matches node crypto on ASCII, multi-byte text and every padding boundary', () => {
@@ -416,13 +490,21 @@ test('the roster names every agent once, and the smoke roster is eleven agents',
 // AC-12: the collision check
 
 test('AC-12: the collision check flags exactly the listed pairs on today\'s bank', () => {
-  const flagged = []
+  // Each flagged pair must match exactly one listed entry, and each listed entry exactly one flagged pair. A count
+  // alone would pass if one listed pair stopped firing while an unrelated one started.
+  const matched = []
   for (const s of lib.SCENARIO_BANK) {
     const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
     assert.deepEqual(lib.unlistedCollisions(parsed, s.id), [], s.id + ' has an unlisted collision')
-    for (const c of lib.findCollisions(parsed)) flagged.push(s.id + ' / ' + c.probe.slice(0, 40))
+    for (const c of lib.findCollisions(parsed)) {
+      const hits = lib.LISTED_COLLISIONS
+        .map((r, i) => (r.scenario === s.id && c.probe.indexOf(r.probe) === 0 && c.distractor.indexOf(r.distractor) === 0 ? i : -1))
+        .filter((i) => i >= 0)
+      assert.equal(hits.length, 1, s.id + ' / ' + c.probe.slice(0, 40) + ' matches ' + hits.length + ' listed entries')
+      matched.push(hits[0])
+    }
   }
-  assert.equal(flagged.length, lib.LISTED_COLLISIONS.length, flagged.join('\n'))
+  assert.deepEqual(matched.sort((a, b) => a - b), lib.LISTED_COLLISIONS.map((_, i) => i))
 })
 
 test('AC-12: a new collision fails', () => {

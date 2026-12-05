@@ -105,13 +105,18 @@ export function judgeScenario(parsed) {
   return joinSections(parsed, JUDGE_SECTIONS)
 }
 
-function tableRows(sectionText) {
+// A Markdown table's header cells and its body rows. The divider line is skipped.
+function tableParts(sectionText) {
   const rows = []
   for (const line of sectionText.split('\n')) {
     if (!/^\|/.test(line) || /^\|\s*-/.test(line)) continue
     rows.push(line.split('|').slice(1, -1).map((c) => c.trim()))
   }
-  return rows.slice(1)
+  return { header: rows[0] || [], rows: rows.slice(1) }
+}
+
+function tableRows(sectionText) {
+  return tableParts(sectionText).rows
 }
 
 // Each probe's question and expected answer, read from the probe table.
@@ -170,6 +175,10 @@ export function instructionBullets(instruction) {
 // What a judge is sent of a rubric: each criteria table's Key, Criterion and check columns. The framing
 // paragraphs, the absence-evidence column and the authoring notes stay out. They tell a judge that the treatment
 // arm was given the rubric criteria and where the held-out criteria were searched for, which un-blinds the panel.
+// The columns are taken by position, so the header must name them in that order. A rubric that moved the
+// absence-evidence column forward would otherwise send it to judges under another column's name.
+export const RUBRIC_COLUMNS = ['Key', 'Criterion', 'What a judge checks']
+
 export function judgeRubric(text) {
   const parsed = {}
   let current = null
@@ -185,8 +194,14 @@ export function judgeRubric(text) {
   const parts = []
   for (const name of ['Rubric criteria', 'Held-out criteria']) {
     if (!parsed[name]) throw new Error('rubric is missing its "' + name + '" section')
-    const rows = tableRows(parsed[name].join('\n'))
+    const table = tableParts(parsed[name].join('\n'))
+    const rows = table.rows
     if (!rows.length) throw new Error('rubric section "' + name + '" has no criteria table')
+    for (let i = 0; i < RUBRIC_COLUMNS.length; i++) {
+      if (table.header[i] !== RUBRIC_COLUMNS[i]) {
+        throw new Error('rubric section "' + name + '" has column ' + (i + 1) + ' named ' + JSON.stringify(table.header[i]) + ', not "' + RUBRIC_COLUMNS[i] + '"')
+      }
+    }
     const body = rows.map((r) => {
       if (r.length < 3) throw new Error('rubric row has fewer than three cells: ' + r.join(' | '))
       return '| ' + r[0] + ' | ' + r[1] + ' | ' + r[2] + ' |'
@@ -292,14 +307,18 @@ export function writerPrompt(arm, ctx) {
   throw new Error('unknown arm: ' + arm)
 }
 
-// The sentence every judge reads about the length budget. One sentence for every document, so nothing on an
-// individual draft says whether it was cut.
-export const CUT_NOTICE = 'Every document is shown up to a shared length budget. A longer one was cut at a paragraph break, by the same rule for every document. Score what is shown.'
+// The sentence every judge reads about the length budget. One notice for every document, so nothing on an
+// individual draft says whether it was cut. It states the whole cutting rule, fallbacks included (cutText below).
+export const CUT_NOTICE = 'Every document is shown up to a shared length budget, and a longer one was cut by the same rule for every document. The cut falls at a paragraph break near the budget, or failing that at a line break, or failing that at the budget word itself. Score what is shown.'
 
-// One judge's prompt. The rubric and the judge sections of the scenario are given here, so a judge has no file
-// to read. The instructions are those of harness version 1, plus the length notice.
-// ctx: { type, rubric (already projected), scenario (judge sections), shown: [{label, text}] }
-export function judgePrompt(ctx) {
+// The separator that opens each artifact in a judge's prompt. Everything before the first one is the prompt's
+// head, which the build fixes per scenario and the transcript check compares (plan section 3.5, rule "prompt").
+export const ARTIFACT_MARK = '===== ARTIFACT '
+
+// The head of one judge's prompt: everything before the first artifact. The rubric and the judge sections of the
+// scenario are given here, so a judge has no file to read. The instructions are those of harness version 1, plus
+// the length notice. ctx: { type, rubric (already projected), scenario (judge sections) }
+export function judgeHead(ctx) {
   return [
     'You are one judge on a blind panel scoring ' + ctx.type + ' documents. You do not know how any of these was produced and you must not speculate in your scores.',
     '',
@@ -323,8 +342,14 @@ export function judgePrompt(ctx) {
     '',
     'For EACH artifact, report: the mean of your 1-5 scores across the rubric criteria, the mean across the held-out criteria, how many of the five probes you could answer correctly FROM THAT DOCUMENT ALONE, and a holistic 1-5.',
     '',
-    ctx.shown.map((a) => '===== ARTIFACT ' + a.label + ' =====\n' + a.text).join('\n\n'),
+    '',
   ].join('\n')
+}
+
+// One judge's prompt: the head, then each artifact under its blind label.
+// ctx: { type, rubric, scenario, shown: [{label, text}] }
+export function judgePrompt(ctx) {
+  return judgeHead(ctx) + ctx.shown.map((a) => ARTIFACT_MARK + a.label + ' =====\n' + a.text).join('\n\n')
 }
 
 // The preflight agent's prompt. Its answer is an early warning only; the transcript check is the proof.
@@ -398,12 +423,15 @@ export function sentenceCaseHeading(text, names) {
 
 // A frontmatter block: a line of three dashes, then only YAML-shaped lines (a key, a list item, an indented
 // continuation or a blank), then a line of three dashes, with at least one key. A thematic break in prose has
-// prose after it, so it is never taken for one.
-function isYamlShaped(lines) {
+// prose after it, so it is never taken for one. A YAML comment line ("# note") is accepted only in a block that
+// opens on the document's first line. Lower down, a line starting "#" is a heading, and a block holding one is a
+// title between two thematic breaks, which stays.
+function isYamlShaped(lines, allowComments) {
   let keys = 0
   for (const l of lines) {
     if (/^[A-Za-z_][A-Za-z0-9_-]*:(\s|$)/.test(l)) keys += 1
     else if (/^\s+\S/.test(l) || /^-\s/.test(l) || /^\s*$/.test(l)) continue
+    else if (allowComments && /^#/.test(l)) continue
     else return false
   }
   return keys > 0
@@ -412,12 +440,14 @@ function isYamlShaped(lines) {
 function removeFrontmatter(text) {
   const lines = text.split('\n')
   const firstHeading = lines.findIndex((l) => /^#{1,6}\s/.test(l))
-  const limit = firstHeading < 0 ? lines.length : firstHeading
+  // A block that opens on the first line may hold "# comment" lines, which would otherwise count as a heading.
+  const limit = firstHeading < 0 || /^---\s*$/.test(lines[0]) ? lines.length : firstHeading
   for (let i = 0; i < limit; i++) {
     if (!/^---\s*$/.test(lines[i])) continue
+    if (i > 0 && firstHeading >= 0 && i > firstHeading) break
     for (let j = i + 1; j < lines.length; j++) {
       if (/^---\s*$/.test(lines[j])) {
-        if (isYamlShaped(lines.slice(i + 1, j))) {
+        if (isYamlShaped(lines.slice(i + 1, j), i === 0)) {
           const kept = lines.slice(0, i).concat(lines.slice(j + 1))
           return { text: kept.join('\n'), removed: true, keys: lines.slice(i + 1, j).filter((l) => /^[A-Za-z_][A-Za-z0-9_-]*:/.test(l)).map((l) => l.split(':')[0]) }
         }
@@ -431,6 +461,10 @@ function removeFrontmatter(text) {
 // Cut after the wordCap-th word, at the last paragraph break at or before it. If that would drop more than
 // CUT_SLACK words, cut at the last line break instead, and failing that at the word itself.
 export const CUT_SLACK = 150
+
+// A draft that shows judges fewer words than this once cleaned is not a draft, and voids the run. A writer that
+// returns only frontmatter would otherwise be scored as an empty document.
+export const MIN_SHOWN_WORDS = 50
 
 function cutText(text, wordCap) {
   const re = /\S+/g
@@ -463,7 +497,7 @@ export function judgeView(raw, opts) {
   const names = (opts && opts.names) || new Set()
   const original = normalizeEol(raw)
   let text = original.trim()
-  const removed = { fence: false, frontmatter: false, frontmatterKeys: [], sourceTemplateLines: 0 }
+  const removed = { fence: false, frontmatter: false, frontmatterKeys: [], sourceTemplateLines: 0, markerLines: 0 }
 
   // 1. A draft returned inside one code fence is unwrapped.
   const fence = text.match(/^\x60\x60\x60[A-Za-z0-9_-]*\n([\s\S]*?)\n\x60\x60\x60$/)
@@ -489,16 +523,27 @@ export function judgeView(raw, opts) {
     return true
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim()
 
-  // 4. Every ATX heading is put in sentence case.
+  // 4. Every ATX heading is put in sentence case. A closing run of "#" is dropped only after a space, as Markdown
+  // reads it, so "## C#" keeps its "#".
   text = text.split('\n').map((line) => {
-    const h = line.match(/^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$/)
+    const h = line.match(/^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/)
     return h ? h[1] + ' ' + sentenceCaseHeading(h[2], names) : line
+  }).join('\n')
+
+  // 5. A line that could pass for one of the prompt's own markers ("===== ARTIFACT B =====") loses one "=", so a
+  // draft cannot open a second artifact or close the rubric inside a judge's prompt. Rows report the count.
+  text = text.split('\n').map((line) => {
+    if (/^\s*={5,}\s*[A-Z]/.test(line)) {
+      removed.markerLines += 1
+      return line.replace(/={5,}/, '====')
+    }
+    return line
   }).join('\n')
 
   // HTML comments are counted, not removed: protocol section 5 does not list them, and one rubric scores them.
   const comments = (text.match(/<!--/g) || []).length
 
-  // 5. The text is cut at the shared budget.
+  // 6. The text is cut at the shared budget.
   const cleanedWords = countWords(text)
   let truncated = false
   if (cleanedWords > wordCap) {
@@ -567,7 +612,14 @@ export function selectScenarios(ids) {
 }
 
 // The order a judge sees its panel in. Version 1 shifted by seat alone, so in a two-draft panel seats 1 and 3 saw
-// the same order on every draft. Shifting by draft number as well shows each position equally often across drafts.
+// the same order on every draft. The offset is (seat - 1 + draft - 1) mod panel size. What that guarantees:
+//   - A three-artifact panel (one with a hollow draft): within each draft, the three seats show each artifact in
+//     each position once. Seat 3, the only opus seat, sees one rotation per draft, so which positions opus sees
+//     depends on the draft count.
+//   - A two-artifact panel: within one draft, one artifact leads for two seats and the other for one. Over each
+//     pair of drafts every seat sees each order once. So a measured run needs an even draft count, and the build
+//     refuses an odd one unless the run is a smoke run.
+// A full balance of seat, position and draft together is not attempted; protocol gap K2 carries it.
 export function judgeOrder(inSession, seatId, gen) {
   const n = inSession.length
   const offset = (seatId - 1 + gen - 1) % n
@@ -600,12 +652,12 @@ export function scoreSchema(labels) {
             heldOutMean: { type: 'number', minimum: 1, maximum: 5, description: 'mean of your 1-5 scores on the held-out criteria' },
             probesAnswered: { type: 'integer', minimum: 0, maximum: 5, description: 'how many of the 5 probes you could answer correctly from this document alone' },
             overall: { type: 'number', minimum: 1, maximum: 5, description: '1-5 holistic, on the anchor scale' },
-            notes: { type: 'string' },
+            notes: { type: 'string', minLength: 1, description: 'one or two sentences on what decided these scores' },
           },
         },
       },
-      strongest: { type: 'string' },
-      rationale: { type: 'string' },
+      strongest: { type: 'string', enum: labels.slice(), description: 'the blind label of the strongest artifact' },
+      rationale: { type: 'string', minLength: 1, description: 'why the strongest artifact is strongest' },
     },
   }
 }
@@ -616,18 +668,46 @@ function inRange(x, lo, hi) {
 
 // Returns a reason the verdict cannot be used, or null. The schema should already enforce all of this; the
 // harness checks again because a run that silently loses a judgment is the failure this version exists to stop.
+function filled(x) {
+  return typeof x === 'string' && x.trim().length > 0
+}
+
 export function verdictProblem(verdict, labels) {
-  if (!verdict || !Array.isArray(verdict.artifacts)) return 'no artifacts array'
+  if (!verdict || typeof verdict !== 'object' || !Array.isArray(verdict.artifacts)) return 'no artifacts array'
   if (verdict.artifacts.length !== labels.length) return 'scored ' + verdict.artifacts.length + ' of ' + labels.length + ' artifacts'
   const seen = new Set()
   for (const a of verdict.artifacts) {
+    if (!a || typeof a !== 'object') return 'an artifact entry is not an object'
     if (labels.indexOf(a.label) < 0) return 'unknown label ' + JSON.stringify(a.label)
     if (seen.has(a.label)) return 'label ' + a.label + ' scored twice'
     seen.add(a.label)
     if (!inRange(a.rubricMean, 1, 5) || !inRange(a.heldOutMean, 1, 5) || !inRange(a.overall, 1, 5)) return 'score out of range for ' + a.label
     if (!(Number.isInteger(a.probesAnswered) && a.probesAnswered >= 0 && a.probesAnswered <= 5)) return 'probe count out of range for ' + a.label
+    if (!filled(a.notes)) return 'no notes for ' + a.label
   }
+  if (labels.indexOf(verdict.strongest) < 0) return 'strongest names ' + JSON.stringify(verdict.strongest) + ', not a shown label'
+  if (!filled(verdict.rationale)) return 'no rationale'
   return null
+}
+
+// One row's identity, and the rows a complete run returns: one per artifact each rostered judge scores. The
+// workflow and the transcript check both compare the returned rows with this list, counting repeats.
+export function rowKey(row) {
+  return [row.scenario, row.gen, row.session, row.judge, row.arm].join('|')
+}
+
+export function expectedRowKeys(scenarios, generations) {
+  const keys = []
+  for (const s of scenarios) {
+    for (let gen = 1; gen <= generations; gen++) {
+      for (const session of SESSIONS) {
+        for (const seat of JUDGE_SEATS) {
+          for (const arm of sessionArms(s, session)) keys.push(rowKey({ scenario: s.id, gen: gen, session: session.id, judge: seat.id, arm: arm }))
+        }
+      }
+    }
+  }
+  return keys.sort()
 }
 
 function median(xs) {
