@@ -399,7 +399,7 @@ heuristic, so it finds candidates for a person to adjudicate, and it says so whe
 | AC-11 | The check fails September and October, and a table records which rules fire and which cannot be observed for each | Run locally once; the transcripts are machine-local |
 | AC-12 | The collision check flags exactly the three listed pairs on today's bank, each matched once, and fails on a new one | Unit test in CI |
 | AC-13 | `analyze.mjs` gives byte-identical output on all six earlier raw files before and after this change. It refuses every other file unless a passing, final, measured check report and provenance record sit beside it, both naming the file's LF-normalised SHA-256 | Run locally on all six, a digest test on October, and unit tests of each refusal |
-| AC-14 | A smoke run through the launcher passes the transcript check | **Needs the maintainer's go**, see section 6 |
+| AC-14 | A smoke run through the launcher passes the transcript check | Ran on 2026-12-04 with the maintainer's go. Void on three expectations that describe a clean headless run (section 6), until the section 8 policy changes pass a re-check of its transcripts |
 | AC-15 | The protocol, the eval README, the CHANGELOG and both write-ups describe the new procedure and K1 to K4, and every gated count is current | The local gate, then a read against this plan |
 
 ---
@@ -474,7 +474,42 @@ The CLAUDE.md switch also changes the first question. With it set, no Workflow a
 whatever its definition says. So the smoke run shows that `omitClaudeMd` and the switch together keep instruction
 files out, and no longer shows `omitClaudeMd` alone. The configuration tested is the one that ships.
 
-**The smoke run settles the rest.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
+**The second smoke attempt, `2026-12-04_smoke-2`, the smoke run itself.** It ran on commit `ad8ae886` from a clean
+tree. All eleven agents ran, and the run returned the eighteen expected rows in about 43 seconds; the session
+reported USD 0.49. The transcript check voided it on three rules and passed the other eleven. What it showed:
+
+- Each agent ran as its eval type, on the model the roster asked for. Writers were offered no tool and called none.
+  Judges and the preflight were offered only the structured return and used it once, and the runtime recorded each
+  answer. No record carries the advisor. No agent carried instruction files or a deferred-tool placeholder.
+- The built script loaded and the record kept it byte for byte. Every computed task matched the build, inside a
+  frame header that matched the one recorded from CLI 2.1.307.
+- The CLI writes the request records the tools and system-prompt rules read. Each role on each model got one
+  system prompt. Read in full, each holds the role sentence and the runtime's generic workflow notes, and nothing
+  that names the library, a template or an arm.
+- The headless session waited for the workflow, got its task id as `Task ID:`, and got one completion notice of the
+  shape the policy records. The structured-return acknowledgement matched the policy text. No policy difference was
+  recorded.
+- **Fail, launch-message:** no agent received the launch sentence. A headless session does not relay it. This
+  removes a channel rather than opening one, and this section said in advance that the expected count would then
+  change from one to none.
+- **Fail, attachments:** every agent carried a `session_context` attachment, and in every one its context was empty.
+  The account's email address stayed in the launching session and reached no agent.
+- **Fail, parent:** the launching session received one more message before the notice. It is a runtime reminder,
+  marked as meta, that holds only the name of the tool its agents used, `StructuredOutput`.
+- Clean agents carried `credential_org`, `date`, `environment`, `model`, `prompt_snapshot` and, for judges,
+  `structured_output`. None carried `deferred_tools_delta`, `deferred_tools_record` or `total_tokens_reminder`,
+  which the provisional allowlist admits. The environment names only the empty temporary folder, the platform and
+  the shell.
+- Three of the four drafts ran past 900 words and were cut: the control at 1,035 words, the treatment at 1,067 and
+  the matched treatment at 1,185, cleaned. Only the hollow draft, at 522, was not cut. One draft per arm says
+  nothing general, but the cut is not rare, and here it fell on the control as well.
+
+None of the three failures shows an input reaching an agent that the design excludes. Each is a place where the
+provisional policy, or the check's fixed expectation, does not yet describe a clean headless run. Section 8 lists the
+changes they call for, which are the maintainer's to make. Until then the policy stays provisional and the run stays
+void. The rejected-return path was not sampled.
+
+**What the smoke run was built to settle.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
 arm, with one draft per arm. That is one preflight agent, four writers and six judges: eleven agents and eighteen
 judge rows. It needs the maintainer's go, because it runs a workflow. Its review sets the policy in `launch.json`
 from what a clean run carries and clears the provisional flag. It also reads each recorded system prompt in full,
@@ -504,12 +539,25 @@ Each has a default, chosen so the work can proceed, and each is recorded as open
 
 | Choice | Default | Why, and the alternative |
 |---|---|---|
-| The word cap | **900 words**, cut at the last paragraph break before it, or by the two fallbacks in section 3.4 | It is the number every arm was told. By raw word count it would have cut drafts in every arm: in October, 4 of 8 C, 5 of 8 T and 7 of 8 T+. A 1,000-word cap cuts only treatment drafts (October: 4 of 8 T+, no C), so a cut would point at the treatment. Protocol section 5 says tokens; a Workflow script cannot count tokens, so words stand in |
+| The word cap | **900 words**, cut at the last paragraph break before it, or by the two fallbacks in section 3.4 | It is the number every arm was told. By raw word count it would have cut drafts in every arm: in October, 4 of 8 C, 5 of 8 T and 7 of 8 T+. A 1,000-word cap cut only treatment drafts in October (4 of 8 T+, no C), so a cut would point at the treatment. The smoke run's one control draft ran 1,035 words, so it would have been cut too. Protocol section 5 says tokens; a Workflow script cannot count tokens, so words stand in |
 | A marker on a cut draft | **None.** Every judge is told that any document may have been cut | A marker would sit mostly on treatment drafts and identify them. Without one, a cut draft ends at a paragraph break, which is harder to spot |
 | Frontmatter | **Removed whole**, as protocol section 5 says | A postmortem's block can hold facts such as its incident id and dates. The alternative keeps those fields as neutral prose lines, which changes the protocol |
 | A failed transcript check | **The run is void** | A run that fails the check did not measure what the protocol describes. The alternative publishes it with the failure attached |
 | The K1 scenario keys | **Adjudicated by an isolated blind reviewer before any sixth run**, launched through this plan's launcher | The reviewer gets the catalog entry and the brief, and no templates, rubrics, results or proposed answer |
 | The flagged cost-distractor pair | **Not a collision** | It shares only domain words with the failover probe, which asks about a different fact |
+
+**The launch policy, after the smoke run.** Section 6 records three failures that describe a clean headless run
+rather than a leak. Each proposed change below needs a small check change as well as a policy edit, because the
+check now fixes each expectation in code. None is made yet. Once they are, the check can be run again on the same
+smoke transcripts, with no new run, and the flag cleared if it passes.
+
+| Change | Proposed | Why, and the alternative |
+|---|---|---|
+| The relayed launch sentence | **Expect none** in a run the launcher starts | A headless session relayed it to no agent, so an agent's only message is its computed task. The alternative keeps expecting one, which voids every headless run |
+| `session_context` on an agent | **Allow it only when its context is empty** | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes |
+| The launching session's tools reminder | **Allow one meta reminder that names only tools the roles are offered** | It holds only the word `StructuredOutput`, and it reaches no agent. The alternative is a `--bare` launch with an API key, untested here |
+| Attachment types no clean agent carried | **Remove the two deferred-tool types; keep `total_tokens_reminder`** | No agent was offered deferred tools. A token reminder may appear in a longer run. The alternative keeps all three until a measured run shows them |
+| The provisional flag | **Clear it** once the four changes above pass a re-check of these transcripts | A measured run then launches under a reviewed policy. The alternative is a second smoke run first |
 
 ---
 

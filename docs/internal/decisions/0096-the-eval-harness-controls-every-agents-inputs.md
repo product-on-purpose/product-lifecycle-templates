@@ -112,6 +112,11 @@ before this record is accepted**, because only a real Workflow run shows that th
 judges and the environment variable behave as the 2026-12-04 tests suggest. The smoke run's review also sets the
 launch policy, and the plan's section 6 lists the fifteen questions it settles.
 
+The smoke run ran on 2026-12-04. All eleven agents ran as defined, and the check found no excluded input reaching
+any of them. The check voided it on three expectations that describe a clean headless run: no relayed launch sentence, an
+empty session context on every agent, and one runtime reminder to the launching session. The plan's section 8 proposes
+the policy changes, and this record stays proposed until they pass a re-check of those transcripts.
+
 ## Open choices
 
 Each has a default so the work could proceed. The maintainer accepts or changes each at the read.

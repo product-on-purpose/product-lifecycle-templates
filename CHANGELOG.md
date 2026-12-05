@@ -32,8 +32,10 @@ people who want every change, release notes are for people who want to know what
   35. Three adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
   review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: two paths
   could print an agent's id or an off-roster label in the public report. Each now has a test that fails on the code before its fix, and the plan logs
-  every finding. No run has used version 2 yet: a smoke run, which needs the
-  maintainer's go, comes first, and a sixth measured run also waits on four known problems the plan names.
+  every finding. A smoke run on 2026-12-04 ran all eleven agents,
+  and the check found no excluded input reaching any of them. The check voided it on three expectations that a clean headless run
+  does not meet, and the plan proposes the policy changes. A sixth measured run also waits on four known problems the
+  plan names.
 
 ### Fixed
 
