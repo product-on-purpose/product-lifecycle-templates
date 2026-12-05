@@ -132,6 +132,26 @@ that run.
   judge note in this run refers to a draft's "frontmatter, Summary, and Resolution sections", so at least one
   draft reached its judges with frontmatter.
 
+### Measured 2026-12-04
+
+A second transcript check measured what the agents received and what the judges were shown. It moves no number
+above, and it narrows what the run can claim further.
+
+- **Every agent received instruction files the protocol does not provide for.** All 76 agents received the
+  maintainer's global instruction files, this repository's `AGENTS.md` and the maintainer's auto-memory index. That
+  includes all 8 control writers, which the protocol says receive nothing from this library. `AGENTS.md` describes
+  the library, its bundles and the guidance-comment grammar its templates use. The direction of any effect is
+  unknown.
+- **Every agent received an unrelated launch message.** The runtime relays the message that started a run to each
+  agent, under a header saying it outranks the task text. For this run, that message was a request about a research
+  crawl. All 76 agents received it. Whether any agent acted on it was not checked.
+- **Some judges could see which draft used the template.** Three of the 16 treatment drafts opened with frontmatter
+  carrying a `source_template` field, which names the bundle a document was written from: 2 T drafts and 1 T+ draft.
+  No control or hollow draft carried one. So 9 of the 48 judges were shown a draft that named its template.
+- **T+ drafts ran longer than control drafts.** Seven of the 8 T+ drafts exceeded the 900-word instruction, with a
+  median of 993 words. Five of the 8 T drafts exceeded it (median 915), and 4 of the 8 control drafts (median 888).
+  Judges saw every draft at full length.
+
 ## Publication
 
 The maintainer decided on 2026-10-25 to publish this result, under the protocol's rule that nulls and negatives get

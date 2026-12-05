@@ -174,6 +174,22 @@ number above, and each one narrows what the run can claim. The harness still has
   heading casing normalised, with both arms truncated to one budget. The harness's `judgePrompt` passes each
   draft's text unchanged. It sets length by instruction (`LENGTH_RULE`, about 900 words), not by truncation.
 
+### Measured 2026-12-04
+
+A second transcript check measured what the judges were shown. It moves no number above, and it narrows what the
+run can claim further.
+
+- **Most judges could see which draft used the template.** Six of the 8 treatment drafts opened with frontmatter
+  carrying `source_template: prd`, the field that names the bundle a document was written from. That was 2 of the 4
+  T drafts and all 4 T+ drafts. No control or hollow draft carried one. So 18 of the 24 judges were shown a draft
+  that named its template, including all 12 judges in session B. Session B holds the matched comparison that every
+  gate is keyed on, so every score behind the discrimination gate came from a judge who could see the label.
+- **Treatment drafts ran longer than control drafts.** All 8 treatment drafts exceeded the 900-word instruction. The
+  T drafts' median was 986 words and the T+ drafts' was 1,065. One of the 4 control drafts exceeded it, and their
+  median was 863. Judges saw every draft at full length.
+- **No instruction files and no relayed launch message reached this run's agents.** The 2026-10-23 run differs on
+  both points, so the two runs did not share one environment.
+
 ---
 
 ## What may be done with these numbers
