@@ -64,32 +64,40 @@ Chosen option 3, as the plan's section 3 specifies:
   gitignored `evals/harness/build/`, with a roster of every agent the run should start.
 - `evals/harness/eval-agents.json` defines `eval-writer` and `eval-judge`: no tools, `omitClaudeMd: true`, and one
   neutral system sentence shared by both.
-- `evals/harness/run-eval.mjs` launches the run from an empty folder outside the repository. It sets
-  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, removes the variables a parent session sets and those that choose an
-  endpoint or a model, loads no user settings, MCP servers or skills, leaves the session only the Workflow tool, and
-  sends a fixed launch sentence. It reserves the run's name before launch, bounds the session's time, then runs the
-  check and writes the rows, the report and a provenance record together. The provenance record names the session
-  by hash, never by id, and it is written even when the launch fails.
-- `tools/check-eval-run.py` applies 14 rules. It holds the launching session to one Workflow call, and every agent
-  to its roster entry, the prompt the build computed for it, the launch sentence, its role's attachment allowlist,
-  its role's tools and its role's model family. Anything it cannot read fails, including an agent that left no
-  transcript. Its public report holds no agent id and no message text.
+- `evals/harness/run-eval.mjs` launches the run from an empty folder in the system's temporary directory, and
+  stops if that folder lies inside the checkout. It sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, removes the
+  variables a parent session sets and those that choose an endpoint or a model, loads no user settings, MCP servers
+  or skills, leaves the session only the Workflow tool, and sends a fixed launch sentence. It reserves the run's
+  name before launch and gives the session eight hours by default, or a shorter limit. It then runs the check on
+  staged rows, and publishes the rows only when the check passes and they hold none of this machine's strings. The
+  check report and a provenance record are always written. The provenance record names the session by hash, never
+  by id, and it is written even when the launch fails.
+- `tools/check-eval-run.py` applies 14 rules. It holds the launching session to one Workflow call, its one result
+  and the run's completion notice. It holds every agent to its roster entry under its own id, the prompt the build
+  computed for it, the launch sentence, its role's attachment allowlist, its role's tools and its role's model
+  family. Each agent's returned answer must be the one its transcript shows. Anything it cannot read fails,
+  including an agent that left no transcript. Its public report holds no agent id and no message text, and shows a
+  runtime-supplied name only when it has the shape that name should have. It defends against runtime leakage and
+  operator error, not against a forged transcript folder.
 - Until a smoke run replaces the provisional launch policy, the launcher starts nothing but a smoke run. A policy
   counts as provisional unless it says otherwise in so many words.
-- Judges see each draft with any wrapping fence and frontmatter removed, headings in sentence case, and any line
-  that imitates an artifact marker defused. The text is cut at a paragraph break before the shared word cap, or by
-  two fallbacks the judges are told. Comments are counted, not removed.
+- Judges see each draft with any wrapping fence and frontmatter removed, ATX headings in sentence case, and any
+  line that imitates an artifact marker defused. The text is cut at a paragraph break before the shared word cap,
+  or by two fallbacks, and the judges are told the rule with its 150-word condition. Comments are counted, not
+  removed. The plan's section 3.4 lists the three shapes the cleaner leaves as limits.
 - A run with any missing agent, malformed verdict, unmapped label, near-empty draft or unexpected row is void.
 - `analyze.mjs` reads the six earlier raw files, recognised by digest, as before. It refuses any other file unless
-  a check report and a provenance record beside it both passed, under a final policy, for a measured run, for that
-  file's exact bytes.
+  a check report and a provenance record beside it both passed, under a final policy, for a measured run. Both must
+  name that file's SHA-256, taken with its line endings made LF.
 
 ### Consequences
 
 - **Good: what an agent receives is visible in the code and verified per run**, rather than asserted in prose.
 - **Good: a run's inputs and prompts are named by hash**, so a result can be traced to the exact text it used.
 - **Bad: the first run on this harness is a new baseline.** It is comparable with no earlier run on any axis.
-- **Bad: a run now needs the launcher**, and a run typed by hand into an interactive session fails the check.
+- **Bad: a run now needs the launcher.** A run typed by hand into an interactive session can still pass the
+  transcript check if it sends the exact sentence and call. `analyze.mjs` refuses it, because it has no launcher
+  provenance record.
 - **Bad: a sixth run waits for K1 to K4** as well as for this change.
 - **Neutral: the cap cuts long drafts, and treatment drafts run longer.** The rows record every cut, so the effect
   is measured rather than assumed.
@@ -100,7 +108,7 @@ The unit tests, the transcript check's self-test and the collision test run in C
 the September and October transcripts, which must fail. **The smoke run through the launcher must pass the check
 before this record is accepted**, because only a real Workflow run shows that the agent definitions, the tool-less
 judges and the environment variable behave as the 2026-12-04 tests suggest. The smoke run's review also sets the
-launch policy, and the plan's section 6 lists the fourteen questions it settles.
+launch policy, and the plan's section 6 lists the fifteen questions it settles.
 
 ## Open choices
 

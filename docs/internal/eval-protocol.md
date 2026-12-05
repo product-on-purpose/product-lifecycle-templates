@@ -250,14 +250,20 @@ managed out of sight.
 was written, frontmatter and all, and they read rubric files whose notes named the treatment arm. From harness
 version 2 ([ADR 0096](decisions/0096-the-eval-harness-controls-every-agents-inputs.md)), one function prepares every draft the same way for every arm:
 
-1. it unwraps a draft sent inside one code fence;
-2. it removes a frontmatter block that sits before the first heading, and any remaining `source_template` line;
-3. it puts each heading in sentence case, keeping acronyms and names from the scenario's brief;
+1. it unwraps a draft sent inside one code fence, of backticks or tildes;
+2. it removes a frontmatter block that sits before the first heading, its keys bare or quoted, and any remaining
+   `source_template` line;
+3. it puts each ATX heading in sentence case, keeping names from the scenario's brief. In a heading with lower-case
+   letters it also keeps words in capitals; a heading written wholly in capitals keeps only the brief's words;
 4. it defuses any line that imitates the marker separating one artifact from the next in a judge's panel;
-5. it cuts the text at the last paragraph break within a shared word cap. If that would drop more than 150 words,
-   it cuts at the last line break, and failing that at the cap's word itself.
+5. it cuts the text at the last paragraph break within a shared word cap, if that drops no more than 150 words.
+   Failing that, it cuts at the last line break, under the same condition, and failing that at the cap's word
+   itself.
 
-The cap is 900 words, the number every arm is told, because a Workflow script cannot count tokens. No marker shows
+A measured run's cap is 900 words, the number every arm is told, because a Workflow script cannot count tokens. A
+smoke run may use another cap, because it measures nothing. Three shapes are left as limits: a Setext heading, a
+key-shaped line between two breaks before any heading, and acronyms in an all-capitals heading, as the
+[fix plan's section 3.4](eval-harness-fix-plan.md) records. No marker shows
 where a draft was cut, and every judge is told, in the same words, that any document may have been and by which
 rule. A draft that shows judges fewer than 50 words once prepared voids the run. HTML comments are counted, not
 removed. Judges receive each rubric's criteria and checks only. **A run whose transcript check fails is void**,

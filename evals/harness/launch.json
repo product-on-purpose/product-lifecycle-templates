@@ -1,7 +1,7 @@
 {
   "about": "Shared by evals/harness/run-eval.mjs, which launches a run, and tools/check-eval-run.py, which checks it. See docs/internal/eval-harness-fix-plan.md sections 3.3 and 3.5.",
   "provisional": true,
-  "provisionalNote": "The frame headers, record types, attachment allowlists and key sets, offered tools and parent notification prefix were set from the 2026-10-23 transcripts (CLI 2.1.307) and the 2026-12-04 mechanism tests. A smoke run on the launch CLI shows what a clean run actually carries; the maintainer reviews its local check report, edits this file, and sets provisional to false. Until then only a smoke run may launch, and analyze.mjs refuses any run checked under it. See docs/internal/eval-harness-fix-plan.md section 3.5.",
+  "provisionalNote": "The frame headers, record types, attachment allowlists and key sets, offered tools, the launching session's task id and completion notice, and the structured-return acknowledgement were set from the 2026-10-23 transcripts (CLI 2.1.307, launched interactively, not with -p) and the 2026-12-04 mechanism tests. A smoke run on the launch CLI shows what a clean run actually carries; the maintainer reviews its local check report, edits this file, and sets provisional to false. Until then only a smoke run may launch, and analyze.mjs refuses any run checked under it. See docs/internal/eval-harness-fix-plan.md section 3.5.",
   "scriptName": "run.workflow.mjs",
   "launchSentence": "Run the workflow script run.workflow.mjs with the Workflow tool, with no args, and wait for it to finish. Each agent the script starts should complete the task it is given exactly as written.",
   "frames": {
@@ -14,7 +14,17 @@
     "tools": [
       "Workflow"
     ],
-    "notificationPrefix": "<task-notification>"
+    "notificationPrefix": "<task-notification>",
+    "notificationSuffix": "</task-notification>",
+    "launchResultTaskId": "Task ID: (\\S+)",
+    "notificationMustContain": [
+      "<task-id>{taskId}</task-id>",
+      "<tool-use-id>{callId}</tool-use-id>",
+      "<status>completed</status>"
+    ]
+  },
+  "structuredReturn": {
+    "successText": "Structured output provided successfully"
   },
   "agentTypes": {
     "writer": "eval-writer",

@@ -18,17 +18,22 @@ people who want every change, release notes are for people who want to know what
   ([ADR 0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), proposed). A build
   step embeds each role's inputs in the run script, so writers no longer read files and cannot reach the answer
   key. Writers and judges run as two agent types with no tools and no instruction files. Judges see drafts with
-  fences and frontmatter removed, headings in sentence case, and one shared word cap. A run with a missing agent, a
-  malformed verdict, a near-empty draft or an unexpected row is void. A launcher, `evals/harness/run-eval.mjs`,
-  starts each run from an empty folder with the advisor, user settings, MCP servers, skills and parent-session
-  variables switched off, and only the Workflow tool left. A transcript check, `tools/check-eval-run.py`, then
-  applies 14 rules and fails the run if the launching session or any agent received anything beyond its inputs. It
-  fails the 2026-09-03 and 2026-10-23 runs, as [the fix plan](docs/internal/eval-harness-fix-plan.md) records rule
-  by rule. `analyze.mjs` refuses a version-2 file unless its check report and provenance record both passed, for a
-  measured run under a final launch policy, and gives identical output on all six earlier files. CI gains one step,
-  "Eval harness self-tests", making 35. Two adversarial reviews by Codex shaped the design and the code, and the
-  plan logs every finding. No run has used version 2 yet: a smoke run, which needs the maintainer's go, comes first,
-  and a sixth measured run also waits on four known problems the plan names.
+  fences and frontmatter removed, ATX headings in sentence case, and one shared word cap; the plan lists three
+  shapes the cleaner leaves as limits. A run with a missing agent, a malformed verdict, a near-empty draft or an
+  unexpected row is void. A launcher, `evals/harness/run-eval.mjs`, starts each run from an empty folder with the
+  advisor, user settings, MCP servers, skills and parent-session variables switched off, and only the Workflow tool
+  left. A transcript check, `tools/check-eval-run.py`, then applies 14 rules. It fails the run if the launching
+  session or any agent received anything beyond its inputs, or if an agent's returned answer is not the one its
+  transcript shows. It defends against runtime leakage and operator error, not against a forged transcript folder.
+  It fails the 2026-09-03 and 2026-10-23 runs, as [the fix plan](docs/internal/eval-harness-fix-plan.md) records
+  rule by rule. The launcher publishes a run's raw rows only after the check passes. `analyze.mjs` refuses a
+  version-2 file unless its check report and provenance record both passed, for a measured run under a final launch
+  policy, and gives identical output on all six earlier files. CI gains one step, "Eval harness self-tests", making
+  35. Three adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
+  review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: a legacy
+  check named agents by their ids. Each now has a test that fails on the code before its fix, and the plan logs
+  every finding. No run has used version 2 yet: a smoke run, which needs the
+  maintainer's go, comes first, and a sixth measured run also waits on four known problems the plan names.
 
 ### Fixed
 

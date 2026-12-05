@@ -28,7 +28,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRun, writeBuild, strictInt, REPO } from './build-run.mjs'
 
@@ -172,6 +172,10 @@ function defaultDeps(o) {
 
 export function plan(o, deps) {
   if (!o.name || !NAME_RE.test(o.name)) throw new Error('--out needs a name like 2027-01-15_two-scenario')
+  // Eight hours is both the default and the ceiling, and zero would switch the timeout off.
+  if (o.timeoutMinutes !== undefined && (!Number.isSafeInteger(o.timeoutMinutes) || o.timeoutMinutes < 1 || o.timeoutMinutes > DEFAULT_TIMEOUT_MINUTES)) {
+    throw new Error('--timeout-minutes must be a whole number from 1 to ' + DEFAULT_TIMEOUT_MINUTES)
+  }
   const launch = deps.launch || JSON.parse(readFileSync(LAUNCH_FILE, 'utf8'))
   if (policyProvisional(launch) && !o.smoke) {
     throw new Error('the launch policy in launch.json is provisional; only a smoke run may launch until a reviewed smoke run has set it')
@@ -186,6 +190,8 @@ export function plan(o, deps) {
     provenance: join(outDir, o.name + '_provenance.json'),
     ids: join(deps.localDir, o.name + '_ids.json'),
     localCheck: join(deps.localDir, o.name + '_check-local.json'),
+    // The raw rows wait here, on this machine, until the check passes and a scan finds nothing private in them.
+    rawStaged: join(deps.localDir, o.name + '_raw-staged.json'),
   }
   for (const f of Object.values(files)) {
     if (existsSync(f)) throw new Error('an output of that name already exists: ' + o.name)
@@ -228,6 +234,9 @@ export function runEval(o, depsIn) {
     // An empty folder outside the repository is the session's working directory: nothing in it names the library.
     state.cwd = deps.makeCwd()
     if (readdirSync(state.cwd).length) throw new Error('the session folder is not empty')
+    // A temp folder set inside the checkout would put the session in the repository, where it can find the library.
+    const rel = relative(resolve(deps.repo), resolve(state.cwd))
+    if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) throw Object.assign(new Error('the session folder is inside the repository'), { code: 'ECWDINREPO' })
     writeFileSync(join(state.cwd, p.launch.scriptName), state.built.script, 'utf8')
 
     state.sessionId = randomUUID()
@@ -238,12 +247,15 @@ export function runEval(o, depsIn) {
     deps.log('launching a headless session; this takes as long as the run')
     const timeout = (o.timeoutMinutes === undefined ? DEFAULT_TIMEOUT_MINUTES : o.timeoutMinutes) * 60 * 1000
     const res = deps.spawnClaude(state.args, { cwd: state.cwd, env: state.env.env, input: p.launch.launchSentence, timeout: timeout })
+    // Valid JSON is not enough: "null" or a bare number parses, and reading a field from it would throw.
+    let out = null
     try {
-      state.out = JSON.parse(res.stdout || '{}')
+      out = JSON.parse(res.stdout || '{}')
     } catch {
-      state.out = {}
-      problems.push('the session printed no readable result')
+      out = null
     }
+    if (out && typeof out === 'object' && !Array.isArray(out)) state.out = out
+    else problems.push('the session printed no readable result')
     if (res.error && res.error.code === 'ETIMEDOUT') problems.push('the session timed out')
     else if (res.error) problems.push('the session could not start (' + (res.error.code || 'error') + ')')
     if (res.status !== 0) problems.push('the session exited with status ' + res.status)
@@ -270,21 +282,30 @@ export function runEval(o, depsIn) {
     }
 
     mkdirSync(p.outDir, { recursive: true })
+    let rawText = null
     if (state.record && state.record.result) {
-      const rawText = JSON.stringify(state.record.result, null, 2) + '\n'
-      writeFileSync(p.files.raw, rawText, 'utf8')
+      rawText = JSON.stringify(state.record.result, null, 2) + '\n'
+      writeFileSync(p.files.rawStaged, rawText, 'utf8')
       state.rawSha = sha256Bytes(Buffer.from(rawText, 'utf8'))
     }
 
     if (state.sessionDir) {
       const argv = [state.sessionDir, '--build', p.buildDir, '--json', p.files.check, '--local-json', p.files.localCheck]
       if (state.workflowId) argv.push('--workflow', state.workflowId)
-      if (state.rawSha) argv.push('--raw', p.files.raw)
+      if (state.rawSha) argv.push('--raw', p.files.rawStaged)
       const chk = deps.runCheck(argv)
       if (chk.stdout) deps.log(chk.stdout.trimEnd())
       if (chk.error) problems.push('the transcript check could not run (' + (chk.error.code || 'error') + ')')
       state.checkPassed = chk.status === 0
       if (!state.checkPassed) problems.push('the transcript check failed')
+    }
+
+    // The raw rows are published only from a run that passed, and only when they name nothing from this machine.
+    // Judges write free-text notes, and a note could repeat a path or an id an agent saw.
+    if (rawText !== null && state.checkPassed && problems.length === 0) {
+      const leaks = privateStrings(state, deps).filter((s) => rawText.includes(s))
+      if (leaks.length) problems.push('the raw results hold a path or id from this machine, so they stay local')
+      else writeFileSync(p.files.raw, rawText, 'utf8')
     }
   } catch (e) {
     problems.push('the launcher stopped: ' + (e.code || 'error'))
@@ -298,6 +319,21 @@ export function runEval(o, depsIn) {
     state.result = { verdict: verdict, problems: problems, files: p.files, provenance: provenance }
   }
   return state.result
+}
+
+// The strings from this machine and this session that must never reach a public file, in each form a JSON file
+// could hold them: as written, with forward slashes, and with each backslash escaped.
+export function privateStrings(state, deps) {
+  const out = new Set()
+  // The checkout's own path counts too: no agent should have seen it, so a raw file that holds it stays local.
+  for (const s of [state.sessionId, state.workflowId, state.cwd, state.sessionDir, deps.configDir, deps.home || homedir(), deps.repo]) {
+    if (!s || String(s).length < 4) continue
+    const v = String(s)
+    out.add(v)
+    out.add(v.split('\\').join('/'))
+    out.add(v.split('\\').join('\\\\'))
+  }
+  return Array.from(out)
 }
 
 function writeIds(path, name, state) {
@@ -336,7 +372,7 @@ function provenanceOf(o, p, deps, state, problems, verdict) {
     workflowIdSha256: state.workflowId ? sha256Bytes(Buffer.from(state.workflowId, 'utf8')) : null,
     rawSha256: state.rawSha,
     rows: state.record && state.record.result && Array.isArray(state.record.result.rows) ? state.record.result.rows.length : null,
-    reportedCostUsd: typeof state.out.total_cost_usd === 'number' ? state.out.total_cost_usd : null,
+    reportedCostUsd: state.out && typeof state.out.total_cost_usd === 'number' ? state.out.total_cost_usd : null,
     finishedAt: deps.now(),
   }
 }

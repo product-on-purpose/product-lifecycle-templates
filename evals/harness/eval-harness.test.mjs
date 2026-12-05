@@ -175,6 +175,53 @@ test('AC-5: a stray source_template line anywhere is removed and counted', () =>
   assert.equal(v.removed.sourceTemplateLines, 1)
 })
 
+test('AC-5: quoted YAML keys are frontmatter keys, and a quoted source_template line is removed', () => {
+  const v = lib.judgeView('---\n"title": "X"\n\'source_template\': prd\n---\n\n# Title\n\nBody.\n\n"source_template_version": "0.1.0"\n', { wordCap: CAP })
+  assert.equal(v.text, '# Title\n\nBody.')
+  assert.deepEqual(v.removed.frontmatterKeys, ['title', 'source_template'])
+  assert.equal(v.removed.sourceTemplateLines, 1)
+})
+
+test('AC-5: a draft inside a tilde fence is unwrapped; a fence closed by another fence is not', () => {
+  const v = lib.judgeView('~~~markdown\n# Title\n\nBody.\n~~~', { wordCap: CAP })
+  assert.ok(v.removed.fence)
+  assert.equal(v.text, '# Title\n\nBody.')
+  const mixed = lib.judgeView('~~~\n# Title\n\nBody.\n\x60\x60\x60', { wordCap: CAP })
+  assert.ok(!mixed.removed.fence)
+})
+
+test('AC-5: a heading indented by up to three spaces is normalised and written flush left', () => {
+  // Not on the first line, which the cleaner trims along with the whole draft.
+  const v = lib.judgeView('# Title\n\n   ## Success Metrics\n\nBody.\n\n    ## Code Block Line', { wordCap: CAP })
+  assert.equal(v.text, '# Title\n\n## Success metrics\n\nBody.\n\n    ## Code Block Line')
+  // An indented heading also bounds the frontmatter search, as a flush one does.
+  const w = lib.judgeView('  # Title\n\nProse.\n\n---\nstatus: draft\n---\n\nMore.', { wordCap: CAP })
+  assert.ok(!w.removed.frontmatter)
+})
+
+test('AC-5: the documented limits of the cleaner hold as documented', () => {
+  // Plan section 3.4 lists these as limits, not fixes, so a change to any of them must change the plan too.
+  const setext = lib.judgeView('Success Metrics\n===============\n\nBody.', { wordCap: CAP })
+  assert.ok(setext.text.startsWith('Success Metrics\n'), 'a Setext heading is left as written')
+  assert.equal(lib.judgeView('## API SLA', { wordCap: CAP }).text, '## Api sla', 'an all-capitals heading keeps only words the brief uses')
+  const decision = lib.judgeView('Intro.\n\n---\nDecision: defer\n---\n\nBody.', { wordCap: CAP })
+  assert.ok(decision.removed.frontmatter, 'a key-shaped line between two breaks before any heading is read as frontmatter')
+})
+
+test('AC-3: a rubric or probe section holding a second table is refused', () => {
+  const second = '\n\n| Key | Note |\n|---|---|\n| `R1` | the treatment arm was given this |\n'
+  const table = '| Key | Criterion | What a judge checks |\n|---|---|---|\n| `R1` | c | A check. |\n'
+  const rubric = '## Rubric criteria\n\n' + table + second + '\n## Held-out criteria\n\n' + table
+  assert.throws(() => lib.judgeRubric(rubric), /holds 2 tables/)
+  assert.doesNotThrow(() => lib.judgeRubric('## Rubric criteria\n\n' + table + '\n## Held-out criteria\n\n' + table))
+  assert.throws(() => lib.probeRows({ 'Retrieval probes': '| Q | A |\n|---|---|\n| q | a |\n' + second }), /holds 2 tables/)
+})
+
+test('AC-5: the cut notice states the 150-word condition the cut applies', () => {
+  assert.equal(lib.CUT_SLACK, 150)
+  assert.ok(lib.CUT_NOTICE.indexOf('150 words') >= 0)
+})
+
 test('AC-5: comments are counted and kept', () => {
   const v = lib.judgeView('# Doc\n\n<!-- WHAT a thing -->\n\nBody.', { wordCap: CAP })
   assert.equal(v.comments, 1)
@@ -376,20 +423,79 @@ test('AC-9: a smoke build returns every rostered row with its length and positio
   assert.ok(!('relayedRequest' in result.meta.preflight), 'the raw result must not quote the relayed request')
 })
 
-test('AC-9: what the run sends matches what the build computed on its own, agent by agent', async () => {
-  const built = buildRun({ smoke: true })
-  const { sent } = await dryRun(built.script)
-  const roles = Object.fromEntries(built.roster.map((e) => [e.label, e]))
-  for (const label of Object.keys(sent)) {
-    const e = roles[label]
-    if (e.role === 'preflight') assert.equal(nodeSha(sent[label]), built.record.preflightPromptSha256)
-    else if (e.role === 'writer') assert.equal(nodeSha(sent[label]), built.record.writerPromptHashes[label], label)
-    else {
-      const head = sent[label].slice(0, sent[label].indexOf(lib.ARTIFACT_MARK))
-      assert.equal(nodeSha(head), built.record.judgeHeadHashes[e.scenario], label)
+test('AC-9: what the run sends matches what the build computed on its own, agent by agent, smoke and measured', async () => {
+  // The measured build is the one whose results count, so it is compared too: every scenario, both drafts.
+  for (const opts of [{ smoke: true }, {}]) {
+    const built = buildRun(opts)
+    const { result, sent } = await dryRun(built.script)
+    assert.equal(result.summary.complete, true, JSON.stringify(result.meta.problems))
+    assert.deepEqual(Object.keys(sent).sort(), built.roster.map((e) => e.label).sort())
+    const roles = Object.fromEntries(built.roster.map((e) => [e.label, e]))
+    for (const label of Object.keys(sent)) {
+      const e = roles[label]
+      if (e.role === 'preflight') assert.equal(nodeSha(sent[label]), built.record.preflightPromptSha256)
+      else if (e.role === 'writer') assert.equal(nodeSha(sent[label]), built.record.writerPromptHashes[label], label)
+      else {
+        const head = sent[label].slice(0, sent[label].indexOf(lib.ARTIFACT_MARK))
+        assert.equal(nodeSha(head), built.record.judgeHeadHashes[e.scenario], label)
+      }
     }
+    assert.equal(Object.keys(built.record.writerPromptHashes).length, built.roster.filter((e) => e.role === 'writer').length)
+    assert.deepEqual(result.rows.map(lib.rowKey).sort(), built.record.expectedRowKeys)
   }
-  assert.equal(Object.keys(built.record.writerPromptHashes).length, built.roster.filter((e) => e.role === 'writer').length)
+})
+
+test('AC-1 and AC-4 hold on every writer prompt a measured run sends, both drafts included', async () => {
+  // The source-level tests above build draft-one prompts; this reads what the built measured script actually sends.
+  const built = buildRun({})
+  const { sent } = await dryRun(built.script)
+  const parsed = Object.fromEntries(INPUTS.scenarios.map((s) => [s.id, lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)]))
+  const writers = built.roster.filter((e) => e.role === 'writer')
+  assert.deepEqual([...new Set(writers.map((e) => e.gen))].sort(), [1, 2])
+  for (const e of writers) {
+    const p = sent[e.label]
+    for (const r of lib.probeRows(parsed[e.scenario])) {
+      assert.ok(p.indexOf(r.question) < 0, e.label + ' holds probe question: ' + r.question)
+      assert.ok(p.indexOf(r.expected) < 0, e.label + ' holds expected answer: ' + r.expected)
+    }
+    for (const banned of ['Retrieval probes', '## Distractors', 'Not shown to any writing arm', 'Judges never see this file']) {
+      assert.ok(p.indexOf(banned) < 0, e.label + ' holds "' + banned + '"')
+    }
+    const t = INPUTS.types[INPUTS.scenarios.find((s) => s.id === e.scenario).type]
+    if (e.arm === 'C') assert.ok(p.indexOf(t.controlInstruction) >= 0, e.label + ' lacks its instruction verbatim')
+    if (e.arm === 'Tplus') assert.ok(p.indexOf(t.treatmentInstruction) >= 0, e.label + ' lacks its instruction verbatim')
+  }
+})
+
+test('AC-9: a judge that returns no verdict voids the run, end to end', async () => {
+  const built = buildRun({ smoke: true })
+  const { result } = await dryRun(built.script, { agent: async (prompt, opts) => (opts.label.indexOf('judge3') === 0 ? null : undefined) })
+  assert.equal(result.summary.complete, false)
+  assert.ok(result.meta.problems.some((p) => p.stage === 'judge' || p.stage === 'roster'), JSON.stringify(result.meta.problems))
+  for (const gate of Object.keys(result.summary.gates).filter((k) => typeof result.summary.gates[k] === 'string')) {
+    assert.equal(result.summary.gates[gate], 'VOID, incomplete run', gate)
+  }
+})
+
+test('AC-9: a verdict with an empty note voids the run, end to end', async () => {
+  const built = buildRun({ smoke: true })
+  const { result } = await dryRun(built.script, {
+    agent: async (prompt, opts) => {
+      if (opts.label.indexOf('judge1') !== 0 || !opts.schema) return undefined
+      const labels = opts.schema.properties.artifacts.items.properties.label.enum
+      return { artifacts: labels.map((l) => ({ label: l, rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: l === labels[0] ? ' ' : 'n' })), strongest: labels[0], rationale: 'r' }
+    },
+  })
+  assert.equal(result.summary.complete, false)
+  assert.ok(result.meta.problems.some((p) => /no notes for/.test(p.problem)), JSON.stringify(result.meta.problems))
+})
+
+test('AC-5 and AC-9: a draft of quoted-key frontmatter alone shows no words, so it voids the run', () => {
+  // The counterexample from the third review: 200 characters and 60 words, all of them metadata.
+  const raw = '---\n# metadata\n"source_template": prd\ntitle: ' + words(60, 'private') + '\n---'
+  const v = lib.judgeView(raw, { wordCap: CAP })
+  assert.ok(raw.length > 200 && v.removed.frontmatter)
+  assert.ok(v.shownWords < lib.MIN_SHOWN_WORDS, 'shows ' + v.shownWords + ' words')
 })
 
 test('AC-9: a draft that is only frontmatter voids the run', async () => {

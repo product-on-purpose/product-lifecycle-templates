@@ -123,7 +123,7 @@ by itself, most of them opened by a real defect that shipped past a green gate f
   launcher against a fake session. The Python test proves the transcript check fails each single defect and
   passes a clean run. None of them starts an agent, so they prove the harness's code and not any run. Under
   [ADR 0096](../internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), only a passing
-  transcript check on the run itself proves the run.
+  transcript check on the run itself shows what that run's agents received.
 - **The published skill surface** (`tools/check-export-surface.py`). Every other step in this list
   validates the **tree**. This one asks what a **stranger receives**, and those turned out to be
   different things: on 2026-08-08 the first ever run of `npx skills add` installed two skills, the second

@@ -143,6 +143,12 @@ export function buildInputs(opts) {
 export function buildRun(opts) {
   const o = Object.assign({}, opts || {})
   if (o.smoke) {
+    // A smoke run is one fixed shape. A supplied option that disagrees with it is refused, not overwritten, so
+    // "--smoke --generations 0" stops rather than quietly becoming one draft.
+    if (o.generations !== undefined && o.generations !== 1) throw new Error('a smoke run uses one draft per arm; drop --generations')
+    if (o.scenarios !== undefined && o.scenarios !== null && !(o.scenarios.length === 1 && o.scenarios[0] === SMOKE_SCENARIO)) {
+      throw new Error('a smoke run uses ' + SMOKE_SCENARIO + ' only; drop --scenarios')
+    }
     o.scenarios = [SMOKE_SCENARIO]
     o.generations = 1
   }
@@ -236,6 +242,8 @@ export function writeBuild(result, outDir) {
 // trusted to signal a typo.
 export function strictInt(flag, value) {
   if (typeof value !== 'string' || !/^[0-9]+$/.test(value)) throw new Error(flag + ' needs a whole number, not ' + JSON.stringify(value))
+  // A number past 2^53 rounds on conversion, so it would be validated as a different value from the one typed.
+  if (!Number.isSafeInteger(Number(value))) throw new Error(flag + ' is too large: ' + value)
   return Number(value)
 }
 

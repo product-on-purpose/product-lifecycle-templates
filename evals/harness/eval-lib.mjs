@@ -105,23 +105,33 @@ export function judgeScenario(parsed) {
   return joinSections(parsed, JUDGE_SECTIONS)
 }
 
-// A Markdown table's header cells and its body rows. The divider line is skipped.
-function tableParts(sectionText) {
-  const rows = []
+// A section's one Markdown table: its header cells and its body rows, with the divider line skipped. A section
+// holding a second table is refused. Its header and rows would otherwise be read as more rows of the first.
+function tableParts(sectionText, sectionName) {
+  const tables = []
+  let inTable = false
   for (const line of sectionText.split('\n')) {
-    if (!/^\|/.test(line) || /^\|\s*-/.test(line)) continue
-    rows.push(line.split('|').slice(1, -1).map((c) => c.trim()))
+    if (!/^\|/.test(line)) {
+      inTable = false
+      continue
+    }
+    if (!inTable) tables.push([])
+    inTable = true
+    if (/^\|\s*:?-/.test(line)) continue
+    tables[tables.length - 1].push(line.split('|').slice(1, -1).map((c) => c.trim()))
   }
+  if (tables.length > 1) throw new Error('section "' + sectionName + '" holds ' + tables.length + ' tables, not one')
+  const rows = tables[0] || []
   return { header: rows[0] || [], rows: rows.slice(1) }
 }
 
-function tableRows(sectionText) {
-  return tableParts(sectionText).rows
+function tableRows(sectionText, sectionName) {
+  return tableParts(sectionText, sectionName).rows
 }
 
 // Each probe's question and expected answer, read from the probe table.
 export function probeRows(parsed) {
-  return tableRows(parsed['Retrieval probes']).filter((r) => r.length >= 2).map((r) => ({ question: r[0], expected: r[1] }))
+  return tableRows(parsed['Retrieval probes'], 'Retrieval probes').filter((r) => r.length >= 2).map((r) => ({ question: r[0], expected: r[1] }))
 }
 
 export function distractorLines(parsed) {
@@ -194,7 +204,7 @@ export function judgeRubric(text) {
   const parts = []
   for (const name of ['Rubric criteria', 'Held-out criteria']) {
     if (!parsed[name]) throw new Error('rubric is missing its "' + name + '" section')
-    const table = tableParts(parsed[name].join('\n'))
+    const table = tableParts(parsed[name].join('\n'), name)
     const rows = table.rows
     if (!rows.length) throw new Error('rubric section "' + name + '" has no criteria table')
     for (let i = 0; i < RUBRIC_COLUMNS.length; i++) {
@@ -309,7 +319,7 @@ export function writerPrompt(arm, ctx) {
 
 // The sentence every judge reads about the length budget. One notice for every document, so nothing on an
 // individual draft says whether it was cut. It states the whole cutting rule, fallbacks included (cutText below).
-export const CUT_NOTICE = 'Every document is shown up to a shared length budget, and a longer one was cut by the same rule for every document. The cut falls at a paragraph break near the budget, or failing that at a line break, or failing that at the budget word itself. Score what is shown.'
+export const CUT_NOTICE = 'Every document is shown up to a shared length budget, and a longer one was cut by the same rule for every document. The cut falls at the last paragraph break within the budget, if that keeps all but at most the last 150 words of it; failing that at the last line break, under the same condition; and failing that at the budget word itself. Score what is shown.'
 
 // The separator that opens each artifact in a judge's prompt. Everything before the first one is the prompt's
 // head, which the build fixes per scenario and the transcript check compares (plan section 3.5, rule "prompt").
@@ -426,10 +436,16 @@ export function sentenceCaseHeading(text, names) {
 // prose after it, so it is never taken for one. A YAML comment line ("# note") is accepted only in a block that
 // opens on the document's first line. Lower down, a line starting "#" is a heading, and a block holding one is a
 // title between two thematic breaks, which stays.
+// A YAML key line, its key bare or in matching quotes: title:, "title": and 'title': are all keys.
+const YAML_KEY = /^(["']?)([A-Za-z_][A-Za-z0-9_-]*)\1:(\s|$)/
+
+// An ATX heading line, indented by up to three spaces as Markdown allows.
+const ATX_HEADING = /^ {0,3}#{1,6}\s/
+
 function isYamlShaped(lines, allowComments) {
   let keys = 0
   for (const l of lines) {
-    if (/^[A-Za-z_][A-Za-z0-9_-]*:(\s|$)/.test(l)) keys += 1
+    if (YAML_KEY.test(l)) keys += 1
     else if (/^\s+\S/.test(l) || /^-\s/.test(l) || /^\s*$/.test(l)) continue
     else if (allowComments && /^#/.test(l)) continue
     else return false
@@ -439,7 +455,7 @@ function isYamlShaped(lines, allowComments) {
 
 function removeFrontmatter(text) {
   const lines = text.split('\n')
-  const firstHeading = lines.findIndex((l) => /^#{1,6}\s/.test(l))
+  const firstHeading = lines.findIndex((l) => ATX_HEADING.test(l))
   // A block that opens on the first line may hold "# comment" lines, which would otherwise count as a heading.
   const limit = firstHeading < 0 || /^---\s*$/.test(lines[0]) ? lines.length : firstHeading
   for (let i = 0; i < limit; i++) {
@@ -449,7 +465,7 @@ function removeFrontmatter(text) {
       if (/^---\s*$/.test(lines[j])) {
         if (isYamlShaped(lines.slice(i + 1, j), i === 0)) {
           const kept = lines.slice(0, i).concat(lines.slice(j + 1))
-          return { text: kept.join('\n'), removed: true, keys: lines.slice(i + 1, j).filter((l) => /^[A-Za-z_][A-Za-z0-9_-]*:/.test(l)).map((l) => l.split(':')[0]) }
+          return { text: kept.join('\n'), removed: true, keys: lines.slice(i + 1, j).filter((l) => YAML_KEY.test(l)).map((l) => l.match(YAML_KEY)[2]) }
         }
         break
       }
@@ -499,10 +515,11 @@ export function judgeView(raw, opts) {
   let text = original.trim()
   const removed = { fence: false, frontmatter: false, frontmatterKeys: [], sourceTemplateLines: 0, markerLines: 0 }
 
-  // 1. A draft returned inside one code fence is unwrapped.
-  const fence = text.match(/^\x60\x60\x60[A-Za-z0-9_-]*\n([\s\S]*?)\n\x60\x60\x60$/)
+  // 1. A draft returned inside one code fence, of backticks or of tildes, is unwrapped. The closing fence must
+  // repeat the opening one.
+  const fence = text.match(/^(\x60{3,}|~{3,})[A-Za-z0-9_-]*\n([\s\S]*?)\n\1$/)
   if (fence) {
-    text = fence[1].trim()
+    text = fence[2].trim()
     removed.fence = true
   }
 
@@ -514,19 +531,20 @@ export function judgeView(raw, opts) {
     removed.frontmatterKeys = fm.keys
   }
 
-  // 3. Any remaining line that names a source template is removed.
+  // 3. Any remaining line that names a source template is removed, its key bare or quoted.
   text = text.split('\n').filter((l) => {
-    if (/^\s*source_template(_version)?\s*:/.test(l)) {
+    if (/^\s*(["']?)source_template(_version)?\1\s*:/.test(l)) {
       removed.sourceTemplateLines += 1
       return false
     }
     return true
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim()
 
-  // 4. Every ATX heading is put in sentence case. A closing run of "#" is dropped only after a space, as Markdown
-  // reads it, so "## C#" keeps its "#".
+  // 4. Every ATX heading, including one indented by up to three spaces as Markdown allows, is put in sentence case
+  // and written flush left. A closing run of "#" is dropped only after a space, as Markdown reads it, so "## C#"
+  // keeps its "#". Setext headings (a line underlined with "=" or "-") are left as written.
   text = text.split('\n').map((line) => {
-    const h = line.match(/^(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/)
+    const h = line.match(/^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/)
     return h ? h[1] + ' ' + sentenceCaseHeading(h[2], names) : line
   }).join('\n')
 

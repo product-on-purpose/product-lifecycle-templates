@@ -18,6 +18,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -28,6 +29,10 @@ chk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(chk)
 
 LAUNCH = chk.load_json(chk.LAUNCH_FILE)
+# The tests set the provisional flag themselves, so clearing it in launch.json after a smoke run changes no result.
+PROV = dict(LAUNCH, provisional=True)
+FINAL = dict(LAUNCH, provisional=False)
+SUCCESS = LAUNCH["structuredReturn"]["successText"]
 AGENTS = chk.load_json(chk.AGENTS_FILE)
 POLICY_SHA = hashlib.sha256(chk.lf_bytes(chk.LAUNCH_FILE)).hexdigest()
 SCRIPT = "export const meta = { name: 'fixture' }\nreturn { summary: {}, rows: [], meta: {} }\n"
@@ -48,15 +53,20 @@ def indent(text):
 
 AGENT_SPECS = [
     {"id": "a001", "label": "preflight", "role": "preflight", "model": "haiku", "resp": "claude-haiku-5-5",
-     "prompt": "This is a configuration check, not a task.\n1. List your tools."},
+     "prompt": "This is a configuration check, not a task.\n1. List your tools.",
+     "answer": {"tools": ["StructuredOutput"], "advisor": False}},
     {"id": "a002", "label": "gen1:C:" + SCENARIO, "role": "writer", "model": "sonnet", "resp": "claude-sonnet-5-5",
-     "prompt": "Your input is the brief below.\n\n===== BRIEF =====\nfacts\n===== END BRIEF ====="},
+     "prompt": "Your input is the brief below.\n\n===== BRIEF =====\nfacts\n===== END BRIEF =====",
+     "answer": "# Control draft\n\nBody of the control draft."},
     {"id": "a003", "label": "gen1:H:" + SCENARIO, "role": "writer", "model": "sonnet", "resp": "claude-sonnet-5-5",
-     "prompt": "You are producing a deliberate NEGATIVE CONTROL.\n  Use no specific numbers."},
+     "prompt": "You are producing a deliberate NEGATIVE CONTROL.\n  Use no specific numbers.",
+     "answer": "# Hollow draft\n\nBody of the hollow draft."},
     {"id": "a004", "label": "judge1/sonnet:B1:" + SCENARIO, "role": "judge", "model": "sonnet", "resp": "claude-sonnet-5-5",
-     "prompt": JUDGE_HEAD + MARK + "A =====\nControl text.\n\n" + MARK + "B =====\nHollow text."},
+     "prompt": JUDGE_HEAD + MARK + "A =====\nControl text.\n\n" + MARK + "B =====\nHollow text.",
+     "answer": {"scores": [{"artifact": "A", "R1": 4}, {"artifact": "B", "R1": 2}]}},
     {"id": "a005", "label": "judge3/opus:B1:" + SCENARIO, "role": "judge", "model": "opus", "resp": "claude-opus-5-5",
-     "prompt": JUDGE_HEAD + MARK + "A =====\nHollow text.\n\n" + MARK + "B =====\nControl text."},
+     "prompt": JUDGE_HEAD + MARK + "A =====\nHollow text.\n\n" + MARK + "B =====\nControl text.",
+     "answer": {"scores": [{"artifact": "A", "R1": 2}, {"artifact": "B", "R1": 4}]}},
 ]
 ROWS = [{"scenario": SCENARIO, "gen": 1, "session": "B", "judge": j, "arm": arm, "overall": 3} for j in (1, 3) for arm in ("C", "H")]
 
@@ -77,20 +87,25 @@ def agent_records(s):
         {"type": "api-request-shape", "agentId": s["id"], "shape": {"system": [{"type": "text", "text": "preamble"}, {"type": "text", "text": sentence}], "tools": [{"name": n} for n in offered]}},
     ]
     if s["role"] == "writer":
-        recs.append({"type": "assistant", "message": {"role": "assistant", "model": s["resp"], "content": [{"type": "text", "text": "# Doc\n\nBody."}]}})
+        recs.append({"type": "assistant", "message": {"role": "assistant", "model": s["resp"], "content": [{"type": "text", "text": s["answer"]}]}})
     else:
-        recs.append({"type": "assistant", "message": {"role": "assistant", "model": s["resp"], "content": [{"type": "tool_use", "id": "t1", "name": "StructuredOutput", "input": {}}]}})
-        recs.append({"type": "attachment", "attachment": {"type": "structured_output", "data": {}, "toolUseID": "t1"}, "rendered": None})
-        recs.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]}})
+        # The October shape: the call, then the runtime's record of the accepted answer, then its acknowledgement.
+        recs.append({"type": "assistant", "message": {"role": "assistant", "model": s["resp"], "content": [{"type": "tool_use", "id": "t1", "name": "StructuredOutput", "input": copy.deepcopy(s["answer"])}]}})
+        recs.append({"type": "attachment", "attachment": {"type": "structured_output", "data": copy.deepcopy(s["answer"]), "toolUseID": "t1"}, "rendered": None})
+        recs.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": SUCCESS}]}})
     return recs
+
+
+NOTICE = ("<task-notification>\n<task-id>tk1</task-id>\n<tool-use-id>w1</tool-use-id>\n<output-file>C:\\Temp\\tk1.output</output-file>\n"
+          "<status>completed</status>\n<summary>Workflow completed</summary>\n<result>done</result>\n</task-notification>")
 
 
 def parent_records():
     return [
         {"type": "user", "message": {"role": "user", "content": LAUNCH["launchSentence"]}},
         {"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "tool_use", "id": "w1", "name": "Workflow", "input": {"scriptPath": "C:\\Temp\\plt-eval-1\\run.workflow.mjs"}}]}},
-        {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "w1", "content": "Workflow launched in background."}]}},
-        {"type": "user", "message": {"role": "user", "content": "<task-notification>\n<task-id>w1</task-id>\n<status>completed</status>\n</task-notification>"}},
+        {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "w1", "content": "Workflow launched in background. Task ID: tk1"}]}},
+        {"type": "user", "message": {"role": "user", "content": NOTICE}},
         {"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "text", "text": "Done."}]}},
     ]
 
@@ -118,8 +133,11 @@ def clean_state():
             "expectedRowKeys": sorted(chk.row_key(r) for r in ROWS),
         },
         "parent": parent_records(),
+        "answers": {s["id"]: copy.deepcopy(s["answer"]) for s in AGENT_SPECS},
+        "journal_prefix": [],
         "journal_extra": [],
         "journal_garbage": False,
+        "no_workflow": False,
         "extra_workflows": 0,
         "no_transcript": set(),
         "no_result": set(),
@@ -136,18 +154,20 @@ def write_fixture(root, st):
     wf = session / "subagents" / "workflows" / "wf_fixture"
     wf.mkdir(parents=True)
     build.mkdir()
-    (session / "workflows" / "wf_fixture.json").write_text(json.dumps(st["workflow"]), encoding="utf-8")
+    if not st["no_workflow"]:
+        (session / "workflows" / "wf_fixture.json").write_text(json.dumps(st["workflow"]), encoding="utf-8")
     for i in range(st["extra_workflows"]):
         (session / "workflows" / ("wf_other%d.json" % i)).write_text(json.dumps(st["workflow"]), encoding="utf-8")
     if st["parent"] is not None:
         (root / "session.jsonl").write_text("\n".join(json.dumps(r) for r in st["parent"]) + "\n", encoding="utf-8")
-    journal = [json.dumps({"type": "launched"})]
+    journal = [json.dumps({"type": "launched"})] + [json.dumps(j) for j in st["journal_prefix"]]
     for s in st["specs"]:
         if s["id"] in st["unstarted"]:
             continue
         journal.append(json.dumps({"type": "started", "key": "k-" + s["id"], "agentId": s["id"], "label": s["label"]}))
         if s["id"] not in st["no_result"]:
-            journal.append(json.dumps({"type": "result", "key": "k-" + s["id"], "agentId": s["id"], "result": "done"}))
+            # The journal returns exactly what the transcript answered, as the October run's did for all 76 agents.
+            journal.append(json.dumps({"type": "result", "key": "k-" + s["id"], "agentId": s["id"], "result": st["answers"][s["id"]]}))
     journal.extend(json.dumps(j) for j in st["journal_extra"])
     if st["journal_garbage"]:
         journal.append("{not json")
@@ -173,8 +193,8 @@ def run(st, legacy=False, with_facts=False, launch=None):
     root = pathlib.Path(tempfile.mkdtemp(prefix="check-eval-run-test-"))
     try:
         session, build, raw = write_fixture(root, st)
-        rep, facts = chk.check_run(session, None if legacy else build, None, legacy, launch or LAUNCH, AGENTS,
-                                   raw_path=None if legacy else raw)
+        rep, facts = chk.check_run(session, None if legacy else build, st.get("workflow_id"), legacy, launch or PROV,
+                                   AGENTS, raw_path=None if legacy else raw)
         return (rep, facts) if with_facts else rep
     finally:
         shutil.rmtree(root, ignore_errors=True)
@@ -234,7 +254,9 @@ def journal_garbage(st):
 
 
 def two_records(st):
+    # A second record beside the one named: the check reads the named run and still fails the records rule.
     st["extra_workflows"] = 1
+    st["workflow_id"] = "wf_fixture"
 
 
 # ----- parent -----
@@ -425,17 +447,106 @@ def judge_no_return(st):
 
 def judge_two_returns(st):
     r = recs(st, "a004")
-    r.append({"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "tool_use", "id": "t2", "name": "StructuredOutput", "input": {}}]}})
-    r.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t2", "content": "ok"}]}})
+    r.append({"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "tool_use", "id": "t2", "name": "StructuredOutput", "input": copy.deepcopy(st["answers"]["a004"])}]}})
+    r.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t2", "content": SUCCESS}]}})
+
+
+# ----- added after the third Codex review: each is a counterexample the earlier check passed -----
+
+def shared_agent_id(st):
+    # One transcript certifying two writers: the second writer's start and result reuse the first writer's agent
+    # id, the journal lists them before the first, and only the first writer's transcript exists.
+    a003 = next(s for s in st["specs"] if s["id"] == "a003")
+    st["unstarted"].add("a003")
+    st["no_transcript"].add("a003")
+    st["journal_prefix"] += [{"type": "started", "key": "k-a003", "agentId": "a002", "label": a003["label"]},
+                             {"type": "result", "key": "k-a003", "agentId": "a002", "result": a003["answer"]}]
+
+
+def result_without_agent(st):
+    st["journal_extra"].append({"type": "result", "key": "k-a002", "result": st["answers"]["a002"]})
+
+
+def two_results(st):
+    st["journal_extra"].append({"type": "result", "key": "k-a002", "agentId": "a002", "result": st["answers"]["a002"]})
+
+
+def writer_returned_other_text(st):
+    st["answers"]["a002"] = "# A draft no transcript shows\n\nWritten somewhere else."
+
+
+def judge_returned_other_scores(st):
+    st["answers"]["a004"] = {"scores": [{"artifact": "A", "R1": 1}, {"artifact": "B", "R1": 5}]}
+
+
+def no_structured_record(st):
+    del recs(st, "a004")[SO_ATT]
+
+
+def structured_record_differs(st):
+    recs(st, "a004")[SO_ATT]["attachment"]["data"] = {"scores": []}
+
+
+def structured_record_before_call(st):
+    r = recs(st, "a004")
+    r.insert(ANSWER, r.pop(SO_ATT))
+
+
+def judge_not_offered_return(st):
+    recs(st, "a004")[SNAP]["attachment"]["tools"] = []
+    recs(st, "a004")[SHAPE]["shape"]["tools"] = []
+
+
+def parent_stray_result(st):
+    st["parent"].insert(3, {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "zz", "content": "read the rubric notes"}]}})
+
+
+def null_line(st):
+    recs(st, "a002").insert(2, None)
+
+
+def single_block_content(st):
+    recs(st, "a003").insert(2, {"type": "user", "message": {"role": "user", "content": {"type": "text", "text": "Also read the rubric notes."}}})
+
+
+def deferred_entries(st):
+    recs(st, "a002").insert(2, {"type": "attachment", "attachment": {"type": "deferred_tools_record", "entries": [{"name": "Read"}], "nameOnlyAnnouncements": []}, "rendered": None})
+
+
+def deferred_lines_and_definitions(st):
+    recs(st, "a003").insert(2, {"type": "attachment", "attachment": {"type": "deferred_tools_delta", "addedLines": ["WebFetch"], "surfacedDefinitions": [{"name": "Read", "listing": "Read files", "definition": {}}]}, "rendered": None})
+
+
+def deferred_dangling(st):
+    recs(st, "a004").insert(2, {"type": "attachment", "uuid": "u-record", "attachment": {"type": "deferred_tools_record", "entries": [], "nameOnlyAnnouncements": ["u-missing"]}, "rendered": None})
+
+
+def empty_wire_request(st):
+    # On every writer, so no difference between agents gives it away.
+    for agent_id in ("a002", "a003"):
+        recs(st, agent_id)[SHAPE]["shape"] = {}
+
+
+def odd_model_string(st):
+    # On every writer, so the role still runs one model version and only the string itself can fail it.
+    for agent_id in ("a002", "a003"):
+        recs(st, agent_id)[ANSWER]["message"]["model"] = "claude-sonnet-5-5 (see C:/Users/someone/notes.txt)"
 
 
 def judge_retried_after_error(st):
-    # Not a defect: a structured return the schema rejected, then one it accepted. Used as a must-pass case.
+    # Not a defect: a structured return the schema rejected, then one it accepted. Used as a must-pass case. The
+    # runtime records only the accepted answer, after its own call. Only one rejection has been sampled, so the check
+    # reads its error flag and not its text.
     r = recs(st, "a004")
-    r[SO_RESULT]["message"]["content"][0]["is_error"] = True
-    r[SO_ATT]["attachment"]["toolUseID"] = "t2"
-    r.append({"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "tool_use", "id": "t2", "name": "StructuredOutput", "input": {}}]}})
-    r.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t2", "content": "ok"}]}})
+    att = r.pop(SO_ATT)
+    rejected = r[SO_ATT]["message"]["content"][0]
+    rejected["is_error"] = True
+    rejected["content"] = "Output does not match the required schema: scores is required"
+    r[ANSWER]["message"]["content"][0]["input"] = {"score": 4}
+    r.append({"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "tool_use", "id": "t2", "name": "StructuredOutput", "input": copy.deepcopy(st["answers"]["a004"])}]}})
+    att["attachment"]["toolUseID"] = "t2"
+    r.append(att)
+    r.append({"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t2", "content": SUCCESS}]}})
 
 
 # ----- models and agent type -----
@@ -461,7 +572,7 @@ def meta_no_model(st):
 
 
 CASES = [
-    ("records", "two workflow records in the session", two_records),
+    ("records", "a second workflow record beside the one named", two_records),
     ("records", "an unreadable journal line", journal_garbage),
     ("parent", "no transcript for the launching session", parent_missing),
     ("parent", "a launching session that called another tool", parent_extra_tool),
@@ -518,6 +629,24 @@ CASES = [
     ("models", "an answer that names no model", answer_unnamed),
     ("agent-type", "a writer run as the default subagent", wrong_agent_type),
     ("agent-type", "an agent with no requested model", meta_no_model),
+    # Added after the third Codex review; the earlier check passed every one of these.
+    ("roster", "one agent id started under two labels", shared_agent_id),
+    ("roster", "a result that names no agent", result_without_agent),
+    ("roster", "two results for one agent", two_results),
+    ("roster", "a writer whose returned draft is not its transcript's answer", writer_returned_other_text),
+    ("roster", "a judge whose returned scores are not its structured answer", judge_returned_other_scores),
+    ("tools", "a judge with no recorded structured answer", no_structured_record),
+    ("tools", "a recorded structured answer that differs from its call", structured_record_differs),
+    ("tools", "a structured answer recorded before its call", structured_record_before_call),
+    ("tools", "a judge not offered the structured return", judge_not_offered_return),
+    ("parent", "a tool result that answers no call of the launching session", parent_stray_result),
+    ("extra-messages", "a transcript line that parses to null", null_line),
+    ("extra-messages", "a user message whose content is one block, not a list", single_block_content),
+    ("attachments", "a tool offered through a deferred record's entries", deferred_entries),
+    ("attachments", "tools offered through a deferred listing's lines and definitions", deferred_lines_and_definitions),
+    ("attachments", "a deferred record pointing at an announcement the transcript does not hold", deferred_dangling),
+    ("system-prompt", "an empty wire request", empty_wire_request),
+    ("models", "a model string that is not a model id", odd_model_string),
 ]
 
 
@@ -562,6 +691,24 @@ def special_cases():
     check(not wrong and roles == ["judge", "judge", "preflight", "writer", "writer"] and not rep.ok(),
           "a legacy unframed run reads every agent, infers roles, and reports the silences as not recorded",
           "a legacy unframed run: wrong statuses %s, roles %s" % (wrong, roles))
+    # Its details name every agent, and with no label to use they must name each by a digest of its id.
+    public = json.dumps(chk.payload(rep, facts))
+    ids = re.findall(r"(?<![0-9a-f])a00[1-5](?![0-9a-f])", public)
+    check(not ids and "an unlabelled agent (sha256" in public,
+          "a legacy report names an unlabelled agent by a digest of its id, never by the id",
+          "a legacy report shows agent ids %s" % sorted(set(ids)))
+
+    # With no roster, a legacy check shows a recorded label only when it has the harness's own shape.
+    def legacy_labels(s):
+        s["specs"] = [dict(x, label="gen1:H:C:/Users/someone/secret") if x["id"] == "a003" else x for x in s["specs"]]
+        for a in ("a002", "a003"):
+            s["meta"][a]["agentType"] = "workflow-subagent"
+    rep, facts = run(defect(legacy_labels), legacy=True, with_facts=True)
+    public = json.dumps(chk.payload(rep, facts))
+    leaked = [x for x in ("someone", "secret") if x in public]
+    check(not leaked and ("gen1:C:" + SCENARIO) in public and "an unrecognised label (sha256" in public,
+          "a legacy report shows a label of the harness's shape and only a digest of any other",
+          "legacy labels: public report leaks %s, or lost the plain label" % leaked)
 
     rep = run(defect(judge_retried_after_error))
     check(rep.ok(), "a judge whose first structured return was rejected and second accepted passes",
@@ -593,6 +740,55 @@ def special_cases():
     kept = [x for x in ("staged crawl", "mention the template", "a002") if x in local]
     check(not leaked and len(kept) == 3, "the public report holds no agent id or message text, and the local report holds both",
           "privacy: public report leaks %s; local report keeps %s" % (leaked, kept))
+
+    # Privacy of runtime-supplied names: a label off the roster and a model field that carry a path reach the
+    # public report only as digests.
+    def odd_names(s):
+        odd_model_string(s)
+        s["specs"] = [dict(x, label="gen1:H:C:/Users/someone/secret") if x["id"] == "a003" else x for x in s["specs"]]
+    rep, facts = run(defect(odd_names), with_facts=True)
+    public = json.dumps(chk.payload(rep, facts))
+    leaked = [x for x in ("someone", "secret", "notes.txt") if x in public]
+    check(not leaked and rep.status["models"] == "FAIL" and rep.status["roster"] == "FAIL",
+          "a label off the roster and an unrecognised model string reach the public report only as digests",
+          "privacy of names: public report leaks %s; models %s, roster %s" % (leaked, rep.status["models"], rep.status["roster"]))
+
+    # The policy flag: the clean fixture passes under a final policy too, so clearing the flag after a smoke run
+    # cannot void a clean run by itself.
+    rep = run(clean_state(), launch=FINAL)
+    check(rep.ok(), "the clean fixture passes under a final policy",
+          "the clean fixture under a final policy fails: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
+
+    # A wire request recorded twice is the same evidence twice, not a second system prompt.
+    def twice(s):
+        s["records"]["a002"].insert(SHAPE + 1, copy.deepcopy(s["records"]["a002"][SHAPE]))
+    rep = run(defect(twice))
+    check(rep.ok(), "an identical wire request recorded twice passes",
+          "an identical wire request recorded twice fails: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
+
+    # Formats the smoke run has yet to confirm under -p: recorded while provisional, failed once final.
+    formats = [
+        ("parent", "a notification that is only the opening tag", lambda s: s["parent"][3]["message"].__setitem__("content", "<task-notification>")),
+        ("parent", "a notification for another task", lambda s: s["parent"][3]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
+        ("parent", "a Workflow result with no task id", lambda s: s["parent"][2]["message"]["content"][0].__setitem__("content", "Workflow launched in background.")),
+        ("tools", "a structured return acknowledged with other text", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", "ok")),
+    ]
+    for rule, desc, fn in formats:
+        st = defect(fn)
+        rep, facts = run(st, with_facts=True)
+        rep_final = run(st, launch=FINAL)
+        others = sorted(k for k, v in rep_final.status.items() if v != "PASS" and k != rule)
+        check(rep.ok() and facts.get("policyDifferences") and rep_final.status[rule] == "FAIL" and not others,
+              "%s is recorded while provisional and fails %s once final" % (desc, rule),
+              "%s: provisional ok %s, recorded %s; final %s, others failing %s" % (desc, rep.ok(), bool(facts.get("policyDifferences")), rep_final.status[rule], others))
+
+    # A check that cannot read the run fails every rule, rather than leaving the unread ones passing.
+    for desc, fn in (("no workflow record", lambda s: s.__setitem__("no_workflow", True)),
+                     ("two workflow records and none named", lambda s: s.__setitem__("extra_workflows", 1))):
+        rep = run(defect(fn))
+        passing = [k for k, v in rep.status.items() if v != "FAIL"]
+        check(not passing, "a session with %s fails every rule" % desc,
+              "a session with %s left these rules not failing: %s" % (desc, passing))
     return failures
 
 

@@ -19,7 +19,11 @@ import { cleanEnv, claudeArgs, parseArgs, plan, policyProvisional, runEval, AGEN
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
 const LAUNCH = JSON.parse(readFileSync(join(HERE, 'launch.json'), 'utf8'))
+// Each test names the policy state it needs, so clearing the flag in launch.json after the smoke run breaks none.
+const PROV = Object.assign({}, LAUNCH, { provisional: true })
 const FINAL = Object.assign({}, LAUNCH, { provisional: false })
+const REVIEWED = ['2026-08-08_matched-rerun_run1', '2026-08-08_matched-rerun_run2', '2026-08-08_pilot',
+  '2026-08-21_first-runnable', '2026-09-03_two-scenario', '2026-10-23_four-scenario']
 const sha = (text) => createHash('sha256').update(text, 'utf8').digest('hex')
 
 function tempRoot() {
@@ -39,9 +43,11 @@ function fakeSession(root, opts) {
       const dir = join(root, 'config', 'projects', project, sessionId, 'workflows')
       mkdirSync(dir, { recursive: true })
       const record = { runId: 'wf_fake', args: null, script: 'x' }
-      if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C' }], meta: { harnessVersion: 2, complete: true } }
+      const note = opts.leakyNote ? 'see ' + o.cwd : 'fine'
+      if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C', notes: note }], meta: { harnessVersion: 2, complete: true } }
       writeFileSync(join(dir, 'wf_fake.json'), opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
     }
+    if (opts.stdout !== undefined) return { status: 0, stdout: opts.stdout }
     return { status: 0, stdout: JSON.stringify({ session_id: sessionId, total_cost_usd: 1.25 }) }
   }
   return { spawnClaude: spawnClaude, calls: calls }
@@ -62,6 +68,8 @@ function fakeCheck(passes) {
 
 function deps(root, extra) {
   return Object.assign({
+    launch: PROV,
+    home: join(root, 'home'),
     resultsDir: join(root, 'results'),
     localDir: join(root, 'local'),
     buildRoot: join(root, 'build'),
@@ -79,6 +87,12 @@ function deps(root, extra) {
 function publicFiles(root, name, smoke) {
   const dir = smoke ? join(root, 'local', name) : join(root, 'results')
   return readdirSync(dir).filter((f) => f.startsWith(name)).map((f) => ({ name: f, text: readFileSync(join(dir, f), 'utf8') }))
+}
+
+// A private string in each form a JSON file could hold it: as written, with forward slashes, and with each
+// backslash escaped, which is how JSON.stringify writes a Windows path.
+function forms(s) {
+  return [s, s.split('\\').join('/'), s.split('\\').join('\\\\')]
 }
 
 test('the launch arguments switch off each channel the plan names', () => {
@@ -105,9 +119,13 @@ test('the session environment drops every parent-session and model-choosing vari
 test('the launcher refuses a bad name, a policy not explicitly final, a dirty tree, a used name and a malformed number', () => {
   const root = tempRoot()
   try {
-    const d = deps(root)
+    const d = deps(root, { launch: PROV })
     assert.throws(() => plan({ name: 'two-scenario', smoke: true }, d), /--out needs a name/)
     assert.throws(() => plan({ name: '2027-01-15_x' }, d), /provisional/)
+    for (const minutes of [0, 481, -1, 1.5]) {
+      assert.throws(() => plan({ name: '2027-01-15_t', smoke: true, timeoutMinutes: minutes }, d), /timeout-minutes/, String(minutes))
+    }
+    assert.throws(() => parseArgs(['--generations', '9007199254740993']), /too large/)
     const keyless = Object.assign({}, LAUNCH)
     delete keyless.provisional
     assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: keyless })), /provisional/)
@@ -118,7 +136,8 @@ test('the launcher refuses a bad name, a policy not explicitly final, a dirty tr
     mkdirSync(join(root, 'results'), { recursive: true })
     writeFileSync(join(root, 'results', '2027-01-15_x_raw.json'), '{}')
     assert.throws(() => plan({ name: '2027-01-15_x' }, deps(root, { launch: FINAL })), /already exists/)
-    assert.doesNotThrow(() => plan({ name: '2027-01-15_y', smoke: true }, deps(root, { gitStatus: () => ' M a.md' })))
+    assert.doesNotThrow(() => plan({ name: '2027-01-15_y', smoke: true }, deps(root, { launch: PROV, gitStatus: () => ' M a.md' })))
+    assert.doesNotThrow(() => plan({ name: '2027-01-15_y', timeoutMinutes: 480 }, deps(root, { launch: FINAL })))
     assert.throws(() => parseArgs(['--generations', 'two']), /whole number/)
     assert.throws(() => parseArgs(['--timeout-minutes', '-5']), /whole number/)
   } finally {
@@ -159,7 +178,7 @@ test('a smoke run starts one clean session and writes its three files and the lo
     assert.equal(prov.policyProvisional, true)
     assert.ok(prov.envRemoved.includes('CLAUDE_CODE_USER_EMAIL'))
     // Nothing that identifies this machine or this session goes into the provenance record.
-    for (const secret of [sessionId, 'wf_fake', 'someone@example.com', root, root.split('\\').join('/'), 'C--somewhere']) {
+    for (const secret of [sessionId, 'wf_fake', 'someone@example.com', 'C--somewhere'].concat(forms(root))) {
       assert.ok(!provText.includes(secret), 'provenance holds ' + secret)
     }
     const ids = JSON.parse(readFileSync(join(root, 'local', '2027-01-15_smoke_ids.json'), 'utf8'))
@@ -205,10 +224,12 @@ test('a session that leaves no folder, two folders or an unreadable record is vo
     const failed = runEval({ name: '2027-01-15_fail', smoke: true }, deps(root, { spawnClaude: fakeSession(root, {}).spawnClaude, runCheck: fakeCheck(false).runCheck }))
     assert.equal(failed.verdict, 'void')
     assert.ok(failed.problems.includes('the transcript check failed'))
-    // A void run's public files name no session, no workflow and no folder on this machine.
+    // A void run's raw rows stay on this machine, and its public files name no session, workflow or local folder.
+    assert.ok(!existsSync(join(root, 'local', '2027-01-15_fail', '2027-01-15_fail_raw.json')))
+    assert.ok(existsSync(join(root, 'local', '2027-01-15_fail_raw-staged.json')))
     const sessionId = JSON.parse(readFileSync(join(root, 'local', '2027-01-15_fail_ids.json'), 'utf8')).sessionId
     for (const f of publicFiles(root, '2027-01-15_fail', true)) {
-      for (const secret of [sessionId, 'wf_fake', root, root.split('\\').join('/'), 'C--somewhere']) {
+      for (const secret of [sessionId, 'wf_fake', 'C--somewhere'].concat(forms(root))) {
         assert.ok(!f.text.includes(secret), f.name + ' holds ' + secret)
       }
     }
@@ -247,6 +268,51 @@ test('a bad option stops before the name is reserved; a failure after it still w
     assert.equal(r.verdict, 'void')
     assert.ok(r.problems.some((p) => /launcher stopped/.test(p)))
     assert.ok(existsSync(join(root, 'local', '2027-01-15_stray', '2027-01-15_stray_provenance.json')))
+    // A smoke run is one fixed shape; an option that disagrees with it is refused before anything is reserved.
+    assert.throws(() => runEval({ name: '2027-01-15_zero', smoke: true, generations: 0 }, deps(root)), /one draft per arm/)
+    assert.throws(() => runEval({ name: '2027-01-15_wide', smoke: true, scenarios: ['prd-001'] }, deps(root)), /drop --scenarios/)
+    assert.ok(!existsSync(join(root, 'local', '2027-01-15_zero_ids.json')))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('output that parses but is not an object, or a session folder inside the repository, voids the run with provenance', () => {
+  const root = tempRoot()
+  try {
+    const r = runEval({ name: '2027-01-15_null', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { stdout: 'null' }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.equal(r.verdict, 'void')
+    assert.ok(r.problems.includes('the session printed no readable result'), r.problems.join('; '))
+    const prov = JSON.parse(readFileSync(join(root, 'local', '2027-01-15_null', '2027-01-15_null_provenance.json'), 'utf8'))
+    assert.equal(prov.reportedCostUsd, null)
+
+    // A temp folder that resolves inside the checkout, as a TEMP variable pointing into it would give.
+    mkdirSync(join(REPO, '_local'), { recursive: true })
+    let insideDir = null
+    try {
+      const inside = runEval({ name: '2027-01-15_inside', smoke: true }, deps(root, {
+        makeCwd: () => (insideDir = mkdtempSync(join(REPO, '_local', 'cwd-test-'))),
+        spawnClaude: fakeSession(root, {}).spawnClaude,
+        runCheck: fakeCheck(true).runCheck,
+      }))
+      assert.equal(inside.verdict, 'void')
+      assert.ok(inside.problems.includes('the launcher stopped: ECWDINREPO'), inside.problems.join('; '))
+    } finally {
+      if (insideDir) rmSync(insideDir, { recursive: true, force: true })
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('raw rows that repeat a local path stay on this machine even when the check passes', () => {
+  const root = tempRoot()
+  try {
+    const r = runEval({ name: '2027-01-15_leak', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { leakyNote: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.equal(r.verdict, 'void')
+    assert.ok(r.problems.some((p) => /path or id from this machine/.test(p)), r.problems.join('; '))
+    assert.ok(!existsSync(join(root, 'local', '2027-01-15_leak', '2027-01-15_leak_raw.json')))
+    assert.ok(existsSync(join(root, 'local', '2027-01-15_leak_raw-staged.json')))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -343,9 +409,9 @@ test('analyze cannot be bypassed by a bare array, a missing meta, or a version w
 })
 
 test('analyze still reads each of the six reviewed pre-version-2 files, as the pilot-comparable comparison', () => {
-  const files = readdirSync(join(REPO, 'evals', 'results')).filter((f) => /_raw\.json$/.test(f)).sort()
-  assert.equal(files.length, 6, files.join(', '))
-  for (const f of files) {
+  // The six are named, not counted, so the first version-2 raw file in evals/results does not break this test.
+  for (const name of REVIEWED) {
+    const f = name + '_raw.json'
     const r = analyze(['evals/results/' + f], REPO)
     assert.equal(r.status, 0, f + ': ' + r.stderr)
     assert.match(r.stdout, /pilot-comparable/, f)

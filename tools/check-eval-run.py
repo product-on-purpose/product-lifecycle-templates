@@ -46,9 +46,9 @@ TASK = "computed task"
 
 RULES = [
     ("records", "The session holds exactly the one workflow record being checked, and its journal reads cleanly"),
-    ("parent", "The launching session got only the launch sentence and made one Workflow call, on the run script, with no args"),
+    ("parent", "The launching session got only the launch sentence, its one Workflow call's result and the completion notice, and made that one call, on the run script, with no args"),
     ("result", "The run returned harness version 2, reported itself complete, and returned exactly the expected rows"),
-    ("roster", "Every rostered agent ran once and returned, and no other agent ran"),
+    ("roster", "Every rostered agent ran once under its own id and returned the answer its transcript shows, and no other agent ran"),
     ("args-and-script", "The run had no args, its script is the built script byte for byte, and the build used this launch policy"),
     ("launch-message", "Each agent's relayed request is the launch sentence, exactly once, in a well-formed frame"),
     ("prompt", "Each agent's computed task is the prompt the build computed for it, exactly once, in a well-formed frame"),
@@ -57,8 +57,8 @@ RULES = [
     ("agent-type", "Each agent ran as its role's agent type, on the model the roster requested"),
     ("system-prompt", "Each recorded system prompt holds its role's sentence and no forbidden text, and one role on one model got one prompt"),
     ("advisor", "No record carries an advisor field, call, result or offer"),
-    ("tools", "Writers were offered and called no tool; judges and the preflight were offered only the structured return and used it once"),
-    ("models", "Each response ran on its role's model family, each role ran one model version, and each answer names its model"),
+    ("tools", "Writers were offered and called no tool; judges and the preflight were offered only the structured return, used it once, and the runtime recorded that answer"),
+    ("models", "Each response ran on a recognisable model in its role's family, each role ran one model version, and each answer names its model"),
 ]
 
 PER_AGENT_RULES = ["launch-message", "prompt", "extra-messages", "attachments", "agent-type", "system-prompt",
@@ -88,9 +88,11 @@ def load_jsonl(path):
         if not line:
             continue
         try:
-            out.append(json.loads(line))
+            obj = json.loads(line)
         except json.JSONDecodeError:
-            out.append({"type": "__unreadable__"})
+            obj = None
+        # A line that parses to null, a number or a list is no record either, and reading a field from it would throw.
+        out.append(obj if isinstance(obj, dict) else {"type": "__unreadable__"})
     return out
 
 
@@ -136,13 +138,21 @@ def unindent_strict(body):
     return ok, "\n".join(out)
 
 
+def message_of(rec):
+    m = rec.get("message")
+    return m if isinstance(m, dict) else {}
+
+
 def message_parts(rec):
     """A user record's text messages, tool results and any other content blocks."""
-    content = (rec.get("message") or {}).get("content")
+    content = message_of(rec).get("content")
     if isinstance(content, str):
         return [content], [], []
     texts, results, others = [], [], []
-    if isinstance(content, list):
+    if not isinstance(content, list):
+        # A single block, or no content at all, is not a shape the runtime writes; it is reported, not skipped.
+        others.append({"type": "content of type %s" % type(content).__name__})
+    else:
         for b in content:
             if not isinstance(b, dict):
                 others.append({"type": type(b).__name__})
@@ -156,7 +166,7 @@ def message_parts(rec):
 
 
 def blocks(rec):
-    content = (rec.get("message") or {}).get("content")
+    content = message_of(rec).get("content")
     return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
 
 
@@ -223,6 +233,84 @@ def system_text(system):
     return str(system)
 
 
+def result_text(content):
+    """A tool result's content as one string. Text blocks are joined; any other block makes the whole content its
+    JSON, so it can never equal an expected acknowledgement by accident."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list) and all(isinstance(b, dict) and b.get("type") == "text" for b in content):
+        return "\n".join(b.get("text", "") for b in content)
+    return json.dumps(content)
+
+
+def ident(value):
+    """A tool call or result id as a dict key. The runtime writes strings; anything else is kept comparable."""
+    return value if isinstance(value, str) or value is None else json.dumps(value, sort_keys=True)
+
+
+# A runtime-supplied string reaches a published report only when it has the shape of the plain name it should be.
+# Anything else is shown as a digest, so a path, an address or a sentence planted in a model, label or type field
+# never reaches evals/results/.
+MODEL_NAME = re.compile(r"^claude-(opus|sonnet|haiku)(-\d+){1,3}(-\d{8})?$")
+TOOL_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,59}$")
+WORD = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,47}$")
+# The shapes eval-lib.mjs gives a label: preflight, gen<n>:<arm>:<scenario>, judge<n>/<model>:<session><gen>:<scenario>.
+# A legacy check has no roster to hold labels against, so it shows a recorded label only when it has one of them.
+HARNESS_LABEL = re.compile(r"^(preflight|gen\d{1,3}:[A-Za-z]{1,12}:[a-z][a-z0-9-]{0,63}"
+                           r"|judge\d{1,3}/[a-z]{1,10}:[A-Za-z]{1,3}\d{1,3}:[a-z][a-z0-9-]{0,63})$")
+
+
+def public_name(label, roster):
+    """How a label the runtime recorded appears in a report: as itself when the roster holds it, or, with no roster,
+    when it has the harness's own shape; otherwise only as a digest."""
+    if not isinstance(label, str) or not label:
+        return "an unlabelled agent"
+    if roster is not None:
+        return label if label in roster else "an agent off the roster (%s)" % digest(label)
+    return label if HARNESS_LABEL.match(label) else "an unrecognised label (%s)" % digest(label)
+
+
+def shown(value, pattern):
+    if value is None:
+        return "nothing recorded"
+    if isinstance(value, str) and pattern.match(value) and "__" not in value:
+        return value
+    return "unrecognised (%s)" % digest(value if isinstance(value, str) else json.dumps(value))
+
+
+def shown_model(value):
+    return shown(value, MODEL_NAME)
+
+
+def shown_tool(value):
+    return shown(value, TOOL_NAME)
+
+
+def shown_word(value):
+    return shown(value, WORD)
+
+
+def listed_names(att):
+    """Every tool name a deferred listing offers, from every field that can carry one, and a count of the entries
+    that hold no readable name. addedLines has held the same names as addedNames on every record read so far."""
+    names, unreadable = [], 0
+    for k in ("addedNames", "addedLines", "surfacedNames", "readdedNames", "names"):
+        values = att.get(k) or []
+        for n in values if isinstance(values, list) else [values]:
+            if isinstance(n, str):
+                names.append(n)
+            else:
+                unreadable += 1
+    for k in ("surfacedDefinitions", "entries"):
+        values = att.get(k) or []
+        for d in values if isinstance(values, list) else [values]:
+            if isinstance(d, dict) and isinstance(d.get("name"), str):
+                names.append(d["name"])
+            else:
+                unreadable += 1
+    return names, unreadable
+
+
 class Report:
     def __init__(self):
         self.status = {key: PASS for key, _ in RULES}
@@ -248,39 +336,52 @@ class Report:
             self.status[rule] = UNRECORDED
         self._note(rule, detail)
 
+    def not_checked(self, why):
+        """A check that stops early has read nothing for the rules it never reached, so none of them may pass."""
+        for key, _ in RULES:
+            if self.status[key] == PASS:
+                self.fail(key, "not checked, because " + why)
+
     def ok(self):
         return all(v == PASS for v in self.status.values())
 
 
-def check_parent(rep, path, launch, private):
+def differs(rep, facts, provisional, rule, detail):
+    """A format the policy has not yet confirmed on the launch CLI, such as a notification's shape. While the policy
+    is provisional a difference is recorded for the maintainer's review; once the policy is final it fails."""
+    seen = facts.setdefault("policyDifferences", {})
+    seen[detail] = seen.get(detail, 0) + 1
+    if not provisional:
+        rep.fail(rule, detail)
+
+
+def check_parent(rep, path, launch, private, provisional, facts):
     """The launching session: the one place a run's own instructions come from. It must have received only the
-    launch sentence, then runtime notifications, and made exactly one Workflow call on the run script, no args."""
+    launch sentence, the one result of its one Workflow call, and the run's completion notice, and made exactly
+    that one Workflow call, on the run script, with no args."""
     if not path.exists():
         rep.fail("parent", "the launching session's transcript is missing")
         return
     parent = launch["parent"]
-    texts, calls = [], []
+    texts, calls, results = [], [], []
     for rec in load_jsonl(path):
         if rec.get("type") == "__unreadable__":
             rep.fail("parent", "the launching session's transcript has an unreadable line")
         if rec.get("type") == "user":
-            t, _, others = message_parts(rec)
+            t, r, others = message_parts(rec)
             texts.extend(t)
+            results.extend(r)
             for o in others:
-                rep.fail("parent", "the launching session received a %s block" % str(o.get("type"))[:40])
+                rep.fail("parent", "the launching session received a %s block" % shown_word(o.get("type")))
         elif rec.get("type") == "assistant":
             for b in blocks(rec):
                 if b.get("type") in ("tool_use", "server_tool_use"):
                     calls.append(b)
     if not texts or texts[0].strip() != launch["launchSentence"]:
         rep.fail("parent", "the launching session's first message is not the launch sentence (%s)" % digest(texts[0] if texts else ""))
-    for t in texts[1:]:
-        if not t.lstrip().startswith(parent["notificationPrefix"]):
-            rep.fail("parent", "the launching session received another message (%s)" % digest(t))
-            private.setdefault("parentMessages", []).append(t)
     for c in calls:
         if c.get("name") not in parent["tools"]:
-            rep.fail("parent", "the launching session called %s" % str(c.get("name"))[:60])
+            rep.fail("parent", "the launching session called %s" % shown_tool(c.get("name")))
     workflow_calls = [c for c in calls if c.get("name") == "Workflow"]
     if len(workflow_calls) != 1:
         rep.fail("parent", "the launching session made %d Workflow calls, not 1" % len(workflow_calls))
@@ -290,9 +391,40 @@ def check_parent(rep, path, launch, private):
         if re.split(r"[\\/]", script_path)[-1] != launch["scriptName"]:
             rep.fail("parent", "the Workflow call did not name %s as its scriptPath" % launch["scriptName"])
         for key in sorted(set(inp) - {"scriptPath", "args", "description", "title"}):
-            rep.fail("parent", "the Workflow call passed %s" % key)
+            rep.fail("parent", "the Workflow call passed %s" % shown_word(key))
         if inp.get("args") not in (None, {}):
             rep.fail("parent", "the Workflow call passed args")
+
+    # The only tool result the session may receive is the one answering its one Workflow call. A result for any
+    # other id is content from somewhere else, whatever it says.
+    call_id = ident(workflow_calls[0].get("id")) if len(workflow_calls) == 1 else None
+    answering = [r for r in results if call_id is not None and ident(r.get("tool_use_id")) == call_id]
+    if len(results) != 1 or len(answering) != 1:
+        rep.fail("parent", "the launching session received %d tool results, %d of them answering its Workflow call; it should receive exactly that one" % (len(results), len(answering)))
+    task_id = None
+    if answering:
+        if answering[0].get("is_error"):
+            rep.fail("parent", "the Workflow call was refused")
+        found = re.search(parent["launchResultTaskId"], result_text(answering[0].get("content")))
+        task_id = found.group(1) if found else None
+    if task_id is None:
+        differs(rep, facts, provisional, "parent", "the Workflow call's result names no task id in the expected form")
+
+    # Every later message must be this run's completion notice: the notification frame, closed, naming this run's
+    # task id and this Workflow call, with a completed status. A bare opening tag is not enough.
+    notices = 0
+    for t in texts[1:]:
+        if not t.lstrip().startswith(parent["notificationPrefix"]):
+            rep.fail("parent", "the launching session received another message (%s)" % digest(t))
+            private.setdefault("parentMessages", []).append(t)
+            continue
+        notices += 1
+        want = [s.replace("{taskId}", task_id or "").replace("{callId}", call_id or "") for s in parent["notificationMustContain"]]
+        if not t.rstrip().endswith(parent["notificationSuffix"]) or not all(w in t for w in want):
+            differs(rep, facts, provisional, "parent", "a notification is not this run's completion notice (%s)" % digest(t))
+            private.setdefault("parentMessages", []).append(t)
+    if notices != 1:
+        differs(rep, facts, provisional, "parent", "the launching session received %d completion notices, not 1" % notices)
 
 
 def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launch=None, agents_def=None, raw_path=None,
@@ -318,92 +450,124 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
         else:
             rep.fail(rule, detail)
 
+    def stop(detail):
+        rep.fail("records", detail)
+        rep.not_checked("the run's records could not be read")
+        return rep, facts
+
     # Records
     records = sorted((session_dir / "workflows").glob("wf_*.json"))
     if workflow_id:
         chosen = [r for r in records if r.stem == workflow_id]
         if not chosen:
-            rep.fail("records", "no workflow record by that id")
-            return rep, facts
+            return stop("no workflow record by that id")
         if len(records) != 1:
             rep.fail("records", "the session holds %d workflow records, not one" % len(records))
     else:
         if len(records) != 1:
-            rep.fail("records", "the session holds %d workflow records; name one with --workflow" % len(records))
-            return rep, facts
+            return stop("the session holds %d workflow records; name one with --workflow" % len(records))
         chosen = records
     record_path = chosen[0]
     try:
         record = load_json(record_path)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        rep.fail("records", "the workflow record cannot be read")
-        return rep, facts
+        return stop("the workflow record cannot be read")
+    if not isinstance(record, dict):
+        return stop("the workflow record is not an object")
     wf_dir = session_dir / "subagents" / "workflows" / record_path.stem
     if not (wf_dir / "journal.jsonl").exists():
-        rep.fail("records", "the workflow record has no journal")
-        return rep, facts
+        return stop("the workflow record has no journal")
 
     # Build
     build = None
     if build_dir and not legacy:
         build_path = pathlib.Path(build_dir) / "build.json"
-        build = load_json(build_path) if build_path.exists() else {}
-        facts["smoke"] = bool((build.get("build") or {}).get("smoke"))
+        try:
+            build = load_json(build_path) if build_path.exists() else {}
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            build = {}
+        if not isinstance(build, dict):
+            build = {}
+        facts["smoke"] = bool((build.get("build") or {}).get("smoke")) if isinstance(build.get("build"), dict) else False
 
     # Parent
     if legacy:
         rep.unrecorded("parent", "a legacy run was launched from a working session, so its parent is not checked")
     else:
-        check_parent(rep, session_dir.parent / (session_dir.name + ".jsonl"), launch, private)
+        check_parent(rep, session_dir.parent / (session_dir.name + ".jsonl"), launch, private, provisional, facts)
 
     # Result
-    result = record.get("result") or {}
-    meta = result.get("meta") or {}
+    result = record.get("result") if isinstance(record.get("result"), dict) else {}
+    meta = result.get("meta") if isinstance(result.get("meta"), dict) else {}
+    rows = result.get("rows") if isinstance(result.get("rows"), list) else []
     if meta.get("harnessVersion") != 2:
-        rep.fail("result", "harness version %r, not 2" % meta.get("harnessVersion"))
+        rep.fail("result", "harness version %s, not 2" % shown_word(str(meta.get("harnessVersion"))))
     if meta.get("complete") is not True:
-        rep.fail("result", "the run did not report itself complete (%d problems)" % len(meta.get("problems") or []))
+        problems = meta.get("problems")
+        rep.fail("result", "the run did not report itself complete (%d problems)" % (len(problems) if isinstance(problems, list) else 0))
     prompt_hashes = meta.get("promptHashes") if isinstance(meta.get("promptHashes"), dict) else None
     if raw_path:
         # The raw file the launcher wrote must hold exactly the result the runtime recorded.
         facts["rawSha256"] = raw_sha256(raw_path)
-        if load_json(raw_path) != result:
+        if load_json(raw_path) != record.get("result"):
             rep.fail("result", "the raw results file differs from the workflow record's result")
     if build is not None:
         want_rows = build.get("expectedRowKeys")
-        got_rows = sorted(row_key(r) for r in (result.get("rows") or []) if isinstance(r, dict))
+        got_rows = sorted(row_key(r) for r in rows if isinstance(r, dict))
         if not isinstance(want_rows, list):
             rep.fail("result", "the build records no expected rows")
-        elif got_rows != sorted(want_rows) or len(got_rows) != len(result.get("rows") or []):
-            rep.fail("result", "the run returned %d rows that are not the %d expected" % (len(result.get("rows") or []), len(want_rows)))
+        elif got_rows != sorted(want_rows) or len(got_rows) != len(rows):
+            rep.fail("result", "the run returned %d rows that are not the %d expected" % (len(rows), len(want_rows)))
     else:
         rep.unrecorded("result", "no build record, so the rows cannot be reconciled")
 
     # Journal
-    started, results = [], {}
+    started, results, result_counts = [], {}, {}
     journal = load_jsonl(wf_dir / "journal.jsonl")
     for rec in journal:
         if rec.get("type") == "__unreadable__":
             rep.fail("records", "the journal has an unreadable line")
-        elif rec.get("type") == "started" and rec.get("agentId"):
-            started.append((rec.get("key"), rec["agentId"], rec.get("label")))
+        elif rec.get("type") == "started":
+            if isinstance(rec.get("agentId"), str) and rec["agentId"]:
+                started.append((rec.get("key"), rec["agentId"], rec.get("label")))
+            else:
+                rep.fail("roster", "the journal started an agent with no id")
+    # One agent id is one transcript. Two starts under one id would let one transcript stand for two agents, so a
+    # repeated id fails the run rather than being resolved to either label.
+    id_counts = {}
+    for _, agent_id, _ in started:
+        id_counts[agent_id] = id_counts.get(agent_id, 0) + 1
+    for n in sorted(n for n in id_counts.values() if n > 1):
+        rep.fail("roster", "one agent id was started %d times" % n)
     # A result is matched to its agent by key and agent id together, so a result under a reused key cannot stand in
-    # for an agent that never returned. An older runtime wrote no agent id on results; the key alone then decides.
+    # for an agent that never returned. Only the September runtime wrote results with no agent id, so only a legacy
+    # check falls back to the key alone.
     agent_of_key = {}
     for key, agent_id, _ in started:
         agent_of_key.setdefault(key, agent_id)
     for rec in journal:
-        if rec.get("type") == "result" and rec.get("key"):
-            results[(rec["key"], rec.get("agentId") or agent_of_key.get(rec["key"]))] = rec.get("result")
+        if rec.get("type") != "result":
+            continue
+        agent_id = rec.get("agentId")
+        if not rec.get("key"):
+            rep.fail("roster", "the journal holds a result with no key")
+            continue
+        if agent_id is None:
+            if not legacy:
+                rep.fail("roster", "the journal holds a result that names no agent")
+                continue
+            agent_id = agent_of_key.get(rec["key"])
+        k = (rec["key"], ident(agent_id))
+        result_counts[k] = result_counts.get(k, 0) + 1
+        results[k] = rec.get("result")
+    for n in sorted(n for n in result_counts.values() if n > 1):
+        rep.fail("roster", "one agent has %d results in the journal" % n)
     label_of = {agent_id: label for _, agent_id, label in started}
+    key_of = {agent_id: key for key, agent_id, _ in started}
     started_ids = set(label_of)
     for (key, agent_id) in results:
         if agent_id not in started_ids:
             rep.fail("roster", "the journal holds a result for an agent it never started")
-    # An agent the journal started must have left a transcript, or every per-agent rule would pass it unread.
-    for _, agent_id, label in started:
-        if not (wf_dir / ("agent-" + agent_id + ".jsonl")).exists():
-            rep.fail("roster", "%s started but left no transcript" % (label or "an unlabelled agent"))
     # An agent anywhere else in the session ran outside the run, and nothing below would read it.
     elsewhere = [p for p in (session_dir / "subagents").rglob("agent-*.jsonl") if p.parent != wf_dir]
     if elsewhere:
@@ -415,14 +579,19 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
     # Roster
     roster = None
     if build is not None:
-        roster = {e["label"]: e for e in load_json(pathlib.Path(build_dir) / "roster.json")}
+        try:
+            roster = {e["label"]: e for e in load_json(pathlib.Path(build_dir) / "roster.json")}
+        except (OSError, ValueError, TypeError, KeyError):
+            rep.fail("roster", "the build's roster cannot be read")
+            roster = {}
         seen = {}
         for key, agent_id, label in started:
             seen[label] = seen.get(label, 0) + 1
             if label not in roster:
-                rep.fail("roster", "an agent ran that the roster does not hold: %r" % str(label)[:80])
+                # A label off the roster is runtime-supplied text, so the public report shows only its digest.
+                rep.fail("roster", "an agent ran that the roster does not hold (%s)" % digest(str(label)))
             if results.get((key, agent_id)) is None:
-                rep.fail("roster", "%s did not return" % label)
+                rep.fail("roster", "%s did not return" % (label if label in roster else "an agent off the roster"))
         for label in roster:
             if label not in seen:
                 rep.fail("roster", "%s never ran" % label)
@@ -430,6 +599,10 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
                 rep.fail("roster", "%s ran %d times" % (label, seen[label]))
     else:
         rep.unrecorded("roster", "no roster for this run")
+    # An agent the journal started must have left a transcript, or every per-agent rule would pass it unread.
+    for _, agent_id, label in started:
+        if not (wf_dir / ("agent-" + agent_id + ".jsonl")).exists():
+            rep.fail("roster", "%s started but left no transcript" % public_name(label, roster))
 
     # Args, script and policy
     if record.get("args") not in (None, {}):
@@ -458,8 +631,10 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
     record_types = set(launch["recordTypes"])
     offered_ok = launch["offeredTools"]
     forbidden = launch.get("forbiddenText", [])
+    success_text = launch["structuredReturn"]["successText"]
     by_role_models = {}
     prompt_groups = {}
+    read_labels = []
     checked = 0
 
     for agent_path in sorted(wf_dir.glob("agent-*.jsonl")):
@@ -468,71 +643,81 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
             rep.fail("roster", "a transcript sits in the workflow that the journal never started")
             continue
         meta_path = agent_path.with_name(agent_path.stem + ".meta.json")
-        agent_meta = load_json(meta_path) if meta_path.exists() else {}
+        try:
+            agent_meta = load_json(meta_path) if meta_path.exists() else {}
+        except (ValueError, UnicodeDecodeError):
+            agent_meta = {}
+        if not isinstance(agent_meta, dict):
+            agent_meta = {}
         recs = load_jsonl(agent_path)
-        label = label_of.get(agent_id) or agent_meta.get("description")
+        real_label = label_of.get(agent_id) or agent_meta.get("description")
         inferred = False
-        if not label and legacy:
+        if not real_label and legacy:
             # The September runtime recorded no labels. A legacy check names the agent by its id and infers its
             # role from the first words of its task, so the per-agent rules still read every transcript.
-            label, inferred = "unlabelled-" + agent_id, True
-        if not label:
+            real_label, inferred = "unlabelled-" + agent_id, True
+        if not isinstance(real_label, str) or not real_label:
             rep.fail("roster", "an agent has no label")
             continue
-        entry = roster.get(label) if roster else None
-        role = entry["role"] if entry else (role_of_task(first_task(recs, frames)) if inferred else role_of_label(label))
-        if role is None:
-            rep.fail("roster", "%s has no recognisable role" % str(label)[:80])
+        # The name every detail uses: the label when the roster holds it, otherwise only a digest of it, because a
+        # label off the roster is runtime-supplied text. A legacy check has no roster, so it shows a label of the
+        # harness's own shape, and names an unlabelled agent by a digest of its id, never by the id itself.
+        label = "an unlabelled agent (%s)" % digest(agent_id) if inferred else public_name(real_label, roster)
+        entry = roster.get(real_label) if roster else None
+        role = entry.get("role") if entry else (role_of_task(first_task(recs, frames)) if inferred else role_of_label(real_label))
+        if role not in launch["agentTypes"]:
+            rep.fail("roster", "%s has no recognisable role" % label)
             continue
         if inferred:
             requested = agent_meta.get("model") if role == "judge" else None
             facts["inferredRoles"] = facts.get("inferredRoles", 0) + 1
         else:
-            requested = entry["model"] if entry else (seat_model_of_label(label) if role == "judge" else None)
+            requested = entry.get("model") if entry else (seat_model_of_label(real_label) if role == "judge" else None)
         checked += 1
+        read_labels.append(real_label)
         rep.current = label
         facts["agents"].append({"label": label if not inferred else "unlabelled", "role": role})
-        private["agentIds"][label] = agent_id
+        private["agentIds"][real_label] = agent_id
 
         # Agent type and requested model
         want_type = launch["agentTypes"][role]
         if agent_meta.get("agentType") != want_type:
-            rep.fail("agent-type", "%s ran as %r, not %r" % (label, agent_meta.get("agentType"), want_type))
+            rep.fail("agent-type", "%s ran as %s, not %s" % (label, shown_word(agent_meta.get("agentType")), want_type))
         if agent_meta.get("model") is None:
             missing("agent-type", "%s records no requested model" % label)
         elif requested and agent_meta.get("model") != requested:
-            rep.fail("agent-type", "%s requested %r, roster says %r" % (label, agent_meta.get("model"), requested))
+            rep.fail("agent-type", "%s requested %s, roster says %s" % (label, shown_word(agent_meta.get("model")), shown_word(requested)))
 
         relays, tasks, extras = [], [], []
         system_prompts = []
-        offered = set()
-        shapes = 0
+        offered, wire_offers = set(), []
         calls, tool_results = [], []
-        answer_models = {}
-        last_text_model = None
-        structured_ids = []
+        call_index, call_input, answer_models = {}, {}, {}
+        last_text, last_text_model = None, None
+        structured = []
+        delta_uuids, announcements = set(), []
         response_models = set()
-        for rec in recs:
+        for i, rec in enumerate(recs):
             rtype = rec.get("type")
             if rtype == "__unreadable__":
                 rep.fail("extra-messages", "%s has an unreadable transcript line" % label)
                 continue
             if rtype not in record_types:
-                rep.fail("extra-messages", "%s has a record of type %r" % (label, str(rtype)[:40]))
+                rep.fail("extra-messages", "%s has a record of type %s" % (label, shown_word(rtype)))
             if has_key(rec, "advisorModel"):
                 rep.fail("advisor", "%s carries an advisorModel field" % label)
             for b in blocks(rec):
                 if "advisor" in str(b.get("type", "")) or b.get("name") == "advisor":
-                    rep.fail("advisor", "%s has an advisor %s" % (label, b.get("type")))
+                    rep.fail("advisor", "%s has an advisor %s" % (label, shown_word(b.get("type"))))
                     if b.get("type") == "server_tool_use":
                         facts["advisorCalls"] = facts.get("advisorCalls", 0) + 1
                         facts.setdefault("advisorCallers", {})[label] = facts.get("advisorCallers", {}).get(label, 0) + 1
             if rtype == "user":
                 texts, results_here, others = message_parts(rec)
                 for o in others:
-                    rep.fail("extra-messages", "%s received a %s block" % (label, str(o.get("type"))[:40]))
+                    rep.fail("extra-messages", "%s received a %s block" % (label, shown_word(o.get("type"))))
                 for r in results_here:
-                    tool_results.append((r.get("tool_use_id"), bool(r.get("is_error"))))
+                    tool_results.append((ident(r.get("tool_use_id")), bool(r.get("is_error")), r.get("content")))
                 for text in texts:
                     kind, head, body = split_frame(text, frames)
                     if kind not in (RELAY, TASK):
@@ -560,44 +745,70 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
                     if atype in never:
                         rep.fail("attachments", "%s carries %s" % (label, atype))
                     elif atype not in allowed.get(role, []):
-                        rep.fail("attachments", "%s carries %s, which is not on the %s allowlist" % (label, atype[:40], role))
+                        rep.fail("attachments", "%s carries %s, which is not on the %s allowlist" % (label, shown_word(atype), role))
                     elif atype not in key_sets:
                         rep.fail("attachments", "the policy lists no keys for %s" % atype)
                     else:
                         extra_keys = sorted(set(att) - set(key_sets[atype]))
                         if extra_keys:
-                            rep.fail("attachments", "%s's %s attachment carries keys %s" % (label, atype, ", ".join(k[:40] for k in extra_keys)))
+                            rep.fail("attachments", "%s's %s attachment carries keys %s" % (label, atype, ", ".join(shown_word(k) for k in extra_keys)))
                 if atype == "prompt_snapshot":
                     system_prompts.append(("snapshot", system_text(att.get("systemPrompt"))))
                     if "tools" in att:
                         offered.update(tool_names(att.get("tools")))
                 if atype in ("deferred_tools_delta", "deferred_tools_record"):
-                    names = [n for k in ("addedNames", "surfacedNames", "readdedNames", "names") for n in (att.get(k) or [])]
-                    if names:
-                        rep.fail("attachments", "%s was offered tools through a deferred listing" % label)
-                if atype == "structured_output" and att.get("toolUseID"):
-                    structured_ids.append(att.get("toolUseID"))
+                    # A deferred listing offers tools by name from several fields; any name outside the role's
+                    # offer is a tool the agent could have loaded. The names go to the local report only.
+                    names, unreadable = listed_names(att)
+                    if unreadable:
+                        rep.fail("attachments", "%s has a deferred listing entry with no readable name" % label)
+                    off = sorted({n for n in names if n not in offered_ok.get(role, [])})
+                    if off:
+                        rep.fail("attachments", "%s was offered %d tools through a deferred listing" % (label, len(off)))
+                        private.setdefault("deferredOffers", {})[real_label] = off
+                    if atype == "deferred_tools_delta" and isinstance(rec.get("uuid"), str):
+                        delta_uuids.add(rec["uuid"])
+                    if atype == "deferred_tools_record":
+                        values = att.get("nameOnlyAnnouncements") or []
+                        announcements.extend(values if isinstance(values, list) else [values])
+                if atype == "structured_output":
+                    structured.append((i, att))
                 blob = json.dumps(att) + json.dumps(rec.get("rendered"))
                 for word in forbidden:
                     if word in blob:
-                        rep.fail("attachments", "%s has %r in its %s attachment" % (label, word, atype))
+                        rep.fail("attachments", "%s has %r in its %s attachment" % (label, word, shown_word(atype)))
             elif rtype == "api-request-shape":
-                shape = rec.get("shape") if isinstance(rec.get("shape"), dict) else {}
-                shapes += 1
-                offered.update(tool_names(shape.get("tools")))
-                if "system" in shape:
+                shape = rec.get("shape")
+                if not isinstance(shape, dict):
+                    rep.fail("system-prompt", "%s has a wire request with no readable shape" % label)
+                    continue
+                # A wire request with no tools key offered none, which is how a request with no tools is sent.
+                wire_offers.append(set(tool_names(shape.get("tools"))))
+                offered.update(wire_offers[-1])
+                if shape.get("system") and system_text(shape.get("system")).strip():
                     system_prompts.append(("wire", system_text(shape.get("system"))))
+                else:
+                    rep.fail("system-prompt", "%s has a wire request with no system prompt" % label)
             elif rtype == "assistant":
-                model = (rec.get("message") or {}).get("model")
-                if model and model != "<synthetic>":
-                    response_models.add(model)
+                model = message_of(rec).get("model")
+                if model is not None and model != "<synthetic>":
+                    response_models.add(model if isinstance(model, str) else json.dumps(model, sort_keys=True))
                 for b in blocks(rec):
                     # An advisor call is the advisor rule's failure, so it is kept out of the tools rule.
                     if b.get("type") in ("tool_use", "server_tool_use") and b.get("name") != "advisor":
-                        calls.append((b.get("id"), b.get("name")))
-                        answer_models[b.get("id")] = model
-                    elif b.get("type") == "text" and b.get("text", "").strip():
-                        last_text_model = model
+                        cid = ident(b.get("id"))
+                        calls.append((cid, b.get("name")))
+                        call_index[cid] = i
+                        call_input[cid] = b.get("input")
+                        answer_models[cid] = model
+                    elif b.get("type") == "text" and isinstance(b.get("text"), str) and b["text"].strip():
+                        last_text, last_text_model = b["text"], model
+
+        for a in announcements:
+            # A deferred record names earlier announcements by their record ids. Each must be a listing this
+            # transcript holds, which the scan above has read; one it does not hold is an offer nothing checked.
+            if not isinstance(a, str) or a not in delta_uuids:
+                rep.fail("attachments", "%s's deferred record points at an announcement its transcript does not hold" % label)
 
         if legacy and not tasks and not relays and extras:
             # Before the runtime framed its messages, the task arrived as a plain user message and nothing was
@@ -621,14 +832,14 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
         else:
             task = tasks[0]
             if prompt_hashes is not None:
-                want = prompt_hashes.get(label)
+                want = prompt_hashes.get(real_label)
                 if want is None:
                     rep.fail("prompt", "the run reports no prompt hash for %s" % label)
                 elif sha256(task) != want:
                     rep.fail("prompt", "%s received a prompt that differs from the one the run reports" % label)
             if expected_prompts is not None and entry is not None:
                 if role == "writer":
-                    want = expected_prompts["writerPromptHashes"].get(label)
+                    want = expected_prompts["writerPromptHashes"].get(real_label)
                     if want is None or sha256(task) != want:
                         rep.fail("prompt", "%s received a prompt that differs from the one the build computed" % label)
                 elif role == "preflight":
@@ -656,34 +867,39 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
                 if word in text:
                     rep.fail("system-prompt", "%s's %s system prompt holds %r" % (label, source, word))
         if system_prompts:
-            signature = sha256(json.dumps([[s, sha256(t)] for s, t in system_prompts]))
-            prompt_groups.setdefault((role, requested), set()).add(signature)
+            # The distinct prompts an agent saw, in a fixed order, so a request recorded twice changes nothing.
+            signature = sha256(json.dumps(sorted({(s, sha256(t)) for s, t in system_prompts})))
+            prompt_groups.setdefault((role, requested), {}).setdefault(signature, []).append(label)
 
         # Tools: what the agent was offered, and what it called.
         if "advisor" in offered:
             rep.fail("advisor", "%s was offered the advisor" % label)
         offered.discard("advisor")
-        if not shapes:
+        if not wire_offers:
             missing("tools", "%s recorded no wire request, so the tools it was offered are unknown" % label)
-        for name in sorted(n for n in offered if n not in offered_ok.get(role, [])):
-            rep.fail("tools", "%s was offered %s" % (label, str(name)[:60]))
+        for wire in wire_offers:
+            for name in offered_ok.get(role, []):
+                if name not in wire:
+                    rep.fail("tools", "%s was not offered %s" % (label, name))
+        for name in sorted((n for n in offered if n not in offered_ok.get(role, [])), key=str):
+            rep.fail("tools", "%s was offered %s" % (label, shown_tool(name)))
         call_ids = {cid for cid, _ in calls}
-        for rid, _ in tool_results:
+        for rid, _, _ in tool_results:
             if rid not in call_ids:
                 rep.fail("tools", "%s received a tool result for a call it never made" % label)
         accepted = None
         if role == "writer":
             if calls:
-                rep.fail("tools", "writer %s called %s" % (label, ", ".join(sorted({str(n)[:40] for _, n in calls}))))
+                rep.fail("tools", "writer %s called %s" % (label, ", ".join(sorted({shown_tool(n) for _, n in calls}))))
             if tool_results:
                 rep.fail("tools", "writer %s received %d tool results" % (label, len(tool_results)))
         else:
-            others = sorted({str(n)[:40] for _, n in calls if n != "StructuredOutput"})
+            others = sorted({shown_tool(n) for _, n in calls if n != "StructuredOutput"})
             if others:
                 rep.fail("tools", "%s called %s" % (label, ", ".join(others)))
             so_ids = [cid for cid, n in calls if n == "StructuredOutput"]
             outcome = {}
-            for rid, is_error in tool_results:
+            for rid, is_error, _ in tool_results:
                 outcome.setdefault(rid, []).append(is_error)
             if not so_ids:
                 rep.fail("tools", "%s never returned a structured answer" % label)
@@ -698,22 +914,52 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
                     rep.fail("tools", "%s called the structured return again after it was accepted" % label)
                 else:
                     accepted = ok_ids[0]
-                for sid in structured_ids:
-                    if sid != accepted:
-                        rep.fail("tools", "%s's recorded structured answer belongs to another call" % label)
+            if accepted is not None:
+                # The runtime records the accepted answer once, as a structured_output attachment written after the
+                # call, naming it, and holding exactly its input. That record is what ties the answer to the call.
+                if not structured:
+                    missing("tools", "%s has no recorded structured answer" % label)
+                elif len(structured) > 1:
+                    rep.fail("tools", "%s has %d recorded structured answers, not 1" % (label, len(structured)))
+                else:
+                    at, att = structured[0]
+                    if ident(att.get("toolUseID")) != accepted or at < call_index[accepted]:
+                        rep.fail("tools", "%s's recorded structured answer is not the record of its accepted call" % label)
+                    elif att.get("data") != call_input.get(accepted):
+                        rep.fail("tools", "%s's recorded structured answer differs from the call it records" % label)
+                acks = [result_text(c) for rid, _, c in tool_results if rid == accepted]
+                if acks and acks[0] != success_text:
+                    differs(rep, facts, provisional, "tools", "an accepted structured return was acknowledged with other text (%s)" % digest(acks[0]))
+            elif structured:
+                rep.fail("tools", "%s has a recorded structured answer and no accepted call" % label)
+
+        # The journal's return for this agent must be the answer its transcript shows: a writer's last text, or the
+        # input of a judge's accepted structured return. Otherwise the transcript read here is not what the run used.
+        returned_key = (key_of.get(agent_id), agent_id)
+        if returned_key in results:
+            if role == "writer":
+                answer, shown_answer = last_text, last_text is not None
+            else:
+                answer, shown_answer = call_input.get(accepted), accepted is not None
+            if role == "writer" and not shown_answer:
+                rep.fail("roster", "%s returned an answer and its transcript shows none" % label)
+            elif shown_answer and results[returned_key] != answer:
+                rep.fail("roster", "%s returned an answer its transcript does not show" % label)
 
         # Models
         if not response_models:
             missing("models", "%s recorded no response model" % label)
-        group = role if role != "judge" else "judge-" + (requested or "?")
+        group = role if role != "judge" else "judge-" + (shown_word(requested) if requested else "?")
         want_family = family.get(requested or "") if requested else None
         if role == "writer":
             want_family = family["sonnet"]
         if role == "preflight":
             want_family = family["haiku"]
         for m in response_models:
-            by_role_models.setdefault(group, set()).add(m)
-            if want_family and not m.startswith(want_family):
+            by_role_models.setdefault(group, {}).setdefault(m, []).append(label)
+            if not MODEL_NAME.match(m):
+                rep.fail("models", "%s ran on %s" % (label, shown_model(m)))
+            elif want_family and not m.startswith(want_family):
                 rep.fail("models", "%s ran on %s, outside %s" % (label, m, want_family))
         # The response that carries the answer must name its model, so no answer comes from an unnamed one.
         answer_model = answer_models.get(accepted) if role != "writer" else last_text_model
@@ -723,15 +969,26 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
             missing("models", "%s's answer names no model" % label)
 
     rep.current = None
+    if roster is not None and sorted(read_labels) != sorted(roster):
+        rep.fail("roster", "the transcripts read are not the roster: %d read, %d rostered" % (len(read_labels), len(roster)))
     # Agents of one role on one model share one system prompt; a second version means something reached only some.
+    # The failure is charged to every agent in the group, since the check cannot tell which version is the odd one.
     for (role, model), signatures in sorted(prompt_groups.items(), key=lambda kv: str(kv[0])):
-        facts.setdefault("systemPrompts", {})["%s/%s" % (role, model or "-")] = len(signatures)
+        facts.setdefault("systemPrompts", {})["%s/%s" % (role, shown_word(model) if model else "-")] = len(signatures)
         if len(signatures) > 1:
-            rep.fail("system-prompt", "%s agents on %s ran with %d different system prompts" % (role, model or "their model", len(signatures)))
+            for labels in signatures.values():
+                for lab in labels:
+                    rep.current = lab
+                    rep.fail("system-prompt", "%s agents on %s ran with %d different system prompts" % (role, shown_word(model) if model else "their model", len(signatures)))
+    rep.current = None
     for group, models in sorted(by_role_models.items()):
-        facts["models"][group] = sorted(models)
+        facts["models"][group] = sorted(shown_model(m) for m in models)
         if len(models) > 1:
-            rep.fail("models", "%s ran %d model versions: %s" % (group, len(models), ", ".join(sorted(models))))
+            for labels in models.values():
+                for lab in labels:
+                    rep.current = lab
+                    rep.fail("models", "%s ran %d model versions: %s" % (group, len(models), ", ".join(sorted(shown_model(m) for m in models))))
+    rep.current = None
 
     if checked == 0:
         # Every per-agent rule would otherwise pass on nothing read, which is the failure this check exists to stop.
