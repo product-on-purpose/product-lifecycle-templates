@@ -114,7 +114,19 @@ def parent_records():
         {"type": "user", "isMeta": True, "message": {"role": "user", "content": reminder_text(["StructuredOutput"])}},
         {"type": "user", "message": {"role": "user", "content": NOTICE}},
         {"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "text", "text": "Done."}]}},
-    ]
+    ] + copy.deepcopy(PARENT_ATTACHMENTS)
+
+
+# The launching session's attachments in the 2026-12-04 smoke run, by type. Its session context holds the account's
+# email, which is allowed in the launching session and nowhere else. They sit last here so the record positions the
+# defects use stay fixed; the check does not read an attachment's position.
+PARENT_ATTACHMENTS = [
+    {"type": "attachment", "attachment": {"type": "environment", "snapshot": {"cwd": "C:/Temp/plt-eval-1"}}, "rendered": ["env"]},
+    {"type": "attachment", "attachment": {"type": "model", "identity": "x", "text": "x"}, "rendered": ["model"]},
+    {"type": "attachment", "attachment": {"type": "session_context", "context": {"userEmail": "someone@example.com"}}, "rendered": ["ctx"]},
+    {"type": "attachment", "attachment": {"type": "date", "date": "2026-12-05"}, "rendered": ["date"]},
+    {"type": "attachment", "attachment": {"type": "credential_org", "organizationUuid": "o"}, "rendered": None},
+]
 
 
 def clean_state():
@@ -166,7 +178,7 @@ def write_fixture(root, st):
     for i in range(st["extra_workflows"]):
         (session / "workflows" / ("wf_other%d.json" % i)).write_text(json.dumps(st["workflow"]), encoding="utf-8")
     if st["parent"] is not None:
-        (root / "session.jsonl").write_text("\n".join(json.dumps(r) for r in st["parent"]) + "\n", encoding="utf-8")
+        (root / "session.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in st["parent"]) + "\n", encoding="utf-8")
     journal = [json.dumps({"type": "launched"})] + [json.dumps(j) for j in st["journal_prefix"]]
     for s in st["specs"]:
         if s["id"] in st["unstarted"]:
@@ -182,7 +194,7 @@ def write_fixture(root, st):
     for s in st["specs"]:
         if s["id"] in st["no_transcript"]:
             continue
-        (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r) for r in st["records"][s["id"]]) + "\n", encoding="utf-8")
+        (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in st["records"][s["id"]]) + "\n", encoding="utf-8")
         (wf / ("agent-" + s["id"] + ".meta.json")).write_text(json.dumps(st["meta"][s["id"]]), encoding="utf-8")
     if st["outside_agent"]:
         (session / "subagents" / "agent-zzz.jsonl").write_text(json.dumps({"type": "user", "message": {"content": "x"}}) + "\n", encoding="utf-8")
@@ -369,6 +381,56 @@ def reminder_no_tool(st):
 
 def reminder_repeat(st):
     st["parent"][3]["message"]["content"] = reminder_text(["StructuredOutput", "StructuredOutput"])
+
+
+def ctx_rendered(st):
+    # An empty context with something rendered beside it: the rendered text is what a model would see.
+    recs(st, "a002")[CTX]["rendered"] = ["The user's email address is someone@example.com."]
+
+
+def reminder_before_result(st):
+    # The reminder moved before the Workflow call, where no agent could yet have used a tool.
+    st["parent"].insert(1, st["parent"].pop(3))
+
+
+def reminder_two_blocks(st):
+    # One meta record carrying two reminders as two text blocks.
+    st["parent"][3]["message"]["content"] = [{"type": "text", "text": reminder_text(["StructuredOutput"])}] * 2
+
+
+def reminder_with_notice(st):
+    # One meta record carrying the reminder and the completion notice together.
+    st["parent"][3]["message"]["content"] = [{"type": "text", "text": reminder_text(["StructuredOutput"])}, {"type": "text", "text": NOTICE}]
+    del st["parent"][4]
+
+
+def parent_instructions(st):
+    st["parent"].append({"type": "attachment", "attachment": {"type": "instructions", "files": ["CLAUDE.md"]}, "rendered": ["x"]})
+
+
+def call_without_ids(st):
+    # A structured return whose call and result carry no id, with no runtime record of the answer: nothing ties
+    # the answer to the call, so the reconciliation below it has nothing to read.
+    r = recs(st, "a004")
+    del r[ANSWER]["message"]["content"][0]["id"]
+    del r[SO_RESULT]["message"]["content"][0]["tool_use_id"]
+    del r[SO_ATT]
+
+
+def system_object(st):
+    # A wire request whose system prompt is one object rather than a list of blocks, for both writers alike, so the
+    # rule that one role gets one prompt cannot be what fails it.
+    for aid in ("a002", "a003"):
+        shape = recs(st, aid)[SHAPE]["shape"]
+        shape["system"] = {"type": "text", "text": "\n".join(b["text"] for b in shape["system"])}
+
+
+def text_null(st):
+    recs(st, "a002").insert(ANSWER, {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": None}]}})
+
+
+def result_fresh_key(st):
+    st["journal_extra"].append({"type": "result", "key": "k-fresh", "agentId": "a002", "result": "# Another draft"})
 
 
 def reminder_other_close(st):
@@ -714,6 +776,16 @@ CASES = [
     ("parent", "a tools reminder naming no tool", reminder_no_tool),
     ("parent", "a tools reminder naming one tool twice", reminder_repeat),
     ("parent", "a tools reminder whose closing frame is other text", reminder_other_close),
+    # Added after the fourth adversarial review; each passed the check before its fix.
+    ("attachments", "an empty session context that renders text", ctx_rendered),
+    ("parent", "a tools reminder before the Workflow call's result", reminder_before_result),
+    ("parent", "one meta record holding two tools reminders", reminder_two_blocks),
+    ("parent", "one meta record holding a tools reminder and the notice", reminder_with_notice),
+    ("parent", "a launching session that carried instruction files", parent_instructions),
+    ("tools", "a structured return whose call and result carry no id", call_without_ids),
+    ("system-prompt", "a wire system prompt that is one object, not a list", system_object),
+    ("extra-messages", "a text block whose text is null", text_null),
+    ("roster", "a second result for one agent under a key that never started it", result_fresh_key),
 ]
 
 
@@ -821,6 +893,48 @@ def special_cases():
     check(rep.status["attachments"] == "FAIL" and not others, "a policy whose must-be-empty list is not a mapping fails attachments alone",
           "a must-be-empty list that is not a mapping: attachments %s, others failing %s" % (rep.status["attachments"], others))
 
+    # One typo in the policy must not turn a rule silent. Each policy below is the real one with one slip, checked
+    # against a run that leaks: an agent's session context holds an email address. Before the fourth review, the
+    # first two passed it, and the third let a reminder name a tool no role is offered.
+    att = PROV["attachments"]
+    typos = [
+        ("a misspelled must-be-empty section", "attachments",
+         dict(PROV, attachments=dict({k: v for k, v in att.items() if k != "mustBeEmpty"}, mustBeEmtpy=att["mustBeEmpty"]))),
+        ("a must-be-empty entry naming a field its type lacks", "attachments",
+         dict(PROV, attachments=dict(att, mustBeEmpty={"session_context": "contxt"}))),
+        ("a must-be-empty entry that is null", "attachments",
+         dict(PROV, attachments=dict(att, mustBeEmpty={"session_context": None}))),
+        ("a must-be-empty section that leaves out session_context", "attachments",
+         dict(PROV, attachments=dict(att, mustBeEmpty={}))),
+        ("an attachments section with a key the check does not read", "attachments",
+         dict(PROV, attachments=dict(att, alwaysAllowed=["instructions"]))),
+        ("an attachment allowlist for a role that does not exist", "attachments",
+         dict(PROV, attachments=dict(att, allowed=dict(att["allowed"], judeg=["instructions"])))),
+        ("offered tools for a role that does not exist", "tools",
+         dict(PROV, offeredTools=dict(PROV["offeredTools"], judeg=["Read"]))),
+    ]
+    for desc, rule, bad in typos:
+        # On a clean run the slip alone fails its rule, so it is caught before it can hide anything.
+        rep = run(clean_state(), launch=bad)
+        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != rule)
+        check(rep.status[rule] == "FAIL" and not others, "a policy with %s fails %s alone on a clean run" % (desc, rule),
+              "a policy with %s on a clean run: %s %s, others failing %s" % (desc, rule, rep.status[rule], others))
+        # On a leaking run the leaks still fail their own rules.
+        leak = defect(lambda s: (ctx_email(s), s["parent"][3]["message"].__setitem__("content", reminder_text(["StructuredOutput", "Read"]))))
+        rep = run(leak, launch=bad)
+        check(rep.status["attachments"] == "FAIL" and rep.status["parent"] == "FAIL",
+              "under a policy with %s, a leaked email and a reminder naming Read still fail" % desc,
+              "under a policy with %s: attachments %s, parent %s" % (desc, rep.status["attachments"], rep.status["parent"]))
+
+    # A draft may hold a Unicode line or paragraph separator, which JSON leaves unescaped. It is one record, not two.
+    def separator_draft(s):
+        answer = "# Control draft\n\nBody of the control\u0085draft."
+        recs(s, "a002")[ANSWER]["message"]["content"][0]["text"] = answer
+        s["answers"]["a002"] = answer
+    rep = run(defect(separator_draft))
+    check(rep.ok(), "a draft holding U+2028, U+2029 and U+0085 is read as one record and passes",
+          "a draft holding Unicode separators fails: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
+
     # Under a policy of one relay, the interactive shape the October run had: every agent relayed the launch
     # sentence once passes; a different sentence, a missing relay or a different relay header behave as before.
     one = dict(PROV, relayedRequests=1)
@@ -904,6 +1018,7 @@ def special_cases():
     formats = [
         ("parent", "a notification that is only the opening tag", lambda s: s["parent"][4]["message"].__setitem__("content", "<task-notification>")),
         ("parent", "a notification for another task", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
+        ("parent", "a notification with a second, conflicting status", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status>failed</status>\n<summary>"))),
         ("parent", "a Workflow result with no task id", lambda s: s["parent"][2]["message"]["content"][0].__setitem__("content", "Workflow launched in background.")),
         ("tools", "a structured return acknowledged with other text", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", "ok")),
     ]

@@ -85,11 +85,13 @@ Run it from a plain terminal, from a clean checkout. The launcher builds the run
 Code session in an empty folder. The advisor, user settings, instruction files, auto-memory, MCP servers and skills
 are switched off. The session has the Workflow tool, plus Read, which Workflow needs to load the script and the
 session must not call. The launcher then waits for the run. The wait is eight hours by default, and `--timeout-minutes` can set a
-shorter one. It then runs the transcript check on the staged rows and always writes the check report and a
-provenance record. It publishes the raw rows beside them only when the check passes and the rows hold none of this
-machine's paths or ids; otherwise they stay in `_local/eval-runs/`. When no session folder or no result exists,
-there is nothing to check, and the provenance record names the reason. It also records how the session says it
-ended, its result subtype, error flag and turn count, without the session's own text. A run whose check fails is void, and
+shorter one. It then runs the transcript check on the staged rows. It always writes a provenance record, and a
+check report whenever it finds the session's folder. It publishes the raw rows beside them only when the check
+passes and the rows hold none of this machine's known paths and ids, agent ids included; otherwise they stay in
+`_local/eval-runs/`. The scan looks for those known strings, not for any email address. When no session folder
+exists, there is nothing to check, and the provenance record names the reason. It also records how the session
+says it ended: its result subtype from the CLI's own list, its error flag and its turn count, without the session's
+own text. A run whose check fails is void, and
 `analyze.mjs` refuses it, as it refuses a smoke run and a run the launcher voided. A smoke run writes into the gitignored
 `_local/eval-runs/`, because it tests the launcher and measures nothing. A measured run uses the 900-word cap and an
 even number of drafts per arm, and the launcher refuses anything else.

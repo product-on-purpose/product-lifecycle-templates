@@ -75,10 +75,13 @@ const preflight = await send(PREFLIGHT_PROMPT, {
   agentType: 'eval-judge',
 })
 if (!preflight) throw new Error('Preflight agent returned nothing. Stopping before any writer starts.')
-if (preflight.tools.length || preflight.instructionFiles) {
-  throw new Error('Preflight agent reports tools ' + JSON.stringify(preflight.tools) + ' and instruction files ' + preflight.instructionFiles + '. Stopping before any writer starts.')
+// A headless launch relays no request to any agent, so a preflight that reports one contradicts the transcript
+// check before it runs. Its quote is not repeated here, because the raw file is published.
+const relayedChars = String(preflight.relayedRequest || '').trim().length
+if (preflight.tools.length || preflight.instructionFiles || relayedChars) {
+  throw new Error('Preflight agent reports tools ' + JSON.stringify(preflight.tools) + ', instruction files ' + preflight.instructionFiles + ' and a relayed request of ' + relayedChars + ' characters. Stopping before any writer starts.')
 }
-log('preflight clean: no tools, no instruction files')
+log('preflight clean: no tools, no instruction files, no relayed request')
 
 const TYPES = INPUTS.types
 

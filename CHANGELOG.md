@@ -17,7 +17,8 @@ people who want every change, release notes are for people who want to know what
 - **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**
   ([ADR 0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), proposed). A build
   step embeds each role's inputs in the run script, so writers no longer read files and cannot reach the answer
-  key. Writers and judges run as two agent types with no tools and no instruction files. Judges see drafts with
+  key. Writers and judges run as two agent types with no instruction files. Writers have no tools, and judges have
+  none except the structured return that carries their verdict. Judges see drafts with
   fences and frontmatter removed, ATX headings in sentence case, and one shared word cap; the plan lists three
   shapes the cleaner leaves as limits. A run with a missing agent, a malformed verdict, a near-empty draft or an
   unexpected row is void. A launcher, `evals/harness/run-eval.mjs`, starts each run from an empty folder with the
@@ -29,14 +30,16 @@ people who want every change, release notes are for people who want to know what
   rule by rule. The launcher publishes a run's raw rows only after the check passes. `analyze.mjs` refuses a
   version-2 file unless its check report and provenance record both passed, for a measured run under a final launch
   policy, and gives identical output on all six earlier files. CI gains one step, "Eval harness self-tests", making
-  35. Three adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
+  35. Four adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
   review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: two paths
   could print an agent's id or an off-roster label in the public report. Each now has a test that fails on the code before its fix, and the plan logs
   every finding. A smoke run on 2026-12-04 ran all eleven agents,
   and the check found no excluded input reaching any of them. The check voided it on three expectations that a clean headless run
   does not meet. With the maintainer's approval, the policy and the check now expect no relayed launch sentence,
   admit an agent's session context only when it is empty, and admit only the runtime's reminders naming offered
-  tools; a second smoke run under them must pass. A sixth measured run also waits on four known problems the plan
+  tools. The fourth review found ways to pass those rules with excluded content, and a launching session that could
+  carry instruction files unseen; each is fixed and tested, and the plan logs the limits that remain. A second smoke
+  run under the new policy must pass. A sixth measured run also waits on four known problems the plan
   names.
 
 ### Fixed

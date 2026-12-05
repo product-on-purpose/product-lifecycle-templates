@@ -102,6 +102,8 @@ export function writerBrief(parsed) {
 // What a judge receives about the situation: the brief plus the probes and the distractor list. The file's
 // frontmatter and its opening note are left out; that note says judges never see the file, which was never true.
 export function judgeScenario(parsed) {
+  // The probe section reaches judges whole, so it is held to one table here, on the path the build uses.
+  probeRows(parsed)
   return joinSections(parsed, JUDGE_SECTIONS)
 }
 

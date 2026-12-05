@@ -11,10 +11,10 @@ import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { cleanEnv, claudeArgs, parseArgs, plan, policyProvisional, runEval, sessionSummary, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES } from './run-eval.mjs'
+import { cleanEnv, claudeArgs, isInside, parseArgs, plan, policyProvisional, publicEnvNames, publicVersion, runEval, sessionSummary, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES, RESULT_SUBTYPES } from './run-eval.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
@@ -53,7 +53,7 @@ function fakeSession(root, opts) {
       const dir = join(root, 'config', 'projects', project, sessionId, 'workflows')
       mkdirSync(dir, { recursive: true })
       const record = { runId: 'wf_fake', args: null, script: 'x' }
-      const note = opts.leakyNote ? 'see ' + o.cwd : 'fine'
+      const note = opts.note !== undefined ? opts.note(o) : opts.leakyNote ? 'see ' + o.cwd : 'fine'
       if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C', notes: note }], meta: { harnessVersion: 2, complete: true } }
       writeFileSync(join(dir, 'wf_fake.json'), opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
     }
@@ -63,14 +63,14 @@ function fakeSession(root, opts) {
   return { spawnClaude: spawnClaude, calls: calls }
 }
 
-function fakeCheck(passes) {
+function fakeCheck(passes, agentIds) {
   const calls = []
   return {
     calls: calls,
     runCheck: (argv) => {
       calls.push(argv)
       writeFileSync(argv[argv.indexOf('--json') + 1], JSON.stringify({ verdict: passes ? 'pass' : 'fail', policyProvisional: true }), 'utf8')
-      writeFileSync(argv[argv.indexOf('--local-json') + 1], JSON.stringify({ verdict: passes ? 'pass' : 'fail', private: { agentIds: {} } }), 'utf8')
+      writeFileSync(argv[argv.indexOf('--local-json') + 1], JSON.stringify({ verdict: passes ? 'pass' : 'fail', private: { agentIds: agentIds || {} } }), 'utf8')
       return { status: passes ? 0 : 1, stdout: 'stub check' }
     },
   }
@@ -229,9 +229,9 @@ test('a session that ran but started no workflow says so, and its provenance rec
   try {
     const r = runEval({ name: '2027-01-15_refused', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { refused: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
     assert.equal(r.verdict, 'void')
-    assert.ok(r.problems.some((p) => /left a transcript but no session folder: it started no workflow/.test(p)), r.problems.join('; '))
+    assert.ok(r.problems.some((p) => /left a transcript but no workflow or agent folder/.test(p)), r.problems.join('; '))
     const provText = readFileSync(join(root, 'local', '2027-01-15_refused', '2027-01-15_refused_provenance.json'), 'utf8')
-    assert.deepEqual(JSON.parse(provText).session, { subtype: 'success', isError: false, numTurns: 2, permissionDenials: 2, deniedTools: ['Workflow', 'unrecognised'] })
+    assert.deepEqual(JSON.parse(provText).session, { subtype: 'success', isError: false, numTurns: 2, permissionDenials: 2, deniedTools: ['Workflow', 'another tool'] })
     for (const secret of ['I could not load', 'odd tool', 'C--somewhere'].concat(forms(root))) {
       assert.ok(!provText.includes(secret), 'provenance holds ' + secret)
     }
@@ -240,12 +240,46 @@ test('a session that ran but started no workflow says so, and its provenance rec
   }
 })
 
-test('the session summary keeps only closed-vocabulary fields and reads anything else as unrecognised or absent', () => {
+test('the session summary keeps only enumerated values and reads anything else as a placeholder or absent', () => {
   assert.deepEqual(sessionSummary(null), { subtype: null, isError: null, numTurns: null, permissionDenials: null, deniedTools: null })
   assert.deepEqual(sessionSummary([1]), { subtype: null, isError: null, numTurns: null, permissionDenials: null, deniedTools: null })
   const odd = sessionSummary({ subtype: 'Error at C:\\Users\\someone', is_error: 'yes', num_turns: 2.5, permission_denials: [null, { tool_name: 7 }] })
-  assert.deepEqual(odd, { subtype: 'unrecognised', isError: null, numTurns: null, permissionDenials: 2, deniedTools: ['unrecognised'] })
-  assert.equal(sessionSummary({ subtype: 'error_max_turns', is_error: true }).subtype, 'error_max_turns')
+  assert.deepEqual(odd, { subtype: 'unrecognised', isError: null, numTurns: null, permissionDenials: 2, deniedTools: ['another tool'] })
+  // A word-shaped value off the lists is no more public than any other, and a turn count cannot be negative.
+  const wordy = sessionSummary({ subtype: 'private_note', num_turns: -3, permission_denials: [{ tool_name: 'PrivateMemo' }, { tool_name: 'Read' }] })
+  assert.deepEqual(wordy, { subtype: 'unrecognised', isError: null, numTurns: null, permissionDenials: 2, deniedTools: ['Read', 'another tool'] })
+  for (const s of RESULT_SUBTYPES) assert.equal(sessionSummary({ subtype: s }).subtype, s)
+})
+
+test('the public record shows removed variable names only when they look like names, and the version number alone', () => {
+  assert.deepEqual(publicEnvNames(['CLAUDE_CODE_USER_EMAIL', 'CLAUDE_CONTACT_someone@example.com', 'claude_lower']), ['CLAUDE_CODE_USER_EMAIL', '2 other names'])
+  assert.deepEqual(publicEnvNames(['MCP_X']), ['MCP_X'])
+  assert.equal(publicVersion('2.1.329 (Claude Code)'), '2.1.329')
+  assert.equal(publicVersion('installed at C:\\Users\\someone\\claude, no version'), null)
+  assert.equal(publicVersion(null), null)
+  // An email-named variable's value is held for the raw-row scan and never written.
+  const c = cleanEnv({ CLAUDE_CODE_USER_EMAIL: 'someone@example.com', PATH: 'p' })
+  assert.deepEqual(c.secrets, ['someone@example.com'])
+  assert.equal(c.env.CLAUDE_CODE_USER_EMAIL, undefined)
+})
+
+test('a folder counts as inside the checkout by its first path part, not by how its name begins', () => {
+  const root = resolve(tmpdir(), 'plt-repo')
+  assert.equal(isInside(root, join(root, '..cache', 'x')), true)
+  assert.equal(isInside(root, join(root, '_local', 'cwd')), true)
+  assert.equal(isInside(root, root), true)
+  assert.equal(isInside(root, join(root, '..', 'elsewhere')), false)
+  assert.equal(isInside(root, resolve(tmpdir(), 'plt-repo-other')), false)
+})
+
+test('a policy that expects a relayed request is refused, because this launcher only starts headless sessions', () => {
+  const root = tempRoot()
+  try {
+    assert.throws(() => plan({ name: '2027-01-15_relay', smoke: true }, deps(root, { launch: Object.assign({}, PROV, { relayedRequests: 1 }) })), /expect no relayed request/)
+    assert.throws(() => plan({ name: '2027-01-15_relay', smoke: true }, deps(root, { launch: Object.assign({}, PROV, { relayedRequests: '0' }) })), /expect no relayed request/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('a session that leaves no folder, two folders or an unreadable record is void, and a failing check voids a finished run', () => {
@@ -322,6 +356,10 @@ test('output that parses but is not an object, or a session folder inside the re
     assert.ok(r.problems.includes('the session printed no readable result'), r.problems.join('; '))
     const prov = JSON.parse(readFileSync(join(root, 'local', '2027-01-15_null', '2027-01-15_null_provenance.json'), 'utf8'))
     assert.equal(prov.reportedCostUsd, null)
+    // Nothing printed at all is no result either, even when the workflow record and the check are fine.
+    const empty = runEval({ name: '2027-01-15_empty', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { stdout: '' }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.equal(empty.verdict, 'void')
+    assert.ok(empty.problems.includes('the session printed no readable result'), empty.problems.join('; '))
 
     // A temp folder that resolves inside the checkout, as a TEMP variable pointing into it would give.
     mkdirSync(join(REPO, '_local'), { recursive: true })
@@ -350,6 +388,13 @@ test('raw rows that repeat a local path stay on this machine even when the check
     assert.ok(r.problems.some((p) => /path or id from this machine/.test(p)), r.problems.join('; '))
     assert.ok(!existsSync(join(root, 'local', '2027-01-15_leak', '2027-01-15_leak_raw.json')))
     assert.ok(existsSync(join(root, 'local', '2027-01-15_leak_raw-staged.json')))
+    // An agent's id from the local check report, and a path in another case, are caught the same way.
+    const byId = runEval({ name: '2027-01-15_leakid', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { note: () => 'agent a0123456789abcdef said so' }).spawnClaude, runCheck: fakeCheck(true, { 'gen1:C:s': 'a0123456789abcdef' }).runCheck }))
+    assert.ok(byId.problems.some((p) => /path or id from this machine/.test(p)), byId.problems.join('; '))
+    const byCase = runEval({ name: '2027-01-15_leakcase', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { note: (o) => 'see ' + o.cwd.toUpperCase() }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.ok(byCase.problems.some((p) => /path or id from this machine/.test(p)), byCase.problems.join('; '))
+    const clean = runEval({ name: '2027-01-15_clean', smoke: true }, deps(root, { spawnClaude: fakeSession(root, {}).spawnClaude, runCheck: fakeCheck(true, { 'gen1:C:s': 'a0123456789abcdef' }).runCheck }))
+    assert.equal(clean.verdict, 'pass', clean.problems.join('; '))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

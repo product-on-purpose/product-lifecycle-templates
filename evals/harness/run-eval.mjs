@@ -115,12 +115,17 @@ const DROP = [
 export function cleanEnv(env) {
   const out = {}
   const removed = []
+  // The value of a removed variable that names an email is kept in memory, never written, so the raw rows can be
+  // scanned for it before they are published.
+  const secrets = []
   for (const k of Object.keys(env)) {
-    if (k.toUpperCase() !== 'CLAUDE_CONFIG_DIR' && DROP.some((re) => re.test(k))) removed.push(k)
-    else out[k] = env[k]
+    if (k.toUpperCase() !== 'CLAUDE_CONFIG_DIR' && DROP.some((re) => re.test(k))) {
+      removed.push(k)
+      if (/EMAIL/i.test(k) && typeof env[k] === 'string' && env[k].length >= 4) secrets.push(env[k])
+    } else out[k] = env[k]
   }
   Object.assign(out, SESSION_SWITCHES)
-  return { env: out, removed: removed.sort() }
+  return { env: out, removed: removed.sort(), secrets: secrets }
 }
 
 // Every folder for the session's id, under any project folder, because the project folder's name is derived from
@@ -136,6 +141,13 @@ export function findSessionDirs(configDir, sessionId) {
   return found
 }
 
+// True when dir is root or a folder under it. Outside means the relative path's first part is the parent folder
+// itself, not a folder named like "..cache", or that the path is absolute, as across Windows drives.
+export function isInside(root, dir) {
+  const rel = relative(resolve(root), resolve(dir))
+  return rel === '' || (rel.split(/[\\/]/)[0] !== '..' && !isAbsolute(rel))
+}
+
 // A session that refuses its one tool call ends without a session folder, because no workflow or agent ran. Its
 // own transcript still exists, so the launcher can say the session ran and started nothing.
 export function findTranscripts(configDir, sessionId) {
@@ -144,19 +156,37 @@ export function findTranscripts(configDir, sessionId) {
   return readdirSync(projects).filter((d) => existsSync(join(projects, d, sessionId + '.jsonl'))).length
 }
 
-// How the session says it ended, kept to fields with a closed vocabulary. Its result text can quote the run or a
-// local path, so it stays out; a tool name or subtype of any other shape is recorded only as unrecognised.
+// The result subtypes the headless CLI can print: its result schema in CLI 2.1.329 lists success and these four
+// errors. The tools are the two the session is offered. Anything else is recorded only as a placeholder.
+export const RESULT_SUBTYPES = ['success', 'error_during_execution', 'error_max_turns', 'error_max_budget_usd', 'error_max_structured_output_retries']
+const SESSION_TOOLS = ['Workflow', 'Read']
+
+// How the session says it ended, kept to enumerated values. Its result text can quote the run or a local path, so
+// it stays out, and so does any subtype or tool name off the lists above.
 export function sessionSummary(out) {
   const o = out && typeof out === 'object' && !Array.isArray(out) ? out : {}
-  const word = (v, re) => (v === undefined || v === null ? null : typeof v === 'string' && re.test(v) ? v : 'unrecognised')
   const denials = Array.isArray(o.permission_denials) ? o.permission_denials : null
   return {
-    subtype: word(o.subtype, /^[a-z_]{1,40}$/),
+    subtype: o.subtype === undefined || o.subtype === null ? null : RESULT_SUBTYPES.includes(o.subtype) ? o.subtype : 'unrecognised',
     isError: typeof o.is_error === 'boolean' ? o.is_error : null,
-    numTurns: Number.isSafeInteger(o.num_turns) ? o.num_turns : null,
+    numTurns: Number.isSafeInteger(o.num_turns) && o.num_turns >= 0 ? o.num_turns : null,
     permissionDenials: denials ? denials.length : null,
-    deniedTools: denials ? [...new Set(denials.map((d) => word(d && d.tool_name, /^[A-Za-z_]{1,64}$/) || 'unrecognised'))].sort() : null,
+    deniedTools: denials ? [...new Set(denials.map((d) => (d && SESSION_TOOLS.includes(d.tool_name) ? d.tool_name : 'another tool')))].sort() : null,
   }
+}
+
+// The names of the variables the launcher removed, for the public record. A name not shaped like an ordinary
+// variable name, which could carry an address or a path, is counted instead of shown.
+export function publicEnvNames(names) {
+  const shown = names.filter((n) => /^[A-Z][A-Z0-9_]{0,63}$/.test(n))
+  const hidden = names.length - shown.length
+  return hidden ? shown.concat([hidden + ' other name' + (hidden === 1 ? '' : 's')]) : shown
+}
+
+// The CLI's version number alone, never the rest of what --version prints.
+export function publicVersion(text) {
+  const m = typeof text === 'string' ? text.match(/\b\d+\.\d+\.\d+\b/) : null
+  return m ? m[0] : null
 }
 
 // True unless the policy says, in so many words, "provisional": false. A policy that loses the key fails closed.
@@ -214,6 +244,9 @@ export function plan(o, deps) {
   if (policyProvisional(launch) && !o.smoke) {
     throw new Error('the launch policy in launch.json is provisional; only a smoke run may launch until a reviewed smoke run has set it')
   }
+  // This launcher only starts headless sessions, which relay the launch sentence to no agent. A policy that expects
+  // a relay describes some other launch, and one typo from 0 to 1 would otherwise demand it.
+  if (launch.relayedRequests !== 0) throw new Error('the launch policy must expect no relayed request for a headless launch')
   const status = deps.gitStatus()
   if (status === null) throw new Error('cannot read git status')
   if (status !== '' && !o.smoke) throw new Error('the working tree has uncommitted changes; commit them, or launch a smoke run')
@@ -269,8 +302,7 @@ export function runEval(o, depsIn) {
     state.cwd = deps.makeCwd()
     if (readdirSync(state.cwd).length) throw new Error('the session folder is not empty')
     // A temp folder set inside the checkout would put the session in the repository, where it can find the library.
-    const rel = relative(resolve(deps.repo), resolve(state.cwd))
-    if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) throw Object.assign(new Error('the session folder is inside the repository'), { code: 'ECWDINREPO' })
+    if (isInside(deps.repo, state.cwd)) throw Object.assign(new Error('the session folder is inside the repository'), { code: 'ECWDINREPO' })
     writeFileSync(join(state.cwd, p.launch.scriptName), state.built.script, 'utf8')
 
     state.sessionId = randomUUID()
@@ -281,10 +313,11 @@ export function runEval(o, depsIn) {
     deps.log('launching a headless session; this takes as long as the run')
     const timeout = (o.timeoutMinutes === undefined ? DEFAULT_TIMEOUT_MINUTES : o.timeoutMinutes) * 60 * 1000
     const res = deps.spawnClaude(state.args, { cwd: state.cwd, env: state.env.env, input: p.launch.launchSentence, timeout: timeout })
-    // Valid JSON is not enough: "null" or a bare number parses, and reading a field from it would throw.
+    // Valid JSON is not enough: "null" or a bare number parses, and reading a field from it would throw. Nothing
+    // printed at all is no result either.
     let out = null
     try {
-      out = JSON.parse(res.stdout || '{}')
+      out = JSON.parse(res.stdout && res.stdout.trim() ? res.stdout : 'null')
     } catch {
       out = null
     }
@@ -298,7 +331,7 @@ export function runEval(o, depsIn) {
     const dirs = findSessionDirs(deps.configDir, state.sessionId)
     if (dirs.length !== 1) {
       if (dirs.length) problems.push('more than one session folder has the launched id')
-      else if (findTranscripts(deps.configDir, state.sessionId)) problems.push('the session left a transcript but no session folder: it started no workflow')
+      else if (findTranscripts(deps.configDir, state.sessionId)) problems.push('the session left a transcript but no workflow or agent folder')
       else problems.push('no session folder or transcript was found for the launched session')
     } else {
       state.sessionDir = dirs[0]
@@ -334,12 +367,18 @@ export function runEval(o, depsIn) {
       if (chk.error) problems.push('the transcript check could not run (' + (chk.error.code || 'error') + ')')
       state.checkPassed = chk.status === 0
       if (!state.checkPassed) problems.push('the transcript check failed')
+      // The agents' ids, from the local report the check wrote, join the strings the raw rows must not hold.
+      const local = readRecord(p.files.localCheck)
+      const ids = local.record && local.record.private && local.record.private.agentIds
+      state.agentIds = ids && typeof ids === 'object' ? Object.values(ids).filter((v) => typeof v === 'string') : []
     }
 
     // The raw rows are published only from a run that passed, and only when they name nothing from this machine.
     // Judges write free-text notes, and a note could repeat a path or an id an agent saw.
     if (rawText !== null && state.checkPassed && problems.length === 0) {
-      const leaks = privateStrings(state, deps).filter((s) => rawText.includes(s))
+      // Case is ignored, because a Windows path names the same folder in any case.
+      const lower = rawText.toLowerCase()
+      const leaks = privateStrings(state, deps).filter((s) => lower.includes(s.toLowerCase()))
       if (leaks.length) problems.push('the raw results hold a path or id from this machine, so they stay local')
       else writeFileSync(p.files.raw, rawText, 'utf8')
     }
@@ -361,8 +400,10 @@ export function runEval(o, depsIn) {
 // could hold them: as written, with forward slashes, and with each backslash escaped.
 export function privateStrings(state, deps) {
   const out = new Set()
-  // The checkout's own path counts too: no agent should have seen it, so a raw file that holds it stays local.
-  for (const s of [state.sessionId, state.workflowId, state.cwd, state.sessionDir, deps.configDir, deps.home || homedir(), deps.repo]) {
+  // The checkout's own path counts too: no agent should have seen it, so a raw file that holds it stays local. So
+  // do the agents' ids, which the local check report holds, and any removed variable's email value.
+  const extra = (state.agentIds || []).concat(state.env && state.env.secrets ? state.env.secrets : [])
+  for (const s of [state.sessionId, state.workflowId, state.cwd, state.sessionDir, deps.configDir, deps.home || homedir(), deps.repo].concat(extra)) {
     if (!s || String(s).length < 4) continue
     const v = String(s)
     out.add(v)
@@ -387,13 +428,13 @@ function provenanceOf(o, p, deps, state, problems, verdict) {
     problems: problems,
     harnessVersion: built ? built.record.harnessVersion : null,
     build: built ? built.record.build : null,
-    cli: deps.claudeVersion(),
+    cli: publicVersion(deps.claudeVersion()),
     launchModel: LAUNCH_MODEL,
     launchFlags: flags,
     launchSentence: p.launch.launchSentence,
     policyProvisional: policyProvisional(p.launch),
     envSet: SESSION_SWITCHES,
-    envRemoved: state.env ? state.env.removed : null,
+    envRemoved: state.env ? publicEnvNames(state.env.removed) : null,
     hashes: {
       script: built ? built.record.scriptSha256 : null,
       lib: built ? built.record.libSha256 : null,

@@ -542,6 +542,20 @@ test('AC-9: a preflight that reports tools stops the run before any writer start
   assert.deepEqual(Object.keys(s.sent), [lib.PREFLIGHT_LABEL])
 })
 
+test('AC-9: a preflight that reports a relayed request stops the run, and the error does not quote it', async () => {
+  // A headless launch relays nothing, so a reported request contradicts the transcript check before it runs.
+  const built = buildRun({ smoke: true })
+  const s = stubs({ agent: async (prompt, opts) => (opts.label === lib.PREFLIGHT_LABEL ? { tools: [], instructionFiles: false, relayedRequest: 'use a workflow for the staged crawl' } : undefined) })
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, bodyOf(built.script))
+  await assert.rejects(fn(s.agent, s.parallel, s.pipeline, () => {}, () => {}, undefined, undefined), (e) => /Stopping before any writer starts/.test(e.message) && !/staged crawl/.test(e.message))
+  assert.deepEqual(Object.keys(s.sent), [lib.PREFLIGHT_LABEL])
+})
+
+test('AC-3: a probe section with a second table is refused on the path the build uses for judges', () => {
+  const parsed = { 'The ask': 'a', 'What you know': 'b', 'Retrieval probes': '| Q | A |\n|---|---|\n| q | a |\n\n| X | Y |\n|---|---|\n| x | y |\n', Distractors: 'd' }
+  assert.throws(() => lib.judgeScenario(parsed), /holds 2 tables/)
+})
+
 test('AC-9: a run given args stops', async () => {
   const built = buildRun({ smoke: true })
   const s = stubs()
