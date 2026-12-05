@@ -399,7 +399,7 @@ heuristic, so it finds candidates for a person to adjudicate, and it says so whe
 | AC-11 | The check fails September and October, and a table records which rules fire and which cannot be observed for each | Run locally once; the transcripts are machine-local |
 | AC-12 | The collision check flags exactly the three listed pairs on today's bank, each matched once, and fails on a new one | Unit test in CI |
 | AC-13 | `analyze.mjs` gives byte-identical output on all six earlier raw files before and after this change. It refuses every other file unless a passing, final, measured check report and provenance record sit beside it, both naming the file's LF-normalised SHA-256 | Run locally on all six, a digest test on October, and unit tests of each refusal |
-| AC-14 | A smoke run through the launcher passes the transcript check | Ran on 2026-12-04 with the maintainer's go. Void on three expectations that describe a clean headless run (section 6), until the section 8 policy changes pass a re-check of its transcripts |
+| AC-14 | A smoke run through the launcher passes the transcript check | Ran on 2026-12-04 with the maintainer's go. Void on three expectations that describe a clean headless run (section 6). A second smoke run under the section 8 policy changes must pass, and needs the maintainer's go |
 | AC-15 | The protocol, the eval README, the CHANGELOG and both write-ups describe the new procedure and K1 to K4, and every gated count is current | The local gate, then a read against this plan |
 
 ---
@@ -475,8 +475,8 @@ whatever its definition says. So the smoke run shows that `omitClaudeMd` and the
 files out, and no longer shows `omitClaudeMd` alone. The configuration tested is the one that ships.
 
 **The second smoke attempt, `2026-12-04_smoke-2`, the smoke run itself.** It ran on commit `ad8ae886` from a clean
-tree. All eleven agents ran, and the run returned the eighteen expected rows in about 43 seconds; the session
-reported USD 0.49. The transcript check voided it on three rules and passed the other eleven. What it showed:
+tree. All eleven agents ran, and the run returned the eighteen expected rows. The agents' records span 43 seconds,
+and the session reported USD 0.49, which may not include the agents. The transcript check voided it on three rules and passed the other eleven. What it showed:
 
 - Each agent ran as its eval type, on the model the roster asked for. Writers were offered no tool and called none.
   Judges and the preflight were offered only the structured return and used it once, and the runtime recorded each
@@ -493,7 +493,8 @@ reported USD 0.49. The transcript check voided it on three rules and passed the 
   removes a channel rather than opening one, and this section said in advance that the expected count would then
   change from one to none.
 - **Fail, attachments:** every agent carried a `session_context` attachment, and in every one its context was empty.
-  The account's email address stayed in the launching session and reached no agent.
+  The account's email address stayed in the launching session: a byte search of the eleven agent transcripts, the
+  journal and the staged rows finds it nowhere.
 - **Fail, parent:** the launching session received one more message before the notice. It is a runtime reminder,
   marked as meta, that holds only the name of the tool its agents used, `StructuredOutput`.
 - Clean agents carried `credential_org`, `date`, `environment`, `model`, `prompt_snapshot` and, for judges,
@@ -548,8 +549,10 @@ Each has a default, chosen so the work can proceed, and each is recorded as open
 
 **The launch policy, after the smoke run.** Section 6 records three failures that describe a clean headless run
 rather than a leak. Each proposed change below needs a small check change as well as a policy edit, because the
-check now fixes each expectation in code. None is made yet. Once they are, the check can be run again on the same
-smoke transcripts, with no new run, and the flag cleared if it passes.
+check now fixes each expectation in code. None is made yet. Once they are, a re-check of the same smoke transcripts
+can confirm the three rules then pass. It cannot pass the run, because the build recorded the policy's hash and the
+args-and-script rule then fails by construction. So AC-14 needs a second smoke run under the edited policy, which
+needs the maintainer's go.
 
 | Change | Proposed | Why, and the alternative |
 |---|---|---|
@@ -557,7 +560,7 @@ smoke transcripts, with no new run, and the flag cleared if it passes.
 | `session_context` on an agent | **Allow it only when its context is empty** | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes |
 | The launching session's tools reminder | **Allow one meta reminder that names only tools the roles are offered** | It holds only the word `StructuredOutput`, and it reaches no agent. The alternative is a `--bare` launch with an API key, untested here |
 | Attachment types no clean agent carried | **Remove the two deferred-tool types; keep `total_tokens_reminder`** | No agent was offered deferred tools. A token reminder may appear in a longer run. The alternative keeps all three until a measured run shows them |
-| The provisional flag | **Clear it** once the four changes above pass a re-check of these transcripts | A measured run then launches under a reviewed policy. The alternative is a second smoke run first |
+| The provisional flag | **Clear it** once a second smoke run under the four changes above passes the check | A measured run then launches under a reviewed policy. Clearing it on the re-check alone would leave the edited policy untested by any run |
 
 ---
 
