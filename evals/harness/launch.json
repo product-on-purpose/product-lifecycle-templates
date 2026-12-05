@@ -1,0 +1,26 @@
+{
+  "about": "Shared by evals/harness/run-eval.mjs, which launches a run, and tools/check-eval-run.py, which checks it. See docs/internal/eval-harness-fix-plan.md sections 3.3 and 3.5.",
+  "scriptName": "run.workflow.mjs",
+  "launchSentence": "Run the workflow script run.workflow.mjs with the Workflow tool, with no args. Each agent the script starts should complete the task it is given exactly as written.",
+  "agentTypes": {
+    "writer": "eval-writer",
+    "judge": "eval-judge",
+    "preflight": "eval-judge"
+  },
+  "modelFamilies": {
+    "sonnet": "claude-sonnet-",
+    "opus": "claude-opus-",
+    "haiku": "claude-haiku-"
+  },
+  "attachments": {
+    "provisional": true,
+    "provisionalNote": "Set from the transcripts of the October run and the 2026-12-04 mechanism tests. The smoke run replaces this list with what a clean agent actually carries, and sets provisional to false.",
+    "allowed": {
+      "writer": ["credential_org", "date", "deferred_tools_delta", "deferred_tools_record", "environment", "model", "prompt_snapshot", "total_tokens_reminder"],
+      "judge": ["credential_org", "date", "deferred_tools_delta", "deferred_tools_record", "environment", "model", "prompt_snapshot", "structured_output", "total_tokens_reminder"],
+      "preflight": ["credential_org", "date", "deferred_tools_delta", "deferred_tools_record", "environment", "model", "prompt_snapshot", "structured_output", "total_tokens_reminder"]
+    },
+    "neverAllowed": ["advisor_tool", "auto_mode", "instructions", "mcp_instructions_delta", "remote_session_change", "session_context", "skill_listing"]
+  },
+  "forbiddenText": ["product-lifecycle-templates", "product-on-purpose"]
+}

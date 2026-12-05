@@ -208,7 +208,32 @@ analyses earlier files exactly as before. For version-2 files it labels session 
 unmatched treatment" instead of "pilot-comparable".
 
 A fixture-based self-test covers each rule with one defect at a time. Run against September and October, the check
-must fail both, and the plan's AC-9 table records which rules fire and which report "not recorded" for each run.
+must fail both, and the table below records which rules fire and which report "not recorded" for each run (AC-11).
+
+**What the check finds on the two earlier runs, 2026-12-04.** The check ran in its legacy mode, which has no roster or
+build to compare against. September's runtime recorded no agent labels and did not frame its messages, so the check
+infers each agent's role from the first words of its task. Several rules hold the earlier design to the new
+standard: a writer that reads files was the design then, and it fails the tools rule now. A failure here marks a
+difference from version 2, and only the launch message, the attachments and the advisor rows mark contamination.
+
+| Rule | September: 38 agents, 14 writers and 24 judges | October: 76 agents, 28 writers and 48 judges |
+|---|---|---|
+| Records | Fails. Its session holds 4 workflow records | Fails. Its session holds 17 workflow records |
+| Result | Fails. It reports no harness version and no completeness | Fails, the same way |
+| Roster | Not recorded. No roster existed | Not recorded, the same way |
+| Args and script | Fails. The run took a scenario list as args, and no build record exists | Fails, the same way |
+| Launch message | Not recorded. The messages are unframed, so a relayed request cannot be told apart from the task | **Fails on 76 of 76.** Every agent was relayed the maintainer's unrelated request about a crawl |
+| Prompt | Not recorded. The run reported no prompt hashes | Not recorded, the same way. A replay of the recorded script did reproduce all 76 prompts |
+| Extra messages | Passes | Passes |
+| Attachments | **Fails on 38 of 38.** Every agent carries a skill listing and a tool listing that names tools | **Fails on 76 of 76.** Every agent carries instruction files, session context, the advisor, auto mode, MCP instructions and a skill listing |
+| Agent type | Fails on 38 of 38. Every agent ran as the default workflow subagent | Fails on 76 of 76, the same way |
+| System prompt | Not recorded. The runtime kept no system prompt | Fails on 76 of 76. No role sentence existed then |
+| Advisor | **Fails on 38 of 38.** Every agent had the advisor. 15 judges called it: 12 received advice, and 3 calls failed | **Fails on 76 of 76.** 22 judges called it: 7 received advice, and 15 calls failed |
+| Tools | Fails on 38 of 38. Writers read files, ran commands and wrote files, as designed. All 24 judges read files | Fails on 76 of 76. All 28 writers and all 48 judges read files, as designed |
+| Models | Passes. Writers and Sonnet judges ran on `claude-sonnet-5`, Opus judges on `claude-opus-5` | Passes. Writers and Sonnet judges ran on `claude-sonnet-5`, Opus judges on `claude-opus-5-5` |
+
+The advisor counts differ from section 1 only in what they count. Section 1 counts judges that received advice, and
+this table adds the calls that failed. No writer in either run called the advisor.
 
 ### 3.6 The scenario bank is guarded, not edited
 
