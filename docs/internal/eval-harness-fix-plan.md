@@ -541,7 +541,8 @@ header, because no agent was relayed anything.
 
 **The second smoke run, `2026-12-05_smoke-3`, passed.** It ran on commit `c80a92cd` from a clean tree, under the
 policy with the section 8 changes and the code with the pass-4 fixes. It ran the same scenario with the same
-eleven agents, and returned the eighteen expected rows. The session reported USD 0.56. What it showed:
+eleven agents, and returned the eighteen expected rows. The session reported USD 0.56, which, as for the first
+smoke run, may not include the agents. What it showed:
 
 - The transcript check passed all 14 rules, and the launcher published the raw rows into `_local/eval-runs/`, as a
   smoke run does.
@@ -821,8 +822,11 @@ create temporary folders, so it ran 50 of the 63 Node tests and none of the chec
 check are therefore traces through the code, not runs.
 
 **How the findings were checked.** Each counterexample against the check became a test case. The new test file was
-then run against the check and policy committed in `63195a5e`. Twenty cases passed that check where each should
-fail its rule, and one case crashed it: a text block whose text is null. No finding was refuted. Each launcher
+then run against the check and policy committed in `63195a5e`. Fifteen counterexamples passed that check where each
+should fail: six malformed policies and nine transcripts. One more, a string holding a Unicode line separator, made
+it fail a clean run. One crashed it: a text block whose text is null. A seventh policy typo, a `mustBeEmpty` entry
+naming a field its type does not carry, already failed closed on the committed check. No finding was refuted. The
+commit that made these fixes says twenty cases passed. It counted output lines, and some cases print two. Each launcher
 finding has a Node test that passes now. Those tests were not run against the earlier launcher, because they import
 functions it did not yet have.
 
