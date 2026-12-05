@@ -22,7 +22,8 @@
 // clusters it returns a wide interval. That width is the honest precision of a six-scenario pilot, and it
 // is the reason the protocol says regression thresholds read the lower bound rather than the point.
 
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 
 const argv = process.argv.slice(2)
 const path = argv.find((a) => !a.startsWith('--'))
@@ -51,6 +52,37 @@ if (!rows.length) {
   console.error('      A run that produced no aggregated rows is not a null result. It is a broken run.')
   process.exit(1)
 }
+
+// A harness-version-2 run counts only if its transcript check passed. The check is what proves each agent got its
+// inputs and nothing else, and the 2026-09-03 and 2026-10-23 runs show that a clean-looking result proves nothing
+// about that. So a version-2 file needs the check report the launcher wrote beside it: passed, made under a final
+// attachment allowlist, and made for these exact bytes. Earlier files carry no version and are analysed as before.
+// See docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md.
+const version = Array.isArray(raw) ? null : (raw.meta && raw.meta.harnessVersion)
+if (typeof version === 'number' && version >= 2) {
+  const reportPath = path.replace(/_raw\.json$/, '_check.json')
+  let problem = null
+  if (reportPath === path) {
+    problem = 'a version-2 raw file must be named NAME_raw.json, with NAME_check.json beside it'
+  } else if (!existsSync(reportPath)) {
+    problem = 'no transcript check report sits beside it (' + reportPath + ')'
+  } else {
+    const report = JSON.parse(readFileSync(reportPath, 'utf8'))
+    const bytes = readFileSync(path).toString('utf8').split('\r\n').join('\n')
+    const sha = createHash('sha256').update(bytes, 'utf8').digest('hex')
+    if (report.verdict !== 'pass') problem = 'its transcript check failed, so the run is void'
+    else if (report.allowlistProvisional !== false) problem = 'its transcript check ran under a provisional attachment allowlist'
+    else if (report.rawSha256 !== sha) problem = 'its check report was made for a different raw file'
+  }
+  if (problem) {
+    console.error('FAIL: ' + problem)
+    console.error('      A version-2 run is analysed only when its transcript check passed. See ADR 0096.')
+    process.exit(1)
+  }
+}
+// Session A compared T with C on the pilot's terms until version 2. Version 2 changes what judges see and what
+// writers receive, so its session A is not comparable with the pilot and is not labelled as if it were.
+const SESSION_A = typeof version === 'number' && version >= 2 ? 'session A, unmatched treatment' : 'pilot-comparable'
 
 // mulberry32. Small, seeded, and adequate for a percentile bootstrap; nothing here is cryptographic.
 function rng(seed) {
@@ -108,10 +140,10 @@ const COMPARISONS = [
   { key: 'matched.heldOutGap', label: 'Held-out gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'heldOut' },
   { key: 'matched.probeGap', label: 'Probe gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'probes' },
   { key: 'matched.overallGap', label: 'Overall gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'overall' },
-  { key: 'pilot.rubricGap', label: 'Rubric gap, pilot-comparable (T vs C)', arm: 'T', session: 'A', field: 'rubric' },
-  { key: 'pilot.heldOutGap', label: 'Held-out gap, pilot-comparable (T vs C)', arm: 'T', session: 'A', field: 'heldOut' },
-  { key: 'pilot.probeGap', label: 'Probe gap, pilot-comparable (T vs C)', arm: 'T', session: 'A', field: 'probes' },
-  { key: 'pilot.overallGap', label: 'Overall gap, pilot-comparable (T vs C)', arm: 'T', session: 'A', field: 'overall' },
+  { key: 'pilot.rubricGap', label: 'Rubric gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'rubric' },
+  { key: 'pilot.heldOutGap', label: 'Held-out gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'heldOut' },
+  { key: 'pilot.probeGap', label: 'Probe gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'probes' },
+  { key: 'pilot.overallGap', label: 'Overall gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'overall' },
 ]
 
 const fmt = (x) => (x === null || x === undefined || Number.isNaN(x) ? 'n/a' : (x >= 0 ? '+' : '') + x.toFixed(2))

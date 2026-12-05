@@ -194,7 +194,12 @@ class Report:
         return all(v == PASS for v in self.status.values())
 
 
-def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launch=None, agents_def=None):
+def raw_sha256(path):
+    """The SHA-256 of a raw results file with its line endings made LF, so a CRLF checkout hashes the same."""
+    return hashlib.sha256(pathlib.Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launch=None, agents_def=None, raw_path=None):
     session_dir = pathlib.Path(session_dir)
     launch = launch or load_json(LAUNCH_FILE)
     agents_def = agents_def or load_json(AGENTS_FILE)
@@ -227,7 +232,7 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
     record = load_json(record_path)
     wf_dir = session_dir / "subagents" / "workflows" / record_path.stem
     if not (wf_dir / "journal.jsonl").exists():
-        rep.fail("records", "no journal at " + str(wf_dir))
+        rep.fail("records", "no journal for " + record_path.stem)
         return rep, facts
 
     # Result
@@ -238,6 +243,11 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
     if meta.get("complete") is not True:
         rep.fail("result", "the run did not report itself complete: %s" % json.dumps(meta.get("problems", "no problems field"))[:300])
     prompt_hashes = meta.get("promptHashes") if isinstance(meta.get("promptHashes"), dict) else None
+    if raw_path:
+        # The raw file the launcher wrote must hold exactly the result the runtime recorded.
+        facts["rawSha256"] = raw_sha256(raw_path)
+        if load_json(raw_path) != result:
+            rep.fail("result", "the raw results file differs from the workflow record's result")
 
     # Journal
     started, results = [], {}
@@ -247,6 +257,10 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
         elif rec.get("type") == "result" and rec.get("key"):
             results[rec["key"]] = rec.get("result")
     label_of = {agent_id: label for _, agent_id, label in started}
+    # An agent the journal started must have left a transcript, or every per-agent rule would pass it unread.
+    for _, agent_id, label in started:
+        if not (wf_dir / ("agent-" + agent_id + ".jsonl")).exists():
+            rep.fail("roster", "%s started but left no transcript" % (label or agent_id))
 
     # Roster
     roster = None
@@ -285,6 +299,7 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
     never = set(launch["attachments"]["neverAllowed"])
     forbidden = launch.get("forbiddenText", [])
     by_role_models = {}
+    prompt_groups = {}
     checked = 0
 
     for agent_path in sorted(wf_dir.glob("agent-*.jsonl")):
@@ -413,6 +428,7 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
             missing("system-prompt", "%s has no recorded system prompt" % label)
         else:
             joined = "\n".join(system_prompt) if isinstance(system_prompt, list) else str(system_prompt)
+            prompt_groups.setdefault((role, requested), set()).add(sha256(joined))
             if sentence not in joined:
                 rep.fail("system-prompt", "%s's system prompt lacks its role sentence" % label)
             for word in forbidden:
@@ -445,6 +461,11 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
                 rep.fail("models", "%s ran on %s, outside %s" % (label, m, want_family))
 
     rep.current = None
+    # Agents of one role on one model share one system prompt; a second version means something reached only some.
+    for (role, model), hashes in sorted(prompt_groups.items(), key=lambda kv: str(kv[0])):
+        facts.setdefault("systemPrompts", {})["%s/%s" % (role, model or "-")] = len(hashes)
+        if len(hashes) > 1:
+            rep.fail("system-prompt", "%s agents on %s ran with %d different system prompts" % (role, model or "their model", len(hashes)))
     for group, models in sorted(by_role_models.items()):
         facts["models"][group] = sorted(models)
         if len(models) > 1:
@@ -483,11 +504,12 @@ def main(argv=None):
     ap.add_argument("--workflow", dest="workflow_id")
     ap.add_argument("--legacy", action="store_true")
     ap.add_argument("--json", dest="json_out")
+    ap.add_argument("--raw", dest="raw_path")
     a = ap.parse_args(argv)
     if not a.legacy and not a.build_dir:
         ap.error("--build is required unless --legacy is given")
     launch = load_json(LAUNCH_FILE)
-    rep, facts = check_run(a.session_dir, a.build_dir, a.workflow_id, a.legacy, launch)
+    rep, facts = check_run(a.session_dir, a.build_dir, a.workflow_id, a.legacy, launch, raw_path=a.raw_path)
     print(render(rep, facts, launch))
     if a.json_out:
         payload = {
@@ -495,6 +517,7 @@ def main(argv=None):
             "rules": {k: {"status": rep.status[k], "agents": len(rep.agents[k]), "details": rep.details[k]} for k, _ in RULES},
             "facts": facts,
             "allowlistProvisional": bool(launch["attachments"].get("provisional")),
+            "rawSha256": facts.get("rawSha256"),
         }
         pathlib.Path(a.json_out).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return 0 if rep.ok() else 1

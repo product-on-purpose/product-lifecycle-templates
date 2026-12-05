@@ -131,19 +131,41 @@ no tools can still return its structured answer is unproven until the smoke run 
 
 A launcher, `evals/harness/run-eval.mjs`, replaces the hand-typed Workflow call:
 
-1. It refuses a working tree with uncommitted changes, except for a smoke run, and refuses an output name that
-   already exists.
-2. It runs the build, resolving every path from its own folder rather than from a fixed checkout.
-3. It starts a headless session with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, the definitions file, permission for the
-   Workflow tool only, and one fixed launch sentence written to standard input, which it then closes. It checks
-   the exit status.
-4. It finds the session's one workflow record. The runtime writes it beside the session's transcripts, with the
-   script, the args and the returned rows. More than one record fails.
-5. It runs the transcript check (section 3.5) and writes the raw rows, the check report and a provenance record into
-   `evals/results/` together.
+1. It refuses a malformed or already-used output name. It refuses a working tree with uncommitted changes, except
+   for a smoke run. While `launch.json` marks the attachment allowlist provisional, it refuses every run except a
+   smoke run.
+2. It runs the build into a folder named for the run, resolving every path from its own folder rather than from a
+   fixed checkout.
+3. It makes a new, empty folder outside the repository and copies the built script into it as `run.workflow.mjs`.
+   That folder is the session's working directory, so nothing the session sees names the library.
+4. It starts a headless session in that folder. Each switch closes a channel that reached agents in an earlier run:
 
-The provenance record names the git commit, whether the tree was clean, the CLI version, the args, the hash of the
-built script, the definitions file and every input, the session and workflow ids, and the hash of the returned rows.
+   | Switch | What it closes |
+   |---|---|
+   | `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` | The advisor, which no agent-definition field removes (section 1) |
+   | Removing every `CLAUDE*`, `MCP_*` and `ANTHROPIC_BASE_URL` variable it inherited | A launch from inside a working session would otherwise pass on that session's account, id and proxy. Only the names are recorded |
+   | `--setting-sources project`, in a folder with no project settings | The maintainer's user settings, hooks and default model |
+   | `--strict-mcp-config`, with no MCP configuration | MCP servers and their instructions |
+   | `--disable-slash-commands` | Skills and the skill listing |
+   | `--agents` with the definitions file | The two eval agent types, with no tools and no instruction files |
+   | `--allowedTools Workflow` | Every tool except the one the launch needs |
+   | `--model sonnet` | The launching session's model, which no agent inherits, because every agent names its own |
+   | `--session-id` with a new id, and `--system-prompt-snapshot on` | Finding the session without parsing output, and a recorded system prompt for the check |
+
+   The launch sentence goes to standard input, which is then closed. It asks for the script to be run with no args
+   and waited for, and for each agent to complete its task exactly as written.
+5. It finds the session's folder by its id. A session whose folder holds anything but one workflow record, or whose
+   record has no result, is void. A zero exit status is not taken as a finished run, because the Workflow tool
+   returns before its agents do.
+6. It writes the raw rows, runs the transcript check (section 3.5), and writes the check report and a provenance
+   record beside them. A void run still writes its check report and provenance, so the reason is on record.
+
+A measured run writes its three files into `evals/results/`. A smoke run writes them into `_local/eval-runs/`,
+because it tests the launcher and measures nothing. The provenance record names the git commit, whether the tree was
+clean, the CLI version, the launch flags and sentence, the variables removed, the hash of the built script, the
+definitions file, the launch file, the check and every input, and the hash of the raw file. It holds a SHA-256 of
+the session and workflow ids, not the ids. The ids go into a gitignored file under `_local/eval-runs/`, because they
+are handles to this machine's transcripts and mean nothing in the repository.
 
 ### 3.4 What changes inside the harness
 
@@ -188,24 +210,33 @@ build's roster. It fails the run on any of these:
 
 | Rule | Fails when |
 |---|---|
-| Roster | An agent in the roster did not run, ran twice, or did not return; or an agent ran that the roster does not hold |
-| Args and script | The record's args differ from the launcher's, or its script differs from the built script by one byte |
+| Records | The session holds any workflow record besides the one being checked, or that record has no journal |
+| Result | The run does not report harness version 2, or does not report itself complete |
+| Roster | An agent in the roster did not run, ran twice, or did not return; an agent ran that the roster does not hold; or an agent the journal started left no transcript |
+| Args and script | The run had any args, or its script differs from the built script by one byte |
 | Launch message | An agent's relayed request is anything other than the launch sentence, verbatim, exactly once |
 | Prompt | The computed task an agent received does not hash to the prompt the harness reports for its label |
 | Extra messages | An agent received any further user message that is not a tool result |
 | Attachments | An agent carries an attachment type outside its role's allowlist. `instructions`, `advisor_tool`, `skill_listing`, `session_context` and tool listings with any name are never allowed |
-| System prompt | An agent's recorded system prompt does not contain its role's sentence from the definitions file |
+| Agent type | An agent did not run as its role's agent type, or on the model the roster requested |
+| System prompt | An agent's recorded system prompt lacks its role's sentence from the definitions file, or agents of one role on one model ran with more than one system prompt |
 | Advisor | Any record carries `advisorModel`, an advisor call, or an advisor result, including a failed one |
 | Tools | A writer calls any tool, or a judge or the preflight calls anything except one structured return |
 | Models | A response's model is outside its role's family, or one role mixes model versions |
 
-The allowlist is set from the smoke run's transcripts and written into the check, so it records what a clean run
-looks like rather than what was guessed. Anything the check cannot read is a failure, not a pass.
+A rule that reads per-agent transcripts fails when no transcript was read, so an empty run cannot pass. In October,
+each role on each model ran with exactly one system prompt, so the second system-prompt condition does not fire on a
+real run's normal variation.
 
-It prints the models by role and seat, the relayed text, and a per-agent table, and writes the same as JSON for the
-write-up. `analyze.mjs` refuses a harness-version-2 raw file unless a passing check report sits beside it, and it
-analyses earlier files exactly as before. For version-2 files it labels session A's comparison "session A,
-unmatched treatment" instead of "pilot-comparable".
+The allowlist lives in `evals/harness/launch.json`, marked provisional. The smoke run's transcripts replace it with
+what a clean run actually carries, and clear the mark. Until then the launcher refuses every run except a smoke run,
+so a guessed allowlist cannot certify a measured run. Anything the check cannot read is a failure, not a pass.
+
+It prints the models by role and seat, the relayed text, and each rule's count of failing agents, and writes the
+same as JSON for the write-up. `analyze.mjs` refuses a harness-version-2 raw file unless the check report beside it
+passed, was made under a final allowlist, and records the hash of that raw file's rows. It analyses earlier files
+exactly as before. For version-2 files it labels session A's comparison "session A, unmatched treatment" instead of
+"pilot-comparable".
 
 A fixture-based self-test covers each rule with one defect at a time. Run against September and October, the check
 must fail both, and the table below records which rules fire and which report "not recorded" for each run (AC-11).
@@ -298,17 +329,23 @@ heuristic, so it finds candidates for a person to adjudicate, and it says so whe
 
 ## 6. Verification, and what only a real run can prove
 
-The unit tests and the check's self-test prove the prompts, the cleaning and the bookkeeping without running any
-agent. Five things they cannot prove, because each depends on the runtime:
+The unit tests, the launcher tests and the check's self-test prove the prompts, the cleaning, the launcher's
+arguments and the bookkeeping without running any agent. The launcher tests use a fake session that writes the files
+a real one would. Nine things they cannot prove, because each depends on the runtime:
 
 - that an `--agents` definition with no tools and `omitClaudeMd` takes effect for **Workflow** agents, as it did
   for Agent-tool subagents in the 2026-12-04 tests;
 - that a judge with no tools can still return its structured answer;
 - that the environment variable reaches Workflow agents;
-- that the built script loads in the Workflow runtime;
-- which attachment types a clean agent still carries, which sets the allowlist.
+- that the built script loads in the Workflow runtime, and that the record keeps it byte for byte;
+- which attachment types a clean agent still carries, which sets the allowlist;
+- that a headless session waits for its workflow to finish before it exits;
+- that the session still signs in once the parent session's variables are removed;
+- that the switches in section 3.3 remove the session context, the skill listing and the MCP instructions;
+- whether a headless session relays the launch sentence to its agents at all. If it does not, the launch-message rule
+  needs its expected count changed from one to none, and the plan records that.
 
-**The smoke run settles all five.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
+**The smoke run settles all nine.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
 arm, with one draft per arm. That is one preflight agent, four writers and six judges: eleven agents and eighteen
 judge rows. It needs the maintainer's go, because it runs a workflow. Until it passes, this plan claims that writers
 are cut off from files by construction in the code, not yet in a run.

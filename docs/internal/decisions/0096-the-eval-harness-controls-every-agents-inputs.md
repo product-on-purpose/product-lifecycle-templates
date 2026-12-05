@@ -64,14 +64,19 @@ Chosen option 3, as the plan's section 3 specifies:
   gitignored `evals/harness/build/`, with a roster of every agent the run should start.
 - `evals/harness/eval-agents.json` defines `eval-writer` and `eval-judge`: no tools, `omitClaudeMd: true`, and one
   neutral system sentence shared by both.
-- `evals/harness/run-eval.mjs` launches the run with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, the definitions and a
-  fixed launch sentence. It then runs the check and writes the rows, the report and a provenance record together.
+- `evals/harness/run-eval.mjs` launches the run from an empty folder outside the repository. It sets
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, removes the variables a parent session sets, loads no user settings, MCP
+  servers or skills, and sends a fixed launch sentence. It then runs the check and writes the rows, the report and a
+  provenance record together. The provenance record names the session by hash, never by id.
 - `tools/check-eval-run.py` holds every agent to its roster entry, its exact prompt, the launch sentence, its role's
-  attachment allowlist, its role's tools and its role's model family. Anything it cannot read fails.
+  attachment allowlist, its role's tools and its role's model family. Anything it cannot read fails, including an
+  agent that left no transcript.
+- Until a smoke run replaces the provisional attachment allowlist, the launcher starts nothing but a smoke run.
 - Judges see each draft with any wrapping fence and frontmatter removed, headings in sentence case, and the text
   cut at a paragraph break at the shared word cap. Comments are counted, not removed.
 - A run with any missing agent, malformed verdict or unmapped label is void.
-- `analyze.mjs` refuses a version-2 raw file without a passing check report beside it.
+- `analyze.mjs` refuses a version-2 raw file unless the check report beside it passed, under a final allowlist, for
+  that file's exact rows.
 
 ### Consequences
 

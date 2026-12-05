@@ -83,6 +83,8 @@ def clean_state():
         "journal_extra": [],
         "extra_workflows": 0,
         "script_on_disk": SCRIPT,
+        "no_transcript": set(),
+        "raw": "same",
     }
 
 
@@ -103,18 +105,26 @@ def write_fixture(root, st):
     journal.extend(st["journal_extra"])
     (wf / "journal.jsonl").write_text("\n".join(json.dumps(j) for j in journal) + "\n", encoding="utf-8")
     for s in st["specs"]:
+        if s["id"] in st["no_transcript"]:
+            continue
         (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r) for r in st["records"][s["id"]]) + "\n", encoding="utf-8")
         (wf / ("agent-" + s["id"] + ".meta.json")).write_text(json.dumps(st["meta"][s["id"]]), encoding="utf-8")
     (build / "roster.json").write_text(json.dumps(st["roster"]), encoding="utf-8")
     (build / "build.json").write_text(json.dumps({"scriptSha256": sha(st["script_on_disk"])}), encoding="utf-8")
-    return session, build
+    raw = root / "raw.json"
+    result = copy.deepcopy(st["workflow"]["result"])
+    if st["raw"] == "edited":
+        result["rows"] = [{"scenario": "fixture-001", "overall": 5}]
+    raw.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return session, build, raw
 
 
 def run(st, legacy=False, with_facts=False):
     root = pathlib.Path(tempfile.mkdtemp(prefix="check-eval-run-test-"))
     try:
-        session, build = write_fixture(root, st)
-        rep, facts = chk.check_run(session, None if legacy else build, None, legacy, LAUNCH, AGENTS)
+        session, build, raw = write_fixture(root, st)
+        rep, facts = chk.check_run(session, None if legacy else build, None, legacy, LAUNCH, AGENTS,
+                                   raw_path=None if legacy else raw)
         return (rep, facts) if with_facts else rep
     finally:
         shutil.rmtree(root, ignore_errors=True)
@@ -227,6 +237,14 @@ def system_prompt(st):
     st["records"]["a004"][4]["attachment"]["systemPrompt"] = ["You are a helpful assistant."]
 
 
+def system_prompt_varies(st):
+    st["records"]["a002"][4]["attachment"]["systemPrompt"] = ["a different preamble", AGENTS["eval-writer"]["prompt"]]
+
+
+def transcript_missing(st):
+    st["no_transcript"].add("a004")
+
+
 def system_prompt_missing(st):
     del st["records"]["a002"][4]
 
@@ -263,6 +281,10 @@ def wrong_agent_type(st):
     st["meta"]["a002"]["agentType"] = "workflow-subagent"
 
 
+def raw_edited(st):
+    st["raw"] = "edited"
+
+
 def incomplete(st):
     st["workflow"]["result"]["meta"]["complete"] = False
 
@@ -276,6 +298,7 @@ CASES = [
     ("roster", "an agent started twice", duplicate_start),
     ("roster", "an agent that never returned", no_return),
     ("roster", "an agent the roster does not hold", stranger),
+    ("roster", "a started agent that left no transcript", transcript_missing),
     ("args-and-script", "args passed", with_args),
     ("args-and-script", "a script that differs from the build", other_script),
     ("launch-message", "a different relayed request", relay_text),
@@ -288,6 +311,7 @@ CASES = [
     ("attachments", "the repository path in an attachment", forbidden_path),
     ("system-prompt", "a system prompt without the role sentence", system_prompt),
     ("system-prompt", "no recorded system prompt", system_prompt_missing),
+    ("system-prompt", "two system prompts within one role and model", system_prompt_varies),
     ("advisor", "an advisorModel field", advisor_field),
     ("advisor", "an advisor call", advisor_call),
     ("tools", "a writer tool call", writer_tool),
@@ -297,6 +321,7 @@ CASES = [
     ("models", "one role on two model versions", mixed_versions),
     ("agent-type", "a writer run as the default subagent", wrong_agent_type),
     ("result", "a run that reports itself incomplete", incomplete),
+    ("result", "a raw results file that differs from the record", raw_edited),
     ("records", "two workflow records in the session", two_records),
 ]
 

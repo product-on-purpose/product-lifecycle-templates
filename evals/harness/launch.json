@@ -1,7 +1,7 @@
 {
   "about": "Shared by evals/harness/run-eval.mjs, which launches a run, and tools/check-eval-run.py, which checks it. See docs/internal/eval-harness-fix-plan.md sections 3.3 and 3.5.",
   "scriptName": "run.workflow.mjs",
-  "launchSentence": "Run the workflow script run.workflow.mjs with the Workflow tool, with no args. Each agent the script starts should complete the task it is given exactly as written.",
+  "launchSentence": "Run the workflow script run.workflow.mjs with the Workflow tool, with no args, and wait for it to finish. Each agent the script starts should complete the task it is given exactly as written.",
   "agentTypes": {
     "writer": "eval-writer",
     "judge": "eval-judge",
