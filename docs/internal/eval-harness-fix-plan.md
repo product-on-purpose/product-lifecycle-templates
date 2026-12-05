@@ -326,8 +326,8 @@ launcher refuses every run except a smoke run. A policy that omits the flag coun
 records the policy's hash, and the check fails a run built under a different policy. The smoke run's review sets
 the policy and clears the flag. A record the check cannot read is a failure, not a pass, and an error the check did
 not expect fails every rule. Some content is admitted without being judged: a notice field the policy does not
-name, the rendered text of an attachment type a role's allowlist admits, and the launching session's own system
-prompt and offers (section 9).
+name, the rendered text of an attachment type a role's allowlist admits, on an agent or on the launching session,
+and the launching session's own system prompt and offers (section 9).
 
 Three values came from the 2026-12-04 smoke run itself, launched headless on CLI 2.1.329: `relayedRequests`, the
 number of relayed launch sentences each agent gets; `attachments.mustBeEmpty`, which names the one field of
@@ -940,7 +940,7 @@ counterexamples passed the check committed in `63195a5e`, six malformed policies
 | A policy typo switched a guard off: a misspelled `forbiddenText` key, a misspelled never-allowed type, or a renamed model family. A run carrying forbidden text, instruction files or a judge in the wrong family passed | High | The check validates the whole policy before it reads any record, and a malformed policy fails every rule (section 3.5). The never-allowed types, the model families and the role offers are pinned in code |
 | A policy that offered writers `Read` passed a run whose writers were offered it | High | The offers are pinned in code: writers none, the other two roles the structured return alone |
 | Some malformed policies, and a null text block inside a judge's acknowledgement, crashed the check before it gave a verdict | Medium | The validator catches the policies. The acknowledgement reader requires string text. An error the check did not expect now fails every rule, and the report is still written |
-| The launching session could carry an attachment of an unknown type, or with no type, holding rendered text | High | A parent attachment needs a type that some role's allowlist holds, and only the keys its type lists |
+| The launching session could carry an attachment of an unknown type, or with no type, holding rendered text | High | A parent attachment needs a type that some role's allowlist holds, and only the keys its type lists. Rendered text on an allowed type is still not judged, a limit below |
 | A wire system prompt mixing a text block with another member dropped that member before the comparison | High | Every member must be exactly a text block with string text, or the prompt cannot be read and fails. An unreadable snapshot fails too |
 | A judge offered a tool definition with an added description passed | High | Agents of one role must be offered identical tool definitions, the advisor's aside |
 | A notice with a second status written `<status >`, an extra closing tag, or arriving before the Workflow call's result passed | Medium | Tags are counted with whitespace allowed inside them, opening and closing tags once each, and the notice must follow the result |
@@ -975,11 +975,12 @@ ported to the rewritten code, Codex's check mutants, and one for each guard pass
 pairs of guards together. A pattern that is not found exactly once counts as skipped, never as killed, and none
 was skipped. 65 of the 71 made the self-test fail. The six that survived are explained:
 
-- Two guards on a call or result with no id cover each other's case, and so do the guard on an untyped parent
-  attachment and the one on a type no allowlist holds. Loosening either guard of a pair alone survives. Loosening
-  both fails, for each of the three pairs.
-- The guard on a never-allowed parent type is covered by the allowlist guard, because the policy check now refuses
-  a type that is both allowed and never allowed.
+- The two guards on a call or result with no id cover each other's case: each survives alone, and loosening both
+  fails.
+- The guard on an untyped parent attachment survives alone, because the guard on a type no allowlist holds also
+  fails such an attachment. Loosening both fails. The allowlist guard, loosened alone, fails a case.
+- The guard on a never-allowed parent type survives alone, because the policy check refuses a type that is both
+  allowed and never allowed, so the allowlist guard fails it too. Loosening both fails.
 - Reading reminder names from every role in the offers equals reading them from the defined roles, because the
   offers are pinned to exactly those roles.
 - Treating any falsy `rendered` value as empty differs only on `{}`, `0` and `false`, none of which carries text.
@@ -998,7 +999,9 @@ self-test.
   run. While the policy is provisional this is recorded as a difference.
 - A notice field the policy does not name, such as an operator note, is not checked.
 - A status written as `<status >completed` fails, because the policy pins the exact spelling.
-- An attachment type a role's allowlist admits, such as `date`, is not checked for rendered text.
+- An attachment of a type a role's allowlist admits, such as `date`, is not checked for rendered text, on an agent
+  or on the launching session. The parent guard added in this pass checks the type and the attachment's own keys,
+  and `rendered` sits outside them.
 - The launching session's own system prompt and wire offers are not checked.
 - The preflight reads a relayed request after trimming, so whitespace alone counts as none, and its stop message
   quotes the tools list the agent reported. Changing either would change the run script.
