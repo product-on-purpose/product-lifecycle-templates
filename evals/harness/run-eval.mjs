@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // what-it-is:   the launcher for an efficacy eval run on harness version 2
 // what-it-does: builds the run script, starts a headless Claude Code session in an empty folder with the advisor,
-//               settings, MCP servers, skills and parent-session variables switched off, waits for it, runs the
+//               user settings, instruction files, auto-memory, MCP servers, skills and parent-session variables
+//               switched off, waits for it, runs the
 //               transcript check, and writes the raw rows, the check report and a provenance record together
 // why:          the 2026-09-03 and 2026-10-23 runs were launched by hand from a working session, and every agent
 //               inherited that session: its instructions, its advisor, its account and its last message. A run
@@ -37,7 +38,15 @@ export const AGENTS_FILE = join(HERE, 'eval-agents.json')
 export const LAUNCH_FILE = join(HERE, 'launch.json')
 export const CHECK_TOOL = join(REPO, 'tools', 'check-eval-run.py')
 export const LAUNCH_MODEL = 'sonnet'
-export const ADVISOR_OFF = { CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1' }
+// The switches the session starts with. The advisor switch is the only control that removes the advisor (plan
+// section 1). The other two keep the maintainer's CLAUDE.md, rule files and auto-memory out of the launching session,
+// which the first smoke attempt, on 2026-12-04, showed it otherwise loads despite --setting-sources project. Both
+// names come from the installed CLI, not its documentation, so each run's parent transcript has to show them work.
+export const SESSION_SWITCHES = {
+  CLAUDE_CODE_DISABLE_ADVISOR_TOOL: '1',
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+  CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
+}
 export const DEFAULT_TIMEOUT_MINUTES = 480
 const NAME_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}_[a-z0-9][a-z0-9-]*$/
 
@@ -69,8 +78,10 @@ export function parseArgs(argv) {
 
 // The launching session's arguments. Each one switches off a channel that reached agents in an earlier run, and the
 // plan's section 3.3 says which. The session id is chosen here, so the session can be found without parsing output.
-// --tools sets which tools exist in the session and --allowedTools which may run without asking; both name only
-// the Workflow tool.
+// --tools sets which tools exist in the session and --allowedTools which may run without asking. The session needs
+// Read to exist, because the Workflow tool refuses a script path in a session that cannot call Read; the first smoke
+// attempt, on 2026-12-04, failed on exactly that. Only Workflow is allowed without asking, and the transcript check
+// fails a launching session that calls anything but Workflow, so Read is present and never used.
 export function claudeArgs(sessionId) {
   return [
     '-p',
@@ -81,7 +92,7 @@ export function claudeArgs(sessionId) {
     '--setting-sources', 'project',
     '--strict-mcp-config',
     '--disable-slash-commands',
-    '--tools', 'Workflow',
+    '--tools', 'Workflow,Read',
     '--allowedTools', 'Workflow',
     '--system-prompt-snapshot', 'on',
   ]
@@ -108,7 +119,7 @@ export function cleanEnv(env) {
     if (k.toUpperCase() !== 'CLAUDE_CONFIG_DIR' && DROP.some((re) => re.test(k))) removed.push(k)
     else out[k] = env[k]
   }
-  Object.assign(out, ADVISOR_OFF)
+  Object.assign(out, SESSION_SWITCHES)
   return { env: out, removed: removed.sort() }
 }
 
@@ -356,7 +367,7 @@ function provenanceOf(o, p, deps, state, problems, verdict) {
     launchFlags: flags,
     launchSentence: p.launch.launchSentence,
     policyProvisional: policyProvisional(p.launch),
-    envSet: ADVISOR_OFF,
+    envSet: SESSION_SWITCHES,
     envRemoved: state.env ? state.env.removed : null,
     hashes: {
       script: built ? built.record.scriptSha256 : null,

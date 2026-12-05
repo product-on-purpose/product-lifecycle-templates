@@ -21,8 +21,8 @@ people who want every change, release notes are for people who want to know what
   fences and frontmatter removed, ATX headings in sentence case, and one shared word cap; the plan lists three
   shapes the cleaner leaves as limits. A run with a missing agent, a malformed verdict, a near-empty draft or an
   unexpected row is void. A launcher, `evals/harness/run-eval.mjs`, starts each run from an empty folder with the
-  advisor, user settings, MCP servers, skills and parent-session variables switched off, and only the Workflow tool
-  left. A transcript check, `tools/check-eval-run.py`, then applies 14 rules. It fails the run if the launching
+  advisor, user settings, instruction files, auto-memory, MCP servers, skills and parent-session variables switched
+  off. The session has the Workflow tool, and Read only because Workflow will not load a script without it. A transcript check, `tools/check-eval-run.py`, then applies 14 rules. It fails the run if the launching
   session or any agent received anything beyond its inputs, or if an agent's returned answer is not the one its
   transcript shows. It defends against runtime leakage and operator error, not against a forged transcript folder.
   It fails the 2026-09-03 and 2026-10-23 runs, as [the fix plan](docs/internal/eval-harness-fix-plan.md) records

@@ -150,15 +150,21 @@ A launcher, `evals/harness/run-eval.mjs`, replaces the hand-typed Workflow call:
    | Switch | What it closes |
    |---|---|
    | `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` | The advisor, which no agent-definition field removes (section 1) |
+   | `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | The maintainer's user-level CLAUDE.md, its rule files and the auto-memory section of the system prompt. The first smoke attempt showed the launching session loads all three despite `--setting-sources project` (section 6). Both names come from the installed CLI, not from its documentation |
    | Removing every inherited variable whose name starts with `CLAUDE` or `MCP_`, and the `ANTHROPIC_` variables that set an endpoint, extra headers or a model (`ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS`, `ANTHROPIC_MODEL`, `ANTHROPIC_SMALL_FAST_MODEL` and every `ANTHROPIC_DEFAULT_*`), in any letter case | A launch from inside a working session would otherwise pass on that session's account, id, proxy and model choices. `CLAUDE_CONFIG_DIR` stays, because the sign-in lives there. Only the names removed are recorded |
    | `--setting-sources project`, in a folder with no project settings | The maintainer's user settings, hooks and default model |
    | `--strict-mcp-config`, with no MCP configuration | MCP servers and their instructions |
    | `--disable-slash-commands` | Skills and the skill listing |
    | `--agents` with the definitions file | The two eval agent types, with no tools and no instruction files |
-   | `--tools Workflow` | Every other built-in tool. The launching session cannot read the built script, which holds the answer keys, or anything else on disk |
-   | `--allowedTools Workflow` | A permission prompt for the one tool left. This flag only pre-approves a tool; `--tools` decides which tools exist |
+   | `--tools Workflow,Read` | Every other built-in tool. Read has to exist, because the Workflow tool refuses a script path in a session that cannot call Read; the first smoke attempt failed on exactly that. The launching session never needs to call it, and the transcript check fails it if it calls anything but Workflow |
+   | `--allowedTools Workflow` | A permission prompt for Workflow. This flag only pre-approves a tool; `--tools` decides which tools exist |
    | `--model sonnet` | The launching session's model, which no agent inherits, because every agent names its own |
    | `--session-id` with a new id, and `--system-prompt-snapshot on` | Finding the session without parsing output, and a recorded system prompt for the check |
+
+   No switch removes the account's email address. The CLI attaches it to the launching session as session context
+   whenever the sign-in carries one. An API-key sign-in, which `--bare` requires, probably avoids it; that is read
+   from the CLI's code, not tested. Whether it reaches
+   Workflow agents is for the smoke run to show; the check fails any agent that carries session context.
 
    The launch sentence goes to standard input, which is then closed. It asks for the script to be run with no args
    and waited for, and for each agent to complete its task exactly as written. The session gets eight hours by
@@ -434,7 +440,7 @@ a real one would. Fifteen things they cannot prove, because each depends on the 
 - that the switches in section 3.3 remove the session context, the skill listing and the MCP instructions;
 - whether a headless session relays the launch sentence to its agents at all. If it does not, the launch-message rule
   needs its expected count changed from one to none, and the plan records that;
-- that `--tools Workflow` is accepted beside `-p`, and still lets Workflow agents make their structured return;
+- that `--tools Workflow,Read` is accepted beside `-p`, and still lets Workflow agents make their structured return;
 - that the installed CLI, 2.1.329, writes the request records on the wire that the tools and system-prompt rules
   read. The check fails a run that has none;
 - that the frame headers recorded from CLI 2.1.307 still hold. A difference is recorded while the policy is
@@ -447,7 +453,28 @@ a real one would. Fifteen things they cannot prove, because each depends on the 
   policy records. The October values come from an interactive session, and a difference is recorded while the
   policy is provisional.
 
-**The smoke run settles all fifteen.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
+**The first smoke attempt, 2026-12-04.** It started no agent. The launching session called the Workflow tool once,
+and the tool refused the script path, because a session without Read cannot load one. The session cost about
+USD 0.08 and wrote no workflow folder, so the launcher reported only that no session folder was found. Its
+transcript still answered four of the fifteen:
+
+- The session signs in after the parent session's variables are removed.
+- Its first message is exactly the launch sentence.
+- `--tools Workflow` is accepted beside `-p`, but it stops the Workflow tool from loading the script. The launcher
+  now names Read as well (section 3.3).
+- The switches did not remove the session context. The launching session carried the user-level CLAUDE.md, five rule
+  files, the auto-memory section of its system prompt, and the account's email address. The skill listing and MCP
+  instructions were gone.
+
+A probe session with the two switches added in section 3.3, asked only to reply OK, carried no instruction files
+and no memory section. Its system prompt fell from 7,539 to 5,071 characters. The email address remained, as
+section 3.3 explains.
+
+The CLAUDE.md switch also changes the first question. With it set, no Workflow agent can receive instruction files
+whatever its definition says. So the smoke run shows that `omitClaudeMd` and the switch together keep instruction
+files out, and no longer shows `omitClaudeMd` alone. The configuration tested is the one that ships.
+
+**The smoke run settles the rest.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
 arm, with one draft per arm. That is one preflight agent, four writers and six judges: eleven agents and eighteen
 judge rows. It needs the maintainer's go, because it runs a workflow. Its review sets the policy in `launch.json`
 from what a clean run carries and clears the provisional flag. It also reads each recorded system prompt in full,

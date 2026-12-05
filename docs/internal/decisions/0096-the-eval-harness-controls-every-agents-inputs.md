@@ -65,9 +65,11 @@ Chosen option 3, as the plan's section 3 specifies:
 - `evals/harness/eval-agents.json` defines `eval-writer` and `eval-judge`: no tools, `omitClaudeMd: true`, and one
   neutral system sentence shared by both.
 - `evals/harness/run-eval.mjs` launches the run from an empty folder in the system's temporary directory, and
-  stops if that folder lies inside the checkout. It sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, removes the
-  variables a parent session sets and those that choose an endpoint or a model, loads no user settings, MCP servers
-  or skills, leaves the session only the Workflow tool, and sends a fixed launch sentence. It reserves the run's
+  stops if that folder lies inside the checkout. It sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, and switches off
+  instruction files and auto-memory with two more variables. It removes the variables a parent session sets and
+  those that choose an endpoint or a model, and loads no user settings, MCP servers or skills. The session has the
+  Workflow tool, and Read only because Workflow will not load a script without it; any other call fails the check.
+  It sends a fixed launch sentence. No switch removes the account's email address from the session's context. It reserves the run's
   name before launch and gives the session eight hours by default, or a shorter limit. It then runs the check on
   staged rows, and publishes the rows only when the check passes and they hold none of this machine's strings. The
   check report and a provenance record are always written. The provenance record names the session by hash, never

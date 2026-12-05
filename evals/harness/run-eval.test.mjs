@@ -98,19 +98,20 @@ function forms(s) {
 test('the launch arguments switch off each channel the plan names', () => {
   const args = claudeArgs('11111111-2222-3333-4444-555555555555')
   const pairs = [['--output-format', 'json'], ['--model', 'sonnet'], ['--agents', AGENTS_FILE], ['--setting-sources', 'project'],
-    ['--tools', 'Workflow'], ['--allowedTools', 'Workflow'], ['--system-prompt-snapshot', 'on'], ['--session-id', '11111111-2222-3333-4444-555555555555']]
+    ['--tools', 'Workflow,Read'], ['--allowedTools', 'Workflow'], ['--system-prompt-snapshot', 'on'], ['--session-id', '11111111-2222-3333-4444-555555555555']]
   for (const [flag, value] of pairs) assert.equal(args[args.indexOf(flag) + 1], value, flag)
   for (const flag of ['-p', '--strict-mcp-config', '--disable-slash-commands']) assert.ok(args.includes(flag), flag)
 })
 
-test('the session environment drops every parent-session and model-choosing variable, in any case, and turns the advisor off', () => {
+test('the session environment drops every parent-session and model-choosing variable, in any case, and sets the three switches', () => {
   const { env, removed } = cleanEnv({
     PATH: 'p', CLAUDECODE: '1', CLAUDE_CODE_USER_EMAIL: 'e', claude_lower: 'x', ANTHROPIC_BASE_URL: 'u', anthropic_base_url: 'u2',
     MCP_A: '1', mcp_b: '1', Claude_Config_Dir: 'c', ANTHROPIC_API_KEY: 'k', ANTHROPIC_MODEL: 'm', ANTHROPIC_SMALL_FAST_MODEL: 'h',
     ANTHROPIC_DEFAULT_OPUS_MODEL: 'o', anthropic_default_sonnet_model: 's', ANTHROPIC_CUSTOM_HEADERS: 'x: y',
   })
-  assert.deepEqual(Object.keys(env).sort(), ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL', 'Claude_Config_Dir', 'PATH'])
-  assert.equal(env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL, '1')
+  assert.deepEqual(Object.keys(env).sort(), ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY',
+    'CLAUDE_CODE_DISABLE_CLAUDE_MDS', 'Claude_Config_Dir', 'PATH'])
+  for (const k of ['CLAUDE_CODE_DISABLE_ADVISOR_TOOL', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_CLAUDE_MDS']) assert.equal(env[k], '1', k)
   assert.deepEqual(removed, ['ANTHROPIC_BASE_URL', 'ANTHROPIC_CUSTOM_HEADERS', 'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_MODEL',
     'ANTHROPIC_SMALL_FAST_MODEL', 'CLAUDECODE', 'CLAUDE_CODE_USER_EMAIL', 'MCP_A', 'anthropic_base_url', 'anthropic_default_sonnet_model',
     'claude_lower', 'mcp_b'])
@@ -158,7 +159,9 @@ test('a smoke run starts one clean session and writes its three files and the lo
     assert.equal(call.script, readFileSync(join(root, 'build', '2027-01-15_smoke', 'output-eval.run.workflow.mjs'), 'utf8'))
     assert.equal(call.opts.input, LAUNCH.launchSentence)
     assert.equal(call.opts.timeout, DEFAULT_TIMEOUT_MINUTES * 60 * 1000)
-    assert.equal(call.opts.env.CLAUDE_CODE_DISABLE_ADVISOR_TOOL, '1')
+    for (const k of ['CLAUDE_CODE_DISABLE_ADVISOR_TOOL', 'CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'CLAUDE_CODE_DISABLE_CLAUDE_MDS']) {
+      assert.equal(call.opts.env[k], '1', k)
+    }
     for (const k of ['CLAUDECODE', 'CLAUDE_CODE_USER_EMAIL', 'CLAUDE_CODE_SESSION_ID', 'ANTHROPIC_BASE_URL', 'MCP_SERVER_X']) {
       assert.equal(call.opts.env[k], undefined, k)
     }

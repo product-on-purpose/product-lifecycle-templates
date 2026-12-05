@@ -81,9 +81,10 @@ node evals/harness/run-eval.mjs --out 2027-01-15_smoke --smoke
 node evals/harness/run-eval.mjs --out 2027-01-15_two-scenario --scenarios prd-001,prd-002
 ```
 
-Run it from a plain terminal, from a clean checkout. The launcher builds the run script, starts a headless Claude
-Code session in an empty folder with the advisor, user settings, MCP servers and skills switched off and only the
-Workflow tool left, and waits for the run. The wait is eight hours by default, and `--timeout-minutes` can set a
+Run it from a plain terminal, from a clean checkout. The launcher builds the run script and starts a headless Claude
+Code session in an empty folder. The advisor, user settings, instruction files, auto-memory, MCP servers and skills
+are switched off. The session has the Workflow tool, plus Read, which Workflow needs to load the script and the
+session must not call. The launcher then waits for the run. The wait is eight hours by default, and `--timeout-minutes` can set a
 shorter one. It then runs the transcript check on the staged rows and always writes the check report and a
 provenance record. It publishes the raw rows beside them only when the check passes and the rows hold none of this
 machine's paths or ids; otherwise they stay in `_local/eval-runs/`. When no session folder or no result exists,
