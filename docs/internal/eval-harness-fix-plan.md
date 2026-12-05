@@ -427,7 +427,7 @@ heuristic, so it finds candidates for a person to adjudicate, and it says so whe
 | AC-11 | The check fails September and October, and a table records which rules fire and which cannot be observed for each | Run locally once; the transcripts are machine-local |
 | AC-12 | The collision check flags exactly the three listed pairs on today's bank, each matched once, and fails on a new one | Unit test in CI |
 | AC-13 | `analyze.mjs` gives byte-identical output on all six earlier raw files before and after this change. It refuses every other file unless a passing, final, measured check report and provenance record sit beside it, both naming the file's LF-normalised SHA-256 | Run locally on all six, a digest test on October, and unit tests of each refusal |
-| AC-14 | A smoke run through the launcher passes the transcript check | Ran on 2026-12-04 with the maintainer's go. Void on three expectations that describe a clean headless run (section 6). The section 8 policy changes are made, and the maintainer approved one second smoke run under them, which must pass |
+| AC-14 | A smoke run through the launcher passes the transcript check | Ran on 2026-12-04 with the maintainer's go. Void on three expectations that describe a clean headless run (section 6). The section 8 policy changes are made, and the maintainer approved one second smoke run under them. **Passed on 2026-12-05**: `2026-12-05_smoke-3` passed all 14 rules and recorded no policy difference (section 6) |
 | AC-15 | The protocol, the eval README, the CHANGELOG and both write-ups describe the new procedure and K1 to K4, and every gated count is current | The local gate, then a read against this plan |
 
 ---
@@ -539,12 +539,34 @@ the changes they called for, which the maintainer approved and which are now mad
 was built under the earlier policy. The rejected-return path was not sampled, and neither was the relay frame's
 header, because no agent was relayed anything.
 
+**The second smoke run, `2026-12-05_smoke-3`, passed.** It ran on commit `c80a92cd` from a clean tree, under the
+policy with the section 8 changes and the code with the pass-4 fixes. It ran the same scenario with the same
+eleven agents, and returned the eighteen expected rows. The session reported USD 0.56. What it showed:
+
+- The transcript check passed all 14 rules, and the launcher published the raw rows into `_local/eval-runs/`, as a
+  smoke run does.
+- The check recorded no policy difference and no frame header that differs from the policy. Every format the
+  provisional policy describes therefore held on CLI 2.1.329: the task id, the completion notice, the
+  structured-return acknowledgement and the task frame. The relay frame's header was again not sampled.
+- The launching session got one tools reminder. Its attachment types were `credential_org`, `date`, `environment`,
+  `model`, `prompt_snapshot` and `session_context`, the same six as the first smoke run, with no instruction files.
+- Each role on each model got one system prompt, once in the snapshot and once on the wire. All four texts are
+  byte-identical to the first smoke run's, which were read in full and hold nothing that names the library, a
+  template or an arm. The wire form adds only the SDK's one-line identity sentence and blank lines.
+- A byte search finds the account's email address in the launching session's transcript only. It is absent from the
+  eleven agent transcripts, the journal, the raw rows, the check report and the provenance record.
+- No judge's structured return was rejected, so that path is still unsampled.
+- Three of the four drafts were cut again: the control at 1,066 words, the treatment at 1,090 and the matched
+  treatment at 1,193, each cleaned. The hollow draft, at 513, was not cut.
+
+This passes AC-14. The policy stays provisional until the maintainer clears the flag (section 8).
+
 **What the smoke run was built to settle.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
 arm, with one draft per arm. That is one preflight agent, four writers and six judges: eleven agents and eighteen
 judge rows. It needs the maintainer's go, because it runs a workflow. Its review sets the policy in `launch.json`
 from what a clean run carries and clears the provisional flag. It also reads each recorded system prompt in full,
-because the check finds a missing role sentence but not a sentence added to every prompt alike. Until it passes,
-this plan claims that writers are cut off from files by construction in the code, not yet in a run.
+because the check finds a missing role sentence but not a sentence added to every prompt alike. The second smoke
+run, above, passed, so writers are now cut off from files in a run as well as by construction in the code.
 
 **One path barely sampled.** A judge whose structured return the schema rejects tries again. September had one such
 judge, whose rejection began "Output does not match required schema" and named the property it lacked; October had
@@ -557,8 +579,8 @@ either, so it stays a stated limit until more runs show it.
 ## 7. Comparability
 
 **The first run on this harness is a new baseline, comparable with no earlier run on any axis.** Judges now see
-cleaned and capped drafts and a projected rubric. Writers receive their arm's instruction alone and a fixed launch
-sentence, and no session context. Each of those can move scores without any template changing. Any report that sets
+cleaned and capped drafts and a projected rubric. Writers receive their arm's instruction alone, no relayed launch
+sentence, and an empty session context. Each of those can move scores without any template changing. Any report that sets
 a new number beside an old one must say so.
 
 ---
@@ -589,7 +611,7 @@ smoke run.
 | `session_context` on an agent | **Made: allow it only when its context is empty.** The policy's `mustBeEmpty` names the field, which must be exactly an empty mapping | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes, so any content fails, and so do a missing field, an empty list and any rendered text. The fourth review added the rendered text and the check of the policy's own shape |
 | The launching session's tools reminder | **Made: allow meta reminders that name only tools the roles are offered.** Each must be a whole record after the Workflow call's result, and the policy's exact frame around distinct names. The check records how many it saw and sets no limit | It holds only the word `StructuredOutput`, and it reaches no agent. One run is too few to say how many reminders a longer run gets, so the count is recorded, not bounded. The alternative is a `--bare` launch with an API key, untested here |
 | Attachment types no clean agent carried | **Dropped from this batch.** The policy keeps both deferred-tool types and `total_tokens_reminder` | No pass needs the change, and it rests on the same single run. The check already fails a deferred listing that offers any tool outside a role's offer |
-| The provisional flag | **Clear it** once the second smoke run passes the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run must record no difference first. Clearing it stays the maintainer's decision |
+| The provisional flag | **Clear it** once the second smoke run passes the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run must record no difference first. `2026-12-05_smoke-3` met that condition. Clearing it stays the maintainer's decision |
 
 ---
 

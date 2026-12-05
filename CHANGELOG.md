@@ -39,7 +39,8 @@ people who want every change, release notes are for people who want to know what
   admit an agent's session context only when it is empty, and admit only the runtime's reminders naming offered
   tools. The fourth review found ways to pass those rules with excluded content, and a launching session that could
   carry instruction files unseen; each is fixed and tested, and the plan logs the limits that remain. A second smoke
-  run under the new policy must pass. A sixth measured run also waits on four known problems the plan
+  run under the new policy passed all 14 rules on 2026-12-05 and recorded no policy difference. The policy stays
+  provisional until the maintainer clears its flag. A sixth measured run also waits on four known problems the plan
   names.
 
 ### Fixed

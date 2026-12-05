@@ -125,7 +125,9 @@ three matching policy changes, and the plan's section 8 records them. The check 
 admits a session context only when it is empty, and admits only the runtime's reminders naming offered tools. A
 fourth Codex review found ways to pass those three rules with content the design excludes, and a parent that could
 carry instruction files unseen. Each is fixed and tested, and the plan's section 9 logs them with the limits that
-remain. This record stays proposed until a second smoke run under them passes the check.
+remain. The second smoke run, on 2026-12-05 under the new policy and the fixed check, passed all 14 rules and
+recorded no policy difference. This record stays proposed until the maintainer's read, and the launch policy stays
+provisional until the maintainer clears its flag.
 
 ## Open choices
 
