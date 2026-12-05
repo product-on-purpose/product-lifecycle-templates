@@ -12,6 +12,44 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Changed
+
+- **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**
+  ([ADR 0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), proposed). A build
+  step embeds each role's inputs in the run script, so writers no longer read files and cannot reach the answer
+  key. Writers and judges run as two agent types with no instruction files. Writers have no tools, and judges have
+  none except the structured return that carries their verdict. Judges see drafts with
+  fences and frontmatter removed, ATX headings in sentence case, and one shared word cap; the plan lists three
+  shapes the cleaner leaves as limits. A run with a missing agent, a malformed verdict, a near-empty draft or an
+  unexpected row is void. A launcher, `evals/harness/run-eval.mjs`, starts each run from an empty folder with the
+  advisor, user settings, instruction files, auto-memory, MCP servers, skills and parent-session variables switched
+  off. The session has the Workflow tool, and Read only because Workflow will not load a script without it. A transcript check, `tools/check-eval-run.py`, then applies 14 rules. It fails the run if the launching
+  session or any agent received anything beyond its inputs, or if an agent's returned answer is not the one its
+  transcript shows. It defends against runtime leakage and operator error, not against a forged transcript folder.
+  It fails the 2026-09-03 and 2026-10-23 runs, as [the fix plan](docs/internal/eval-harness-fix-plan.md) records
+  rule by rule. The launcher publishes a run's raw rows only after the check passes. `analyze.mjs` refuses a
+  version-2 file unless its check report and provenance record both passed, for a measured run under a final launch
+  policy, and gives identical output on all six earlier files. CI gains one step, "Eval harness self-tests", making
+  35. Five adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
+  review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: two paths
+  could print an agent's id or an off-roster label in the public report. Each now has a test that fails on the code before its fix, and the plan logs
+  every finding. A smoke run on 2026-12-04 ran all eleven agents,
+  and the check found no excluded input reaching any of them. The check voided it on three expectations that a clean headless run
+  does not meet. With the maintainer's approval, the policy and the check now expect no relayed launch sentence,
+  admit an agent's session context only when it is empty, and admit only the runtime's reminders naming offered
+  tools. The fourth review found ways to pass those rules with excluded content, and a launching session that could
+  carry instruction files unseen; those were fixed with tests, and the plan logs the limits that remain. A second
+  smoke run under the new policy passed all 14 rules on 2026-12-05 and recorded no policy difference. The fifth
+  review found several of the fourth review's fixes only partly closed. A typo in the launch policy could switch a
+  guard off, and the launcher could publish a quoted email value it knew to protect. The check now validates the
+  whole policy before reading any record, fails every rule on a malformed one, and pins the role offers, the model
+  families and the never-allowed attachment types in code. The launcher now needs the session to report success,
+  scans the rows' parsed strings, and keeps the rows local when it cannot read the agent ids. The build refuses a
+  probe section with no table or with a second one. None of this changed the policy or the run script, and the
+  second smoke run still passes under the new check. The fifth review's fixes have had no review of their own. The
+  policy stays provisional until the maintainer clears its flag. A sixth measured run also waits on four known
+  problems the plan names.
+
 ### Fixed
 
 - **The 2026-09-03 and 2026-10-23 eval write-ups now name the judge panel that ran, and record four limitations.**

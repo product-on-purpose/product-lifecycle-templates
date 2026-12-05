@@ -123,6 +123,12 @@ practitioner would not touch; solid, shippable-with-a-nitpick work is a 4. Judge
 break ties downward. The scale is hardened because the sibling's first proof of concept hit a perfect 5.0
 and left no headroom to detect a regression.
 
+**Known problem K3, recorded 2026-12-04, not fixed.** The probe gap can credit an answer from the wrong document.
+One judge sees the expected answers and every draft in its panel, then reports only a count per draft, so a fact
+read in one draft can be counted for another. Separating the reader from the grader changes what the probe measure
+is, so this protocol decides it, not the harness. It blocks a sixth run. See [the fix plan](eval-harness-fix-plan.md),
+section 2.
+
 ---
 
 ## 4. Validity gates, checked before a score counts
@@ -205,6 +211,13 @@ with the templates. The rubric axis and the gates remain comparable. Any report 
 criterion floors, *regardless of the gap*. A weak control can never launder a bad bundle into a pass. Only a
 bundle that independently clears the absolute bar is labelled void when the gap is inconclusive.
 
+**Known problem K2, recorded 2026-12-04, not fixed.** Three gate calculations in the harness differ from this
+section. Hollow separation compares T+ over every scenario with H over the hollow scenarios only. The agreement gate
+pools different drafts, so judges who agree on every draft can still fail it. The absolute bar and the criterion
+floors cannot be checked, because rows keep only means. Gate definitions belong to this protocol, so the harness
+keeps its calculations until this section decides them. It blocks a sixth run. See [the fix plan](eval-harness-fix-plan.md),
+section 2.
+
 ---
 
 ## 5. Blinding, and the honest admission about it
@@ -230,6 +243,32 @@ actually disagrees is a measurable question rather than an assumption.
 section names and ordering, and a judge may recognise them. The hollow arm and the probes bound how much
 that can matter, which is why they exist. This limitation ships in the validation notes rather than being
 managed out of sight.
+
+### What judges are shown, from harness version 2, added 2026-12-04
+
+**Until this date the harness did none of the preparation this section describes.** Judges saw every draft as it
+was written, frontmatter and all, and they read rubric files whose notes named the treatment arm. From harness
+version 2 ([ADR 0096](decisions/0096-the-eval-harness-controls-every-agents-inputs.md)), one function prepares every draft the same way for every arm:
+
+1. it unwraps a draft sent inside one code fence, of backticks or tildes;
+2. it removes a frontmatter block that sits before the first heading, its keys bare or quoted, and any remaining
+   `source_template` line;
+3. it puts each ATX heading in sentence case, keeping names from the scenario's brief. In a heading with lower-case
+   letters it also keeps words in capitals; a heading written wholly in capitals keeps only the brief's words;
+4. it defuses any line that imitates the marker separating one artifact from the next in a judge's panel;
+5. it cuts the text at the last paragraph break within a shared word cap, if that drops no more than 150 words.
+   Failing that, it cuts at the last line break, under the same condition, and failing that at the cap's word
+   itself.
+
+A measured run's cap is 900 words, the number every arm is told, because a Workflow script cannot count tokens. A
+smoke run may use another cap, because it measures nothing. Three shapes are left as limits: a Setext heading, a
+key-shaped line between two breaks before any heading, and acronyms in an all-capitals heading, as the
+[fix plan's section 3.4](eval-harness-fix-plan.md) records. No marker shows
+where a draft was cut, and every judge is told, in the same words, that any document may have been and by which
+rule. A draft that shows judges fewer than 50 words once prepared voids the run. HTML comments are counted, not
+removed. Judges receive each rubric's criteria and checks only. **A run whose transcript check fails is void**,
+because it did not measure what this section describes. The word cap, the marker and the frontmatter rule are
+open choices in ADR 0096, each with the default stated here.
 
 ---
 
@@ -279,6 +318,23 @@ criteria from scratch. Fixing the overlap against criteria that are about to be 
 against a moving target. **The rule for the rewrite: probes and held-out criteria are drawn separately and
 checked against each other for overlap before either is used.**
 
+### Writers receive the brief by construction, and two known problems, added 2026-12-04
+
+Until harness version 2, writers were told to read the scenario file and to stop before its answer key. That is
+blinding by instruction, the kind this section rejects. From version 2 the build step sends each writer its brief
+inside the prompt, and writers have no tools, so the probes and distractors cannot reach them
+([ADR 0096](decisions/0096-the-eval-harness-controls-every-agents-inputs.md)).
+
+**Known problem K1, not fixed.** Three scenario keys reward answers their briefs do not support, in `prd-001`,
+`incident-postmortem-001` and `acceptance-criteria-002`. Changing a key changes the scoring instrument, so an
+isolated blind reviewer settles them before any sixth run.
+
+**Known problem K4, not fixed.** `blind-probe-author` is not isolated either. A 2026-12-04 test showed that it has
+the advisor, and its definition does not keep the instruction files out. It is fixed by running the author through
+the version-2 launcher, which K1's adjudication needs first.
+
+Both block a sixth run. See [the fix plan](eval-harness-fix-plan.md), section 2.
+
 ---
 
 ## 7. Reporting rules, which are not optional
@@ -296,6 +352,10 @@ checked against each other for overlap before either is used.**
   templates times model times date, and a model upgrade can move it without any template changing.
 - **Publish nulls and negatives.** A bundle whose template shows no lift gets fixed or demoted, not hidden.
   That is what "measured, not asserted" costs, and it is the reason the phrase is worth anything.
+- **Publish the run's transcript check report and provenance record beside its raw rows**, added 2026-12-04.
+  From harness version 2 the launcher writes all three together. The check report shows what each agent received,
+  and the provenance record names the commit, the CLI version, the launch flags and the hash of every input. A
+  write-up without them reports a run nobody can verify.
 - **Never round up.**
 
 ---

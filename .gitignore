@@ -50,3 +50,7 @@ site/.astro/
 site/src/content/docs/bundles/
 .playwright-mcp/
 sample-*.png
+
+# The eval harness build output (evals/harness/build-run.mjs). It holds every input, rebuilt for each run, and
+# a run names its inputs by hash in the provenance record it writes beside the results.
+evals/harness/build/

@@ -115,8 +115,15 @@ by itself, most of them opened by a real defect that shipped past a green gate f
   must be handed a byte-identical block of general writing advice, so that the only difference between
   them is whether one of them also got a template. That identity lives in two hand-maintained files, and
   if they ever diverge the arms stop being comparable while every check still passes and every number
-  still looks reasonable. This is the one step in the list that guards a *measurement* rather than a
-  document.
+  still looks reasonable. This step and the next are the two in the list that guard a *measurement* rather
+  than a document.
+- **Eval harness self-tests** (`evals/harness/eval-harness.test.mjs`, `evals/harness/run-eval.test.mjs` and
+  `tools/test-check-eval-run.py`). The Node tests build the run script from the real inputs and run it
+  against stubbed agents, so a writer prompt that carried the answer key would fail here. They also test the
+  launcher against a fake session. The Python test proves the transcript check fails each single defect and
+  passes a clean run. None of them starts an agent, so they prove the harness's code and not any run. Under
+  [ADR 0096](../internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), only a passing
+  transcript check on the run itself shows what that run's agents received.
 - **The published skill surface** (`tools/check-export-surface.py`). Every other step in this list
   validates the **tree**. This one asks what a **stranger receives**, and those turned out to be
   different things: on 2026-08-08 the first ever run of `npx skills add` installed two skills, the second
@@ -134,13 +141,13 @@ by itself, most of them opened by a real defect that shipped past a green gate f
   `agent-skills-toolkit`, which also supplies the README version-badge guard `check-readme-version.mjs`
   run in the same step). See below: it is the only step whose rules were written elsewhere.
 
-<!-- counts: cisteps=34 -->
-Thirty-four CI steps run in total, and they are not all the same kind of thing. **Four** are checkout,
-runtime setup and dependency installation, and prove nothing at all. **Twenty-nine** prove the tree is
+<!-- counts: cisteps=35 -->
+Thirty-five CI steps run in total, and they are not all the same kind of thing. **Four** are checkout,
+runtime setup and dependency installation, and prove nothing at all. **Thirty** prove the tree is
 *structurally* consistent with itself: files exist, links resolve, generated artifacts match their
 source, a marker matches a count.
 
-**The thirty-fourth is the only one that can surprise anybody**, because it is the only one whose rules
+**The thirty-fifth is the only one that can surprise anybody**, because it is the only one whose rules
 this repository did not write. It runs the Advanced Skill Library Standard's conformance gate, and the
 toolkit's README version-badge guard, from a pinned checkout of a separate repository, so it can report
 that this library has stopped meeting a published external standard. Every other step can only report

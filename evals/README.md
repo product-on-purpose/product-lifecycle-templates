@@ -51,8 +51,13 @@ it is the evidence that the authors attacked their own number first.
   bundle's own guide and **held-out criteria** that appear in neither the template nor the guide. The split
   is the circularity control: a large rubric gap beside a null held-out gap means the template is teaching
   its own rubric rather than teaching the document
-- [`harness/`](harness/) - the runner, both versioned arm prompts, and the interval analysis. The prompts
-  are public so that anyone who thinks either arm was favoured can say which sentence favoured it.
+- [`harness/`](harness/) - the runner, both versioned arm prompts, the build step, the launcher, and the
+  interval analysis. The prompts are public so that anyone who thinks either arm was favoured can say which
+  sentence favoured it. Since harness version 2 ([ADR 0096](../docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md)),
+  [`build-run.mjs`](harness/build-run.mjs) embeds each role's inputs in the run script,
+  [`eval-agents.json`](harness/eval-agents.json) defines the two tool-less agent types, and
+  [`run-eval.mjs`](harness/run-eval.mjs) launches a run and checks it with
+  [`tools/check-eval-run.py`](../tools/check-eval-run.py).
   [`analyze.mjs`](harness/analyze.mjs) sits outside the runner because workflow scripts may not call
   `Math.random`, and it resamples **scenarios** rather than rows: three judges scoring one document are
   not three independent observations
@@ -72,8 +77,39 @@ it is the evidence that the authors attacked their own number first.
 ## Running it
 
 ```
-Workflow({ scriptPath: "evals/harness/output-eval.workflow.mjs" })
+node evals/harness/run-eval.mjs --out 2027-01-15_smoke --smoke
+node evals/harness/run-eval.mjs --out 2027-01-15_two-scenario --scenarios prd-001,prd-002
 ```
+
+Run it from a plain terminal, from a clean checkout. The launcher builds the run script and starts a headless Claude
+Code session in an empty folder. The advisor, user settings, instruction files, auto-memory, MCP servers and skills
+are switched off. The session has the Workflow tool, plus Read, which Workflow needs to load the script and the
+session must not call. The launcher then waits for the run. The wait is eight hours by default, and `--timeout-minutes` can set a
+shorter one. It then runs the transcript check on the staged rows. Once it has reserved the run's name, it writes a
+provenance record even when the launch fails, and a check report whenever the check runs. A bad option stops it
+before the reservation, with nothing written. It publishes the raw rows beside them only when the session reports
+success, the check passes, and the rows hold none of this machine's known paths and ids, agent ids included;
+otherwise they stay in `_local/eval-runs/`. The scan looks for those known strings, in the rows' text and in every
+string they parse to, and for the value of a removed email variable. It does not look for any other email address.
+When no session folder exists, there is nothing to check, and the provenance record names the reason. It also
+records how the session says it ended: its result subtype, named only when it is on the CLI's own list, its error
+flag and its turn count, without the session's own text. A run whose check fails is void, and
+`analyze.mjs` refuses it, as it refuses a smoke run and a run the launcher voided. A smoke run writes into the gitignored
+`_local/eval-runs/`, because it tests the launcher and measures nothing. A measured run uses the 900-word cap and an
+even number of drafts per arm, and the launcher refuses anything else.
+
+Two things come before any measured run. **First, a smoke run that passes.** The first, on 2026-12-04, set three
+values in the launch policy in [`harness/launch.json`](harness/launch.json): a headless session relays no launch
+sentence, an agent's session context must be empty (every agent in that run carried one, and the check admits an
+agent without one), and the launching session gets a runtime reminder naming the tools its agents used. A second smoke run under that policy passed on 2026-12-05. The policy is still
+provisional until it says `"provisional": false`, which is the maintainer's decision, and the launcher refuses every
+other run while it is. **Second, the four known problems** that
+[the fix plan](../docs/internal/eval-harness-fix-plan.md) names K1 to K4: scenario keys, gate calculations, the
+probe measure and the blind author. Each blocks a sixth run.
+
+The old instruction, a hand-typed `Workflow` call on `output-eval.workflow.mjs`, no longer works. The source
+harness refuses to run unbuilt, because a run started from a working session hands every agent that session's
+context, which is what voided the 2026-09-03 and 2026-10-23 runs' isolation.
 
 It is deliberately **not** wired into CI. A judged eval is expensive and non-deterministic, and a
 non-deterministic check that blocks a merge teaches people to re-run until it passes. Regression use comes
