@@ -187,8 +187,11 @@ run can claim further.
 - **Treatment drafts ran longer than control drafts.** All 8 treatment drafts exceeded the 900-word instruction. The
   T drafts' median was 986 words and the T+ drafts' was 1,065. One of the 4 control drafts exceeded it, and their
   median was 863. Judges saw every draft at full length.
-- **No instruction files and no relayed launch message reached this run's agents.** The 2026-10-23 run differs on
-  both points, so the two runs did not share one environment.
+- **The transcripts record no instruction files and no relayed launch message for this run's agents.** This run's
+  runtime recorded only two kinds of injected context, the tool and skill listings, where the 2026-10-23 runtime
+  recorded sixteen. So for the instruction files, this is the record's silence rather than proof that none arrived.
+  A relayed message arrives as an ordinary message, and none is recorded. The 2026-10-23 transcripts record both
+  for every agent.
 
 ---
 
