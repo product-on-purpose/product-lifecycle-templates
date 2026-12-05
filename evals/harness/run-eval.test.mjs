@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { cleanEnv, claudeArgs, parseArgs, plan, policyProvisional, runEval, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES } from './run-eval.mjs'
+import { cleanEnv, claudeArgs, parseArgs, plan, policyProvisional, runEval, sessionSummary, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES } from './run-eval.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
@@ -39,6 +39,16 @@ function fakeSession(root, opts) {
     const sessionId = args[args.indexOf('--session-id') + 1]
     if (opts.timeout) return { status: null, stdout: '', error: Object.assign(new Error('spawnSync claude ETIMEDOUT ' + root), { code: 'ETIMEDOUT' }) }
     if (opts.noSession) return { status: 0, stdout: '{}' }
+    if (opts.refused) {
+      // The shape of the first 2026-12-04 attempt: the session ran, its one tool call came to nothing, and it left
+      // only its own transcript. Its result text quotes a local path, which the provenance must not repeat.
+      const project = join(root, 'config', 'projects', 'C--somewhere')
+      mkdirSync(project, { recursive: true })
+      writeFileSync(join(project, sessionId + '.jsonl'), '{}\n', 'utf8')
+      return { status: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', is_error: false, num_turns: 2, session_id: sessionId,
+        result: 'I could not load ' + join(o.cwd, LAUNCH.scriptName), total_cost_usd: 0.08,
+        permission_denials: [{ tool_name: 'Workflow', tool_use_id: 'w1', tool_input: { scriptPath: join(o.cwd, LAUNCH.scriptName) } }, { tool_name: 'C:\\odd tool' }] }) }
+    }
     for (const project of opts.twoFolders ? ['C--somewhere', 'D--elsewhere'] : ['C--somewhere']) {
       const dir = join(root, 'config', 'projects', project, sessionId, 'workflows')
       mkdirSync(dir, { recursive: true })
@@ -214,12 +224,36 @@ test('a session that ends before its workflow finishes is void and writes no raw
   }
 })
 
+test('a session that ran but started no workflow says so, and its provenance records how it ended without its text', () => {
+  const root = tempRoot()
+  try {
+    const r = runEval({ name: '2027-01-15_refused', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { refused: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
+    assert.equal(r.verdict, 'void')
+    assert.ok(r.problems.some((p) => /left a transcript but no session folder: it started no workflow/.test(p)), r.problems.join('; '))
+    const provText = readFileSync(join(root, 'local', '2027-01-15_refused', '2027-01-15_refused_provenance.json'), 'utf8')
+    assert.deepEqual(JSON.parse(provText).session, { subtype: 'success', isError: false, numTurns: 2, permissionDenials: 2, deniedTools: ['Workflow', 'unrecognised'] })
+    for (const secret of ['I could not load', 'odd tool', 'C--somewhere'].concat(forms(root))) {
+      assert.ok(!provText.includes(secret), 'provenance holds ' + secret)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('the session summary keeps only closed-vocabulary fields and reads anything else as unrecognised or absent', () => {
+  assert.deepEqual(sessionSummary(null), { subtype: null, isError: null, numTurns: null, permissionDenials: null, deniedTools: null })
+  assert.deepEqual(sessionSummary([1]), { subtype: null, isError: null, numTurns: null, permissionDenials: null, deniedTools: null })
+  const odd = sessionSummary({ subtype: 'Error at C:\\Users\\someone', is_error: 'yes', num_turns: 2.5, permission_denials: [null, { tool_name: 7 }] })
+  assert.deepEqual(odd, { subtype: 'unrecognised', isError: null, numTurns: null, permissionDenials: 2, deniedTools: ['unrecognised'] })
+  assert.equal(sessionSummary({ subtype: 'error_max_turns', is_error: true }).subtype, 'error_max_turns')
+})
+
 test('a session that leaves no folder, two folders or an unreadable record is void, and a failing check voids a finished run', () => {
   const root = tempRoot()
   try {
     const none = runEval({ name: '2027-01-15_none', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { noSession: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
     assert.equal(none.verdict, 'void')
-    assert.ok(none.problems.some((p) => /no session folder/.test(p)))
+    assert.ok(none.problems.some((p) => /no session folder or transcript/.test(p)), none.problems.join('; '))
     const two = runEval({ name: '2027-01-15_two', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { twoFolders: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))
     assert.ok(two.problems.some((p) => /more than one session folder/.test(p)), two.problems.join('; '))
     const bad = runEval({ name: '2027-01-15_bad', smoke: true }, deps(root, { spawnClaude: fakeSession(root, { badRecord: true }).spawnClaude, runCheck: fakeCheck(true).runCheck }))

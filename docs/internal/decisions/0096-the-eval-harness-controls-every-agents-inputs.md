@@ -114,8 +114,10 @@ launch policy, and the plan's section 6 lists the fifteen questions it settles.
 
 The smoke run ran on 2026-12-04. All eleven agents ran as defined, and the check found no excluded input reaching
 any of them. The check voided it on three expectations that describe a clean headless run: no relayed launch sentence, an
-empty session context on every agent, and one runtime reminder to the launching session. The plan's section 8 proposes
-the policy changes. This record stays proposed until a second smoke run under them passes the check.
+empty session context on every agent, and one runtime reminder to the launching session. The maintainer approved the
+three matching policy changes, and the plan's section 8 records them. The check now expects no relayed sentence,
+admits a session context only when it is empty, and admits only the runtime's reminders naming offered tools. This
+record stays proposed until a second smoke run under them passes the check.
 
 ## Open choices
 

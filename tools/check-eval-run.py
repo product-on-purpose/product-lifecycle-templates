@@ -46,14 +46,14 @@ TASK = "computed task"
 
 RULES = [
     ("records", "The session holds exactly the one workflow record being checked, and its journal reads cleanly"),
-    ("parent", "The launching session got only the launch sentence, its one Workflow call's result and the completion notice, and made that one call, on the run script, with no args"),
+    ("parent", "The launching session got only the launch sentence, its one Workflow call's result, the completion notice and the runtime's reminders of tools used, and made that one call, on the run script, with no args"),
     ("result", "The run returned harness version 2, reported itself complete, and returned exactly the expected rows"),
     ("roster", "Every rostered agent ran once under its own id and returned the answer its transcript shows, and no other agent ran"),
     ("args-and-script", "The run had no args, its script is the built script byte for byte, and the build used this launch policy"),
-    ("launch-message", "Each agent's relayed request is the launch sentence, exactly once, in a well-formed frame"),
+    ("launch-message", "Each agent was relayed the launch sentence as many times as the policy sets, none for a headless launch, and only in a well-formed frame"),
     ("prompt", "Each agent's computed task is the prompt the build computed for it, exactly once, in a well-formed frame"),
     ("extra-messages", "No agent received any other message, content block or record type"),
-    ("attachments", "Each agent's attachments are on its role's allowlist, carry only known keys, name no tool, and hold no forbidden text"),
+    ("attachments", "Each agent's attachments are on its role's allowlist, carry only known keys, are empty where the policy says, name no tool, and hold no forbidden text"),
     ("agent-type", "Each agent ran as its role's agent type, on the model the roster requested"),
     ("system-prompt", "Each recorded system prompt holds its role's sentence and no forbidden text, and one role on one model got one prompt"),
     ("advisor", "No record carries an advisor field, call, result or offer"),
@@ -355,6 +355,21 @@ def differs(rep, facts, provisional, rule, detail):
         rep.fail(rule, detail)
 
 
+def tools_reminder(text, meta, shape, allowed):
+    """True when a launching-session message is the runtime's reminder of the tools its agents used: marked as meta
+    by the runtime, exactly the policy's prefix and suffix, and between them one or more distinct names, each a tool
+    some role is offered. The 2026-12-04 smoke run's launching session got one, naming StructuredOutput."""
+    if meta is not True or not isinstance(shape, dict):
+        return False
+    prefix, suffix, sep = shape.get("prefix"), shape.get("suffix"), shape.get("separator")
+    if not all(isinstance(x, str) and x for x in (prefix, suffix, sep)):
+        return False
+    if len(text) <= len(prefix) + len(suffix) or not text.startswith(prefix) or not text.endswith(suffix):
+        return False
+    names = text[len(prefix):len(text) - len(suffix)].split(sep)
+    return len(names) == len(set(names)) and all(n in allowed for n in names)
+
+
 def check_parent(rep, path, launch, private, provisional, facts):
     """The launching session: the one place a run's own instructions come from. It must have received only the
     launch sentence, the one result of its one Workflow call, and the run's completion notice, and made exactly
@@ -369,7 +384,8 @@ def check_parent(rep, path, launch, private, provisional, facts):
             rep.fail("parent", "the launching session's transcript has an unreadable line")
         if rec.get("type") == "user":
             t, r, others = message_parts(rec)
-            texts.extend(t)
+            # Each text keeps whether its record is marked meta, which only the runtime's own reminders are.
+            texts.extend((x, rec.get("isMeta") is True) for x in t)
             results.extend(r)
             for o in others:
                 rep.fail("parent", "the launching session received a %s block" % shown_word(o.get("type")))
@@ -377,8 +393,8 @@ def check_parent(rep, path, launch, private, provisional, facts):
             for b in blocks(rec):
                 if b.get("type") in ("tool_use", "server_tool_use"):
                     calls.append(b)
-    if not texts or texts[0].strip() != launch["launchSentence"]:
-        rep.fail("parent", "the launching session's first message is not the launch sentence (%s)" % digest(texts[0] if texts else ""))
+    if not texts or texts[0][0].strip() != launch["launchSentence"]:
+        rep.fail("parent", "the launching session's first message is not the launch sentence (%s)" % digest(texts[0][0] if texts else ""))
     for c in calls:
         if c.get("name") not in parent["tools"]:
             rep.fail("parent", "the launching session called %s" % shown_tool(c.get("name")))
@@ -411,9 +427,14 @@ def check_parent(rep, path, launch, private, provisional, facts):
         differs(rep, facts, provisional, "parent", "the Workflow call's result names no task id in the expected form")
 
     # Every later message must be this run's completion notice: the notification frame, closed, naming this run's
-    # task id and this Workflow call, with a completed status. A bare opening tag is not enough.
-    notices = 0
-    for t in texts[1:]:
+    # task id and this Workflow call, with a completed status. A bare opening tag is not enough. The one exception is
+    # the runtime's reminder of tools used, of exactly the policy's shape; how many arrived is recorded, not bounded.
+    allowed_names = {n for names in launch["offeredTools"].values() for n in names}
+    notices, reminders = 0, 0
+    for t, meta in texts[1:]:
+        if tools_reminder(t, meta, parent.get("toolsReminder"), allowed_names):
+            reminders += 1
+            continue
         if not t.lstrip().startswith(parent["notificationPrefix"]):
             rep.fail("parent", "the launching session received another message (%s)" % digest(t))
             private.setdefault("parentMessages", []).append(t)
@@ -425,6 +446,7 @@ def check_parent(rep, path, launch, private, provisional, facts):
             private.setdefault("parentMessages", []).append(t)
     if notices != 1:
         differs(rep, facts, provisional, "parent", "the launching session received %d completion notices, not 1" % notices)
+    facts["parentToolsReminders"] = reminders
 
 
 def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launch=None, agents_def=None, raw_path=None,
@@ -628,6 +650,18 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
     allowed = launch["attachments"]["allowed"]
     never = set(launch["attachments"]["neverAllowed"])
     key_sets = launch["attachments"]["keys"]
+    # An attachment type the policy admits only when one field is exactly empty: session_context, which every agent
+    # in the 2026-12-04 smoke run carried with an empty context. Any content in it, an email included, fails.
+    must_be_empty = launch["attachments"].get("mustBeEmpty", {})
+    if not isinstance(must_be_empty, dict):
+        rep.fail("attachments", "the policy's list of attachments that must be empty is not a mapping")
+        must_be_empty = {}
+    # How many times each agent is relayed the launch sentence. A headless launch relays it to no agent; an
+    # interactive one relayed it once. Anything but 0 or 1, or no value, fails every agent.
+    want_relays = launch.get("relayedRequests")
+    relay_count_ok = isinstance(want_relays, int) and not isinstance(want_relays, bool) and want_relays in (0, 1)
+    if not relay_count_ok:
+        rep.fail("launch-message", "the launch policy sets no relayed-request count of 0 or 1")
     record_types = set(launch["recordTypes"])
     offered_ok = launch["offeredTools"]
     forbidden = launch.get("forbiddenText", [])
@@ -752,6 +786,9 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
                         extra_keys = sorted(set(att) - set(key_sets[atype]))
                         if extra_keys:
                             rep.fail("attachments", "%s's %s attachment carries keys %s" % (label, atype, ", ".join(shown_word(k) for k in extra_keys)))
+                        empty_field = must_be_empty.get(atype)
+                        if empty_field is not None and not (isinstance(att.get(empty_field), dict) and att.get(empty_field) == {}):
+                            rep.fail("attachments", "%s's %s attachment is not empty" % (label, atype))
                 if atype == "prompt_snapshot":
                     system_prompts.append(("snapshot", system_text(att.get("systemPrompt"))))
                     if "tools" in att:
@@ -817,8 +854,8 @@ def check_run(session_dir, build_dir=None, workflow_id=None, legacy=False, launc
             facts["unframed"] = facts.get("unframed", 0) + 1
             missing("launch-message", "%s's messages are unframed, so no relayed request can be told apart" % label)
         # Launch message
-        elif len(relays) != 1:
-            rep.fail("launch-message", "%s has %d relayed requests, not 1" % (label, len(relays)))
+        elif relay_count_ok and len(relays) != want_relays:
+            rep.fail("launch-message", "%s has %d relayed requests, not %d" % (label, len(relays), want_relays))
         for r in relays:
             d = digest(r.strip())
             facts["relayed"][d] = facts["relayed"].get(d, 0) + 1

@@ -136,6 +136,29 @@ export function findSessionDirs(configDir, sessionId) {
   return found
 }
 
+// A session that refuses its one tool call ends without a session folder, because no workflow or agent ran. Its
+// own transcript still exists, so the launcher can say the session ran and started nothing.
+export function findTranscripts(configDir, sessionId) {
+  const projects = join(configDir, 'projects')
+  if (!existsSync(projects)) return 0
+  return readdirSync(projects).filter((d) => existsSync(join(projects, d, sessionId + '.jsonl'))).length
+}
+
+// How the session says it ended, kept to fields with a closed vocabulary. Its result text can quote the run or a
+// local path, so it stays out; a tool name or subtype of any other shape is recorded only as unrecognised.
+export function sessionSummary(out) {
+  const o = out && typeof out === 'object' && !Array.isArray(out) ? out : {}
+  const word = (v, re) => (v === undefined || v === null ? null : typeof v === 'string' && re.test(v) ? v : 'unrecognised')
+  const denials = Array.isArray(o.permission_denials) ? o.permission_denials : null
+  return {
+    subtype: word(o.subtype, /^[a-z_]{1,40}$/),
+    isError: typeof o.is_error === 'boolean' ? o.is_error : null,
+    numTurns: Number.isSafeInteger(o.num_turns) ? o.num_turns : null,
+    permissionDenials: denials ? denials.length : null,
+    deniedTools: denials ? [...new Set(denials.map((d) => word(d && d.tool_name, /^[A-Za-z_]{1,64}$/) || 'unrecognised'))].sort() : null,
+  }
+}
+
 // True unless the policy says, in so many words, "provisional": false. A policy that loses the key fails closed.
 export function policyProvisional(launch) {
   return !launch || launch.provisional !== false
@@ -274,7 +297,9 @@ export function runEval(o, depsIn) {
 
     const dirs = findSessionDirs(deps.configDir, state.sessionId)
     if (dirs.length !== 1) {
-      problems.push(dirs.length ? 'more than one session folder has the launched id' : 'no session folder was found for the launched session')
+      if (dirs.length) problems.push('more than one session folder has the launched id')
+      else if (findTranscripts(deps.configDir, state.sessionId)) problems.push('the session left a transcript but no session folder: it started no workflow')
+      else problems.push('no session folder or transcript was found for the launched session')
     } else {
       state.sessionDir = dirs[0]
       const wfDir = join(state.sessionDir, 'workflows')
@@ -384,6 +409,7 @@ function provenanceOf(o, p, deps, state, problems, verdict) {
     rawSha256: state.rawSha,
     rows: state.record && state.record.result && Array.isArray(state.record.result.rows) ? state.record.result.rows.length : null,
     reportedCostUsd: state.out && typeof state.out.total_cost_usd === 'number' ? state.out.total_cost_usd : null,
+    session: sessionSummary(state.out),
     finishedAt: deps.now(),
   }
 }

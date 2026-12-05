@@ -88,14 +88,17 @@ session must not call. The launcher then waits for the run. The wait is eight ho
 shorter one. It then runs the transcript check on the staged rows and always writes the check report and a
 provenance record. It publishes the raw rows beside them only when the check passes and the rows hold none of this
 machine's paths or ids; otherwise they stay in `_local/eval-runs/`. When no session folder or no result exists,
-there is nothing to check, and the provenance record names the reason. A run whose check fails is void, and
+there is nothing to check, and the provenance record names the reason. It also records how the session says it
+ended, its result subtype, error flag and turn count, without the session's own text. A run whose check fails is void, and
 `analyze.mjs` refuses it, as it refuses a smoke run and a run the launcher voided. A smoke run writes into the gitignored
 `_local/eval-runs/`, because it tests the launcher and measures nothing. A measured run uses the 900-word cap and an
 even number of drafts per arm, and the launcher refuses anything else.
 
-Two things come before any measured run. **First, a smoke run.** Its review sets the launch policy in
-[`harness/launch.json`](harness/launch.json), which is provisional until it says `"provisional": false`, and the
-launcher refuses every other run while it is. **Second, the four known problems** that
+Two things come before any measured run. **First, a smoke run that passes.** The first, on 2026-12-04, set three
+values in the launch policy in [`harness/launch.json`](harness/launch.json): a headless session relays no launch
+sentence, every agent carries an empty session context, and the launching session gets a runtime reminder naming
+the tools its agents used. The policy is provisional until it says `"provisional": false`, and the launcher refuses
+every other run while it is. **Second, the four known problems** that
 [the fix plan](../docs/internal/eval-harness-fix-plan.md) names K1 to K4: scenario keys, gate calculations, the
 probe measure and the blind author. Each blocks a sixth run.
 

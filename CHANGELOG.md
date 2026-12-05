@@ -34,8 +34,10 @@ people who want every change, release notes are for people who want to know what
   could print an agent's id or an off-roster label in the public report. Each now has a test that fails on the code before its fix, and the plan logs
   every finding. A smoke run on 2026-12-04 ran all eleven agents,
   and the check found no excluded input reaching any of them. The check voided it on three expectations that a clean headless run
-  does not meet, and the plan proposes the policy changes. A sixth measured run also waits on four known problems the
-  plan names.
+  does not meet. With the maintainer's approval, the policy and the check now expect no relayed launch sentence,
+  admit an agent's session context only when it is empty, and admit only the runtime's reminders naming offered
+  tools; a second smoke run under them must pass. A sixth measured run also waits on four known problems the plan
+  names.
 
 ### Fixed
 

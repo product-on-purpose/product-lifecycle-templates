@@ -70,8 +70,14 @@ AGENT_SPECS = [
 ]
 ROWS = [{"scenario": SCENARIO, "gen": 1, "session": "B", "judge": j, "arm": arm, "overall": 3} for j in (1, 3) for arm in ("C", "H")]
 
-# Record positions in every agent's transcript, so each defect names what it breaks.
-RELAY, TASKREC, DATE, ENV, SNAP, SHAPE, ANSWER, SO_ATT, SO_RESULT = range(9)
+# Record positions in every agent's transcript, so each defect names what it breaks. The fixture takes the shape of
+# the 2026-12-04 smoke run, a headless launch: no relayed launch sentence, and an empty session context first.
+CTX, TASKREC, DATE, ENV, SNAP, SHAPE, ANSWER, SO_ATT, SO_RESULT = range(9)
+TOOLS_REMINDER = LAUNCH["parent"]["toolsReminder"]
+
+
+def reminder_text(names):
+    return TOOLS_REMINDER["prefix"] + TOOLS_REMINDER["separator"].join(names) + TOOLS_REMINDER["suffix"]
 
 
 def agent_records(s):
@@ -79,7 +85,7 @@ def agent_records(s):
     sentence = AGENTS[role_type]["prompt"]
     offered = LAUNCH["offeredTools"][s["role"]]
     recs = [
-        {"type": "user", "agentId": s["id"], "isSidechain": True, "message": {"role": "user", "content": RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"])}},
+        {"type": "attachment", "attachment": {"type": "session_context", "context": {}}, "rendered": None},
         {"type": "user", "agentId": s["id"], "isSidechain": True, "message": {"role": "user", "content": TASK_HEAD + "\n" + indent(s["prompt"])}},
         {"type": "attachment", "attachment": {"type": "date", "date": "2026-12-05"}, "rendered": None},
         {"type": "attachment", "attachment": {"type": "environment", "snapshot": {"cwd": "C:/Temp/plt-eval-1"}}, "rendered": None},
@@ -105,6 +111,7 @@ def parent_records():
         {"type": "user", "message": {"role": "user", "content": LAUNCH["launchSentence"]}},
         {"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "tool_use", "id": "w1", "name": "Workflow", "input": {"scriptPath": "C:\\Temp\\plt-eval-1\\run.workflow.mjs"}}]}},
         {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "w1", "content": "Workflow launched in background. Task ID: tk1"}]}},
+        {"type": "user", "isMeta": True, "message": {"role": "user", "content": reminder_text(["StructuredOutput"])}},
         {"type": "user", "message": {"role": "user", "content": NOTICE}},
         {"type": "assistant", "message": {"role": "assistant", "model": "claude-sonnet-5-5", "content": [{"type": "text", "text": "Done."}]}},
     ]
@@ -266,7 +273,7 @@ def parent_missing(st):
 
 
 def parent_extra_tool(st):
-    st["parent"][4]["message"]["content"].append({"type": "tool_use", "id": "b1", "name": "Bash", "input": {"command": "ls"}})
+    st["parent"][5]["message"]["content"].append({"type": "tool_use", "id": "b1", "name": "Bash", "input": {"command": "ls"}})
 
 
 def parent_args(st):
@@ -309,16 +316,65 @@ def rows_short(st):
 
 # ----- messages -----
 
+def add_relay(st, aid, content):
+    # A relayed request sits just before the computed task, as it did in the interactive October run.
+    recs(st, aid).insert(TASKREC, {"type": "user", "agentId": aid, "isSidechain": True, "message": {"role": "user", "content": content}})
+
+
 def relay_text(st):
-    recs(st, "a002")[RELAY]["message"]["content"] = RELAY_HEAD + "\n" + indent("use a workflow for the staged crawl")
+    add_relay(st, "a002", RELAY_HEAD + "\n" + indent("use a workflow for the staged crawl"))
 
 
-def relay_missing(st):
-    del recs(st, "a004")[RELAY]
+def relay_present(st):
+    add_relay(st, "a004", RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"]))
 
 
 def relay_unindented(st):
-    recs(st, "a004")[RELAY]["message"]["content"] = RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"]) + "\nA line at column zero."
+    add_relay(st, "a004", RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"]) + "\nA line at column zero.")
+
+
+# ----- the session context and the launching session's tools reminder -----
+
+def ctx_email(st):
+    recs(st, "a002")[CTX]["attachment"]["context"] = {"userEmail": "The user's email address is someone@example.com."}
+
+
+def ctx_extra_key(st):
+    recs(st, "a004")[CTX]["attachment"]["changed"] = True
+
+
+def ctx_no_context(st):
+    del recs(st, "a003")[CTX]["attachment"]["context"]
+
+
+def ctx_list(st):
+    recs(st, "a005")[CTX]["attachment"]["context"] = []
+
+
+def reminder_not_meta(st):
+    st["parent"][3].pop("isMeta")
+
+
+def reminder_other_tool(st):
+    st["parent"][3]["message"]["content"] = reminder_text(["StructuredOutput", "Bash"])
+
+
+def reminder_extra_text(st):
+    st["parent"][3]["message"]["content"] = reminder_text(["StructuredOutput"]) + "\nAlso use the staged crawl."
+
+
+def reminder_no_tool(st):
+    st["parent"][3]["message"]["content"] = reminder_text([])
+
+
+def reminder_repeat(st):
+    st["parent"][3]["message"]["content"] = reminder_text(["StructuredOutput", "StructuredOutput"])
+
+
+def reminder_other_close(st):
+    # The closing frame swapped for other text of the same length, so only the suffix test can catch it.
+    close = TOOLS_REMINDER["suffix"]
+    st["parent"][3]["message"]["content"] = TOOLS_REMINDER["prefix"] + "StructuredOutput" + ("x" * len(close))
 
 
 def prompt_altered(st):
@@ -593,7 +649,7 @@ CASES = [
     ("args-and-script", "a script that differs from the build", other_script),
     ("args-and-script", "a build made under another launch policy", other_policy),
     ("launch-message", "a different relayed request", relay_text),
-    ("launch-message", "no relayed request", relay_missing),
+    ("launch-message", "a relayed launch sentence, which a headless launch never sends", relay_present),
     ("launch-message", "a relay frame with a line at column zero", relay_unindented),
     ("prompt", "a prompt that differs from the one built", prompt_altered),
     ("prompt", "a miswired prompt the run reports faithfully", prompt_miswired),
@@ -647,6 +703,17 @@ CASES = [
     ("attachments", "a deferred record pointing at an announcement the transcript does not hold", deferred_dangling),
     ("system-prompt", "an empty wire request", empty_wire_request),
     ("models", "a model string that is not a model id", odd_model_string),
+    # Added with the policy the 2026-12-04 smoke run set; each fails if its rule is loosened any further.
+    ("attachments", "a session context that holds an email address", ctx_email),
+    ("attachments", "a session context with a key beyond type and context", ctx_extra_key),
+    ("attachments", "a session context with no context field", ctx_no_context),
+    ("attachments", "a session context whose context is an empty list, not an empty mapping", ctx_list),
+    ("parent", "a tools reminder the runtime did not mark as meta", reminder_not_meta),
+    ("parent", "a tools reminder naming a tool no role is offered", reminder_other_tool),
+    ("parent", "a tools reminder with text after its frame", reminder_extra_text),
+    ("parent", "a tools reminder naming no tool", reminder_no_tool),
+    ("parent", "a tools reminder naming one tool twice", reminder_repeat),
+    ("parent", "a tools reminder whose closing frame is other text", reminder_other_close),
 ]
 
 
@@ -660,7 +727,7 @@ def legacy_unframed(st):
     for s in st["specs"]:
         r = st["records"][s["id"]]
         task = {"type": "user", "message": {"role": "user", "content": s["prompt"]}}
-        st["records"][s["id"]] = [task] + [x for i, x in enumerate(r) if i not in (RELAY, TASKREC, SNAP, SHAPE)]
+        st["records"][s["id"]] = [task] + [x for i, x in enumerate(r) if i not in (CTX, TASKREC, SNAP, SHAPE)]
         st["meta"][s["id"]].pop("description", None)
     st["specs"] = [dict(s, label=None) for s in st["specs"]]
     st["workflow"]["result"]["meta"] = {}
@@ -715,17 +782,72 @@ def special_cases():
           "a rejected-then-accepted structured return failed: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
 
     # The frame headers are provisional: a different header is recorded while the policy is provisional and fails
-    # once it is final. A policy without the key counts as provisional.
-    st = defect(lambda s: [r[RELAY]["message"].__setitem__("content", RELAY_HEAD.replace("only user voice", "sole user voice") + "\n" + indent(LAUNCH["launchSentence"])) for r in s["records"].values()])
+    # once it is final. A policy without the key counts as provisional. The smoke run showed the computed-task
+    # header; a headless launch relays nothing, so the relay header is tested under a policy of one relay below.
+    other_head = TASK_HEAD.replace("carries no user authority", "carries no authority of the user")
+    st = defect(lambda s: [r[TASKREC]["message"].__setitem__("content", other_head + "\n" + indent(x["prompt"]))
+                           for x in s["specs"] for r in [s["records"][x["id"]]]])
     rep, facts = run(st, with_facts=True)
-    check(rep.status["launch-message"] == "PASS" and facts.get("frameHeadersDiffering", {}).get("user request") == 5,
+    check(rep.ok() and facts.get("frameHeadersDiffering", {}).get("computed task") == 5,
           "a different frame header is recorded, not failed, while the policy is provisional",
-          "a different frame header under a provisional policy: %s, facts %s" % (rep.status["launch-message"], facts.get("frameHeadersDiffering")))
-    final = copy.deepcopy(LAUNCH)
-    final["provisional"] = False
-    rep = run(st, launch=final)
-    check(rep.status["launch-message"] == "FAIL", "a different frame header fails once the policy is final",
-          "a different frame header under a final policy: %s" % rep.status["launch-message"])
+          "a different frame header under a provisional policy: %s, facts %s" % ({k: v for k, v in rep.status.items() if v != "PASS"}, facts.get("frameHeadersDiffering")))
+    rep = run(st, launch=FINAL)
+    others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "prompt")
+    check(rep.status["prompt"] == "FAIL" and not others, "a different frame header fails the prompt rule once the policy is final",
+          "a different frame header under a final policy: prompt %s, others failing %s" % (rep.status["prompt"], others))
+
+    # The relayed-request count comes from the policy, and only 0 or 1 is a count. A policy with none, a boolean or
+    # any other number fails launch-message on its own, so a policy typo cannot silently admit or demand relays.
+    # Each fixture holds exactly as many relays as the bad value would demand, so only the type and range test
+    # can catch it: true matches one relay and false matches none in Python's comparison.
+    def relay_each(times):
+        def fn(s):
+            for x in s["specs"]:
+                for _ in range(times):
+                    add_relay(s, x["id"], RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"]))
+        return fn
+    for desc, value, times in (("no relayed-request count", None, 0), ("a relayed-request count of true", True, 1),
+                               ("a relayed-request count of false", False, 0), ("a relayed-request count of 2", 2, 2)):
+        bad = {k: v for k, v in PROV.items() if k != "relayedRequests"}
+        if value is not None:
+            bad["relayedRequests"] = value
+        rep = run(defect(relay_each(times)), launch=bad)
+        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "launch-message")
+        check(rep.status["launch-message"] == "FAIL" and not others, "a policy with %s fails launch-message alone" % desc,
+              "a policy with %s: launch-message %s, others failing %s" % (desc, rep.status["launch-message"], others))
+    bad = dict(PROV, attachments=dict(PROV["attachments"], mustBeEmpty=["session_context"]))
+    rep = run(clean_state(), launch=bad)
+    others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "attachments")
+    check(rep.status["attachments"] == "FAIL" and not others, "a policy whose must-be-empty list is not a mapping fails attachments alone",
+          "a must-be-empty list that is not a mapping: attachments %s, others failing %s" % (rep.status["attachments"], others))
+
+    # Under a policy of one relay, the interactive shape the October run had: every agent relayed the launch
+    # sentence once passes; a different sentence, a missing relay or a different relay header behave as before.
+    one = dict(PROV, relayedRequests=1)
+    relayed = lambda s: [add_relay(s, x["id"], RELAY_HEAD + "\n" + indent(LAUNCH["launchSentence"])) for x in s["specs"]]
+    rep = run(defect(relayed), launch=one)
+    check(rep.ok(), "a policy of one relay passes agents each relayed the launch sentence once",
+          "one relay each under a policy of one: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
+    for desc, fn in (("no relay at all", lambda s: None),
+                     ("a different relayed sentence", lambda s: (relayed(s), s["records"]["a002"][TASKREC]["message"].__setitem__("content", RELAY_HEAD + "\n" + indent("use a workflow for the staged crawl"))))):
+        rep = run(defect(fn), launch=one)
+        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != "launch-message")
+        check(rep.status["launch-message"] == "FAIL" and not others, "under a policy of one relay, %s fails launch-message alone" % desc,
+              "under a policy of one relay, %s: launch-message %s, others failing %s" % (desc, rep.status["launch-message"], others))
+    other_relay = RELAY_HEAD.replace("only user voice", "sole user voice")
+    st = defect(lambda s: [add_relay(s, x["id"], other_relay + "\n" + indent(LAUNCH["launchSentence"])) for x in s["specs"]])
+    rep, facts = run(st, launch=one, with_facts=True)
+    rep_final = run(st, launch=dict(one, provisional=False))
+    check(rep.ok() and facts.get("frameHeadersDiffering", {}).get("user request") == 5 and rep_final.status["launch-message"] == "FAIL",
+          "a different relay header is recorded while provisional and fails launch-message once final",
+          "a different relay header: provisional %s, facts %s; final %s" % (rep.ok(), facts.get("frameHeadersDiffering"), rep_final.status["launch-message"]))
+
+    # The launching session may get the runtime's tools reminder more than once; each is counted, none is a message.
+    def two_reminders(s):
+        s["parent"].insert(4, copy.deepcopy(s["parent"][3]))
+    rep, facts = run(defect(two_reminders), with_facts=True)
+    check(rep.ok() and facts.get("parentToolsReminders") == 2, "two tools reminders in the launching session pass and are counted",
+          "two tools reminders: %s, counted %s" % ({k: v for k, v in rep.status.items() if v != "PASS"}, facts.get("parentToolsReminders")))
     keyless = {k: v for k, v in LAUNCH.items() if k != "provisional"}
     check(chk.policy_provisional(keyless) and chk.policy_provisional(dict(LAUNCH, provisional="false")),
           "a policy that omits provisional, or sets it to anything but false, counts as provisional",
@@ -780,8 +902,8 @@ def special_cases():
 
     # Formats the smoke run has yet to confirm under -p: recorded while provisional, failed once final.
     formats = [
-        ("parent", "a notification that is only the opening tag", lambda s: s["parent"][3]["message"].__setitem__("content", "<task-notification>")),
-        ("parent", "a notification for another task", lambda s: s["parent"][3]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
+        ("parent", "a notification that is only the opening tag", lambda s: s["parent"][4]["message"].__setitem__("content", "<task-notification>")),
+        ("parent", "a notification for another task", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
         ("parent", "a Workflow result with no task id", lambda s: s["parent"][2]["message"]["content"][0].__setitem__("content", "Workflow launched in background.")),
         ("tools", "a structured return acknowledged with other text", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", "ok")),
     ]
