@@ -30,8 +30,8 @@ people who want every change, release notes are for people who want to know what
   version-2 file unless its check report and provenance record both passed, for a measured run under a final launch
   policy, and gives identical output on all six earlier files. CI gains one step, "Eval harness self-tests", making
   35. Three adversarial reviews by Codex shaped the design and the code. The third found that 12 of the second
-  review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: a legacy
-  check named agents by their ids. Each now has a test that fails on the code before its fix, and the plan logs
+  review's 20 fixes were only partly closed, and added 12 new defects. Verifying the fixes found one more: two paths
+  could print an agent's id or an off-roster label in the public report. Each now has a test that fails on the code before its fix, and the plan logs
   every finding. No run has used version 2 yet: a smoke run, which needs the
   maintainer's go, comes first, and a sixth measured run also waits on four known problems the plan names.
 

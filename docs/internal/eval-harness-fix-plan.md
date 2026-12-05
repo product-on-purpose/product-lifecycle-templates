@@ -315,7 +315,7 @@ who can write there could write a folder that passes. The check also does not pr
 launch with the exact sentence and call passes the parent rule, and it is `analyze.mjs` that refuses such a run,
 because it has no launcher provenance record.
 
-A fixture-based self-test fails 74 single defects, each on exactly its rule, and holds 18 special cases. Run against
+A fixture-based self-test fails 74 single defects, each on exactly its rule, and holds 19 special cases. Run against
 September and October, the check must fail both, and the table below records which rules fire and which report
 "not recorded" for each run (AC-11).
 
@@ -622,13 +622,14 @@ section 5, `evals/README.md` and the CHANGELOG. Three led to code changes too: a
 now stops the launch, the measured build's sent prompts are now compared with the build, and AC-1, AC-4 and AC-9
 gained tests on what a measured run actually sends.
 
-One more defect surfaced while verifying these fixes, not in the review. A legacy check named an unlabelled agent by
-its raw id, and showed any recorded label as written, because it has no roster to hold labels against. It now
-shows a digest of the id, and a recorded label only when it has the harness's own label shape. A journal label is
-now shown through the same rule when an agent left no transcript. Two special cases pin this, and both fail on the
-code before the fix.
+One more defect surfaced while verifying these fixes, not in the review. Two paths printed a runtime-supplied name
+as written. A legacy check, which has no roster, named an unlabelled agent by its raw id and showed any recorded
+label. In any run, an agent that left no transcript was named by its journal label, even a label off the roster.
+Both paths now follow one rule. A label the roster holds appears as itself, and so does one of the harness's own
+shape when there is no roster. Anything else appears as a digest. Three special cases pin this, and each fails on
+the code before the fix.
 
-The tests after pass 3: 61 Node tests, and 74 single defects plus 18 special cases in the check's self-test. The
+The tests after pass 3: 61 Node tests, and 74 single defects plus 19 special cases in the check's self-test. The
 legacy check on September and October gives the same statuses as before, as section 3.5 records.
 
 **Limits that remain after pass 3.** Each is stated where its rule is described:

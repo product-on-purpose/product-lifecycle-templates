@@ -753,6 +753,18 @@ def special_cases():
           "a label off the roster and an unrecognised model string reach the public report only as digests",
           "privacy of names: public report leaks %s; models %s, roster %s" % (leaked, rep.status["models"], rep.status["roster"]))
 
+    # The same holds where the journal's label is the only name there is: an agent off the roster that left no
+    # transcript is reported through the same rule, not by its label as written.
+    def odd_label_no_transcript(s):
+        s["specs"] = [dict(x, label="gen1:H:C:/Users/someone/secret") if x["id"] == "a003" else x for x in s["specs"]]
+        s["no_transcript"].add("a003")
+    rep, facts = run(defect(odd_label_no_transcript), with_facts=True)
+    public = json.dumps(chk.payload(rep, facts))
+    leaked = [x for x in ("someone", "secret") if x in public]
+    check(not leaked and rep.status["roster"] == "FAIL" and "left no transcript" in public,
+          "an agent off the roster that left no transcript reaches the public report only as a digest",
+          "a missing transcript's label: public report leaks %s; roster %s" % (leaked, rep.status["roster"]))
+
     # The policy flag: the clean fixture passes under a final policy too, so clearing the flag after a smoke run
     # cannot void a clean run by itself.
     rep = run(clean_state(), launch=FINAL)
