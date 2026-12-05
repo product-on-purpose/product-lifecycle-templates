@@ -145,9 +145,10 @@ above, and it narrows what the run can claim further.
 - **Every agent received an unrelated launch message.** The runtime relays the message that started a run to each
   agent, under a header saying it outranks the task text. For this run, that message was a request about a research
   crawl. All 76 agents received it. Whether any agent acted on it was not checked.
-- **Some judges could see which draft used the template.** Three of the 16 treatment drafts opened with frontmatter
-  carrying a `source_template` field, which names the bundle a document was written from: 2 T drafts and 1 T+ draft.
-  No control or hollow draft carried one. So 9 of the 48 judges were shown a draft that named its template.
+- **Some judges could see which draft used the template.** Three of the 16 treatment drafts carried a frontmatter
+  block with a `source_template` field, which names the bundle a document was written from: 2 T drafts and 1 T+
+  draft. Two of the three opened with the block, and the third put one title line above it. No control or hollow
+  draft carried one. So 9 of the 48 judges were shown a draft that named its template.
 - **T+ drafts ran longer than control drafts.** Seven of the 8 T+ drafts exceeded the 900-word instruction, with a
   median of 993 words. Five of the 8 T drafts exceeded it (median 915), and 4 of the 8 control drafts (median 888).
   Judges saw every draft at full length.
