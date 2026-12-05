@@ -411,7 +411,10 @@ test('AC-9: one malformed verdict voids every gate', async () => {
     },
   })
   assert.equal(result.summary.complete, false)
-  assert.equal(result.summary.gates.discrimination, 'VOID, incomplete run')
+  // Every gate verdict is void. The two agreementStdev fields beside them are statistics, not verdicts.
+  const verdicts = Object.keys(result.summary.gates).filter((k) => typeof result.summary.gates[k] === 'string').sort()
+  assert.deepEqual(verdicts, ['agreement', 'controlSanity', 'discrimination', 'hollowSeparation'])
+  for (const gate of verdicts) assert.equal(result.summary.gates[gate], 'VOID, incomplete run', gate)
   assert.ok(result.meta.problems.some((p) => /scored twice/.test(p.problem)))
 })
 

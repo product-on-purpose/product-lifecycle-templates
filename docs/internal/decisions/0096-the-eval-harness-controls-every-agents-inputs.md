@@ -65,18 +65,24 @@ Chosen option 3, as the plan's section 3 specifies:
 - `evals/harness/eval-agents.json` defines `eval-writer` and `eval-judge`: no tools, `omitClaudeMd: true`, and one
   neutral system sentence shared by both.
 - `evals/harness/run-eval.mjs` launches the run from an empty folder outside the repository. It sets
-  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, removes the variables a parent session sets, loads no user settings, MCP
-  servers or skills, and sends a fixed launch sentence. It then runs the check and writes the rows, the report and a
-  provenance record together. The provenance record names the session by hash, never by id.
-- `tools/check-eval-run.py` holds every agent to its roster entry, its exact prompt, the launch sentence, its role's
-  attachment allowlist, its role's tools and its role's model family. Anything it cannot read fails, including an
-  agent that left no transcript.
-- Until a smoke run replaces the provisional attachment allowlist, the launcher starts nothing but a smoke run.
-- Judges see each draft with any wrapping fence and frontmatter removed, headings in sentence case, and the text
-  cut at a paragraph break at the shared word cap. Comments are counted, not removed.
-- A run with any missing agent, malformed verdict or unmapped label is void.
-- `analyze.mjs` refuses a version-2 raw file unless the check report beside it passed, under a final allowlist, for
-  that file's exact rows.
+  `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, removes the variables a parent session sets and those that choose an
+  endpoint or a model, loads no user settings, MCP servers or skills, leaves the session only the Workflow tool, and
+  sends a fixed launch sentence. It reserves the run's name before launch, bounds the session's time, then runs the
+  check and writes the rows, the report and a provenance record together. The provenance record names the session
+  by hash, never by id, and it is written even when the launch fails.
+- `tools/check-eval-run.py` applies 14 rules. It holds the launching session to one Workflow call, and every agent
+  to its roster entry, the prompt the build computed for it, the launch sentence, its role's attachment allowlist,
+  its role's tools and its role's model family. Anything it cannot read fails, including an agent that left no
+  transcript. Its public report holds no agent id and no message text.
+- Until a smoke run replaces the provisional launch policy, the launcher starts nothing but a smoke run. A policy
+  counts as provisional unless it says otherwise in so many words.
+- Judges see each draft with any wrapping fence and frontmatter removed, headings in sentence case, and any line
+  that imitates an artifact marker defused. The text is cut at a paragraph break before the shared word cap, or by
+  two fallbacks the judges are told. Comments are counted, not removed.
+- A run with any missing agent, malformed verdict, unmapped label, near-empty draft or unexpected row is void.
+- `analyze.mjs` reads the six earlier raw files, recognised by digest, as before. It refuses any other file unless
+  a check report and a provenance record beside it both passed, under a final policy, for a measured run, for that
+  file's exact bytes.
 
 ### Consequences
 
@@ -93,8 +99,8 @@ Chosen option 3, as the plan's section 3 specifies:
 The unit tests, the transcript check's self-test and the collision test run in CI. The check is run locally against
 the September and October transcripts, which must fail. **The smoke run through the launcher must pass the check
 before this record is accepted**, because only a real Workflow run shows that the agent definitions, the tool-less
-judges and the environment variable behave as the 2026-12-04 tests suggest. The smoke run also sets the attachment
-allowlist.
+judges and the environment variable behave as the 2026-12-04 tests suggest. The smoke run's review also sets the
+launch policy, and the plan's section 6 lists the fourteen questions it settles.
 
 ## Open choices
 
@@ -102,7 +108,7 @@ Each has a default so the work could proceed. The maintainer accepts or changes 
 
 | Choice | Default | Alternative |
 |---|---|---|
-| Word cap | 900 words, the number in the length rule, cut at a paragraph break | 1,000 words, which cuts only treatment drafts; or regenerate an over-long draft |
+| Word cap | 900 words, the number in the length rule, cut at a paragraph break or by the stated fallbacks | 1,000 words, which cuts only treatment drafts; or regenerate an over-long draft |
 | Marker on a cut draft | None; every judge is told any document may be cut | A visible marker, which would sit mostly on treatment drafts |
 | Frontmatter | Removed whole, as protocol section 5 says | Keep its fields as neutral prose lines |
 | A run that fails the transcript check | Void | Published with the failure attached |

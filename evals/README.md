@@ -82,14 +82,16 @@ node evals/harness/run-eval.mjs --out 2027-01-15_two-scenario --scenarios prd-00
 ```
 
 Run it from a plain terminal, from a clean checkout. The launcher builds the run script, starts a headless Claude
-Code session in an empty folder with the advisor, user settings, MCP servers and skills switched off, and waits for
-the run. It then runs the transcript check and writes the raw rows, the check report and a provenance record
-together. A run whose check fails is void, and `analyze.mjs` refuses it. A smoke run writes into the gitignored
-`_local/eval-runs/`, because it tests the launcher and measures nothing.
+Code session in an empty folder with the advisor, user settings, MCP servers and skills switched off and only the
+Workflow tool left, and waits for the run for up to eight hours. It then runs the transcript check and writes the
+raw rows, the check report and a provenance record together. A run whose check fails is void, and `analyze.mjs`
+refuses it, as it refuses a smoke run and a run the launcher voided. A smoke run writes into the gitignored
+`_local/eval-runs/`, because it tests the launcher and measures nothing. A measured run uses the 900-word cap and an
+even number of drafts per arm, and the launcher refuses anything else.
 
-Two things come before any measured run. **First, a smoke run.** Its transcripts set the attachment allowlist in
-[`harness/launch.json`](harness/launch.json), which is provisional until then, and the launcher refuses every other
-run while it is. **Second, the four known problems** that
+Two things come before any measured run. **First, a smoke run.** Its review sets the launch policy in
+[`harness/launch.json`](harness/launch.json), which is provisional until it says `"provisional": false`, and the
+launcher refuses every other run while it is. **Second, the four known problems** that
 [the fix plan](../docs/internal/eval-harness-fix-plan.md) names K1 to K4: scenario keys, gate calculations, the
 probe measure and the blind author. Each blocks a sixth run.
 

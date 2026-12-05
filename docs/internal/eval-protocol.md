@@ -253,10 +253,13 @@ version 2 ([ADR 0096](decisions/0096-the-eval-harness-controls-every-agents-inpu
 1. it unwraps a draft sent inside one code fence;
 2. it removes a frontmatter block that sits before the first heading, and any remaining `source_template` line;
 3. it puts each heading in sentence case, keeping acronyms and names from the scenario's brief;
-4. it cuts the text at the last paragraph break within a shared word cap.
+4. it defuses any line that imitates the marker separating one artifact from the next in a judge's panel;
+5. it cuts the text at the last paragraph break within a shared word cap. If that would drop more than 150 words,
+   it cuts at the last line break, and failing that at the cap's word itself.
 
 The cap is 900 words, the number every arm is told, because a Workflow script cannot count tokens. No marker shows
-where a draft was cut, and every judge is told that any document may have been. HTML comments are counted, not
+where a draft was cut, and every judge is told, in the same words, that any document may have been and by which
+rule. A draft that shows judges fewer than 50 words once prepared voids the run. HTML comments are counted, not
 removed. Judges receive each rubric's criteria and checks only. **A run whose transcript check fails is void**,
 because it did not measure what this section describes. The word cap, the marker and the frontmatter rule are
 open choices in ADR 0096, each with the default stated here.
