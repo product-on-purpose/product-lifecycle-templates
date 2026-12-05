@@ -1,0 +1,113 @@
+---
+status: proposed
+date: 2026-12-04
+decision-makers: [jprisant]
+consulted: [claude, codex]
+---
+
+# The eval harness controls every agent's inputs, and each run proves it
+
+## TL;DR
+
+- **Decision.** Writers and judges in the efficacy eval receive every input inside their prompt and have no tools.
+  Each role is sent only its own segments of the input files. The run session starts with the advisor switched off,
+  and each agent is defined to load no instruction files. Judges see each draft through one cleaning function. A
+  transcript check fails any run where anything else reached an agent, and a run that fails it is void.
+- **Why.** Measured on 2026-12-03 and 2026-12-04: judges consulted an advisor model in both published runs. In
+  October every agent, control writers included, received the maintainer's session context and an unrelated launch
+  message. Writers could read the answer key. Every judge in both runs read a rubric file saying the treatment arm
+  had been told the criteria, and 18 of 24 September judges saw a draft that named its template. The
+  [plan](../eval-harness-fix-plan.md) section 1 holds the evidence.
+- **Status.** Proposed. The protocol makes an instrument change a maintainer decision, so this record waits for the
+  maintainer's read. Six choices inside it are open, and the section "Open choices" names each with its default.
+
+## Context and problem statement
+
+The [eval protocol](../eval-protocol.md) describes what each arm receives (section 2), what judges see (section 5),
+and how scenarios stay blind (section 6). The harness that runs it did less than the protocol said, in the nine ways
+the plan's section 1 measures. Three of the nine came from the session that launched the run, not from the harness
+file, so no edit to that file alone could have closed them.
+
+The obvious fixes were tested first, and two of them do not work. An agent definition's `tools` allowlist, an empty
+tools list and `disallowedTools: advisor` all left the advisor in place. Only the environment variable
+`CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, set where the session starts, removed it. The agent field
+`omitClaudeMd: true` did keep instruction files out.
+
+Four further problems are not harness defects and are not decided here: three scenario keys that reward unsupported
+answers, three gate calculations that differ from the protocol, a probe measure that can credit the wrong document,
+and a blind author who is not isolated. The plan's section 2 records them as K1 to K4. Each blocks a sixth run.
+
+## Decision drivers
+
+- **Blinding by construction rather than by instruction**, the standard protocol section 6 already sets for the
+  blind author: "An agent told not to look can look."
+- **A switch someone can forget needs a check that cannot be skipped.** The advisor and the instruction files are
+  both controlled at launch, so the proof has to come from the transcripts afterwards.
+- **Send each role exactly its inputs.** A file that holds both an input and the reasoning behind the experiment is
+  split, and only the input is sent.
+- **Change no scoring decision without the blind author.** The scenario keys stay as they are until an isolated
+  reviewer settles them.
+
+## Considered options
+
+1. **Keep the harness and add instructions** ("do not consult the advisor", "ignore the relayed message"). Rejected:
+   it is the failure being fixed.
+2. **Pass the inputs through the Workflow tool's `args`.** Rejected: the operator would have to paste about 130 KB of
+   input into one tool call, by hand, for every run.
+3. **Build a self-contained run script, launch it with the extras off, and check the transcripts.** Chosen.
+
+## Decision outcome
+
+Chosen option 3, as the plan's section 3 specifies:
+
+- `evals/harness/build-run.mjs` embeds each role's inputs, normalised to LF and hashed, into a run script under the
+  gitignored `evals/harness/build/`, with a roster of every agent the run should start.
+- `evals/harness/eval-agents.json` defines `eval-writer` and `eval-judge`: no tools, `omitClaudeMd: true`, and one
+  neutral system sentence shared by both.
+- `evals/harness/run-eval.mjs` launches the run with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, the definitions and a
+  fixed launch sentence. It then runs the check and writes the rows, the report and a provenance record together.
+- `tools/check-eval-run.py` holds every agent to its roster entry, its exact prompt, the launch sentence, its role's
+  attachment allowlist, its role's tools and its role's model family. Anything it cannot read fails.
+- Judges see each draft with any wrapping fence and frontmatter removed, headings in sentence case, and the text
+  cut at a paragraph break at the shared word cap. Comments are counted, not removed.
+- A run with any missing agent, malformed verdict or unmapped label is void.
+- `analyze.mjs` refuses a version-2 raw file without a passing check report beside it.
+
+### Consequences
+
+- **Good: what an agent receives is visible in the code and verified per run**, rather than asserted in prose.
+- **Good: a run's inputs and prompts are named by hash**, so a result can be traced to the exact text it used.
+- **Bad: the first run on this harness is a new baseline.** It is comparable with no earlier run on any axis.
+- **Bad: a run now needs the launcher**, and a run typed by hand into an interactive session fails the check.
+- **Bad: a sixth run waits for K1 to K4** as well as for this change.
+- **Neutral: the cap cuts long drafts, and treatment drafts run longer.** The rows record every cut, so the effect
+  is measured rather than assumed.
+
+### Confirmation
+
+The unit tests, the transcript check's self-test and the collision test run in CI. The check is run locally against
+the September and October transcripts, which must fail. **The smoke run through the launcher must pass the check
+before this record is accepted**, because only a real Workflow run shows that the agent definitions, the tool-less
+judges and the environment variable behave as the 2026-12-04 tests suggest. The smoke run also sets the attachment
+allowlist.
+
+## Open choices
+
+Each has a default so the work could proceed. The maintainer accepts or changes each at the read.
+
+| Choice | Default | Alternative |
+|---|---|---|
+| Word cap | 900 words, the number in the length rule, cut at a paragraph break | 1,000 words, which cuts only treatment drafts; or regenerate an over-long draft |
+| Marker on a cut draft | None; every judge is told any document may be cut | A visible marker, which would sit mostly on treatment drafts |
+| Frontmatter | Removed whole, as protocol section 5 says | Keep its fields as neutral prose lines |
+| A run that fails the transcript check | Void | Published with the failure attached |
+| The K1 scenario keys | Adjudicated by an isolated blind reviewer before any sixth run | Accepted as they stand, with the limitation published |
+| The flagged cost-distractor pair | Not a collision | Sent to the same adjudication |
+
+## More information
+
+- [The plan](../eval-harness-fix-plan.md), with the measurements, the tests of 2026-12-04, the acceptance criteria
+  and the review log.
+- [The eval protocol](../eval-protocol.md), sections 2 to 7.
+- The known-limitations sections of [the 2026-09-03 write-up](../../../evals/results/2026-09-03_two-scenario.md) and
+  [the 2026-10-23 write-up](../../../evals/results/2026-10-23_four-scenario.md).

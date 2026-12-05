@@ -1,0 +1,356 @@
+# Plan: the eval harness gives every agent exactly its inputs, and each run proves it
+
+Status: **proposed 2026-12-04, revised the same day after the first adversarial review, awaiting the maintainer's
+read.** It implements the second half of rank 2 in the 2026-11-24 research synthesis: repair the eval harness before
+any sixth run. The decisions are recorded in
+[ADR 0096 (the eval harness controls every agent's inputs)](decisions/0096-the-eval-harness-controls-every-agents-inputs.md),
+which stays proposed until the maintainer accepts it. Section 8 lists the choices that are the maintainer's, and
+section 9 records the review.
+
+**The short version.** The efficacy eval asks LLM writers to draft documents and LLM judges to score them. Nine
+things reached those agents, or happened to their output, that the [protocol](eval-protocol.md) does not provide
+for. This plan puts every input inside the agent's prompt and removes every tool. It switches the extras off at
+launch and cleans drafts before judging. A new check reads each run's transcripts and fails the run if anything else
+got through. Four further problems are recorded and not fixed here, and each one blocks a sixth run until it is
+settled.
+
+---
+
+## 1. What is wrong, measured
+
+Every count below was measured on 2026-12-03 or 2026-12-04 from the run transcripts and raw rows. The September run
+is the 2026-09-03 two-scenario run, with 38 agents. The October run is the 2026-10-23 four-scenario run, with 76.
+
+| # | Problem | Evidence | Who it reached |
+|---|---|---|---|
+| P1 | **Judges could consult an advisor model while scoring.** The maintainer's settings turn on an advisor (`advisorModel`), and every subagent inherits it | September: 12 of 24 judges received advice. October: 7 of 48 received advice, and all 76 agents carry the advisor attachment | Judges, both runs |
+| P2 | **The session's own context reached every agent.** The global instruction files, this repository's `AGENTS.md`, the auto-memory index, the skill list, MCP server instructions, the account identity, the permission-mode text and a working directory inside this repository were all injected | October: all 76 agents, all 8 control writers among them. September's runtime recorded only the tool and skill listings, which reached all 38 agents; the record is silent on the rest | Every arm |
+| P3 | **The launch message reached every agent.** The runtime relays the message that started the run to each agent, under a header saying it outranks the task | October: all 76 agents received a message about an unrelated research crawl. September: none recorded | Every arm, October |
+| P4 | **Writers were kept from the answer key by instruction only.** Each writer was told to read the scenario file and skip its probes and distractors, which sit in the same file | Every writer in every run | Writers |
+| P5 | **Judges saw drafts as written.** Protocol section 5 says frontmatter is stripped, heading case normalised and both arms truncated to one budget. The harness did none of it | September: 18 of 24 judges were shown a draft whose frontmatter names its template, all 12 matched-session judges among them. October: 9 of 48. Treatment drafts also ran longer (below) | Judges |
+| P6 | **Judges read the whole rubric file.** It tells them the treatment arm "has effectively been told" the rubric criteria and that a gap there is expected. Its held-out table cites template files and searches of them | 24 of 24 September judges and 48 of 48 October judges opened their rubric file | Judges |
+| P7 | **Two arms read whole prompt files that coach them differently.** The control's file explains that a weak control fakes efficacy. The matched treatment's file names the independent variable and says the scenario has an answer key | Every C and T+ writer was pointed at its whole file; the parity check compares only the shared bullet block | C and T+ writers |
+| P8 | **An incomplete panel passes silently.** The harness drops a short generation, judges any two surviving drafts, and drops a verdict it cannot un-blind. The score schema has no bounds | Read from the code; not observed in a published run | The summary |
+| P9 | **Judge order repeats in two-draft panels.** The rotation shifts by seat number, so seats 1 and 3 see the same order. Protocol section 5 says order is randomised per session | Read from the code. In every panel without a hollow draft, the treatment is shown first to two of three judges | Judges |
+
+**Length was not matched either**, and the missing truncation in P5 is why it reached judges. Every treatment draft in
+September exceeded the 900-word instruction (median 986 words for T and 1,065 for T+), against 1 of 4 control drafts
+(median 863). In October, 7 of 8 T+ drafts exceeded it (median 993), against 4 of 8 control drafts (median 888).
+
+**No draft in either run left a guidance comment in.** All 36 drafts were checked for `<!--`, and none had one.
+
+### What was tested on 2026-12-04, and what it rules out
+
+Four mechanisms were tested before this design was chosen, because two of them looked like the obvious fix and are
+not.
+
+| Mechanism | Test | Result |
+|---|---|---|
+| An agent definition with a `tools` allowlist | The existing `blind-probe-author` agent (WebSearch and WebFetch only) was asked to call the advisor | **It had the advisor and called it.** Its transcript holds an advisor result |
+| An empty `tools` list, or `disallowedTools: advisor` | Three test agents in a fresh headless session | **All three had the advisor and called it.** No agent-definition field removes it |
+| The environment variable `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` | The same test, with the variable set at launch | **No advisor in the session or its subagent.** Their transcripts carry no `advisorModel` field at all |
+| The agent field `omitClaudeMd: true` | Two test agents, one with the field and one without | **The field kept every instruction file out.** The other agent's transcript holds the global rules |
+
+So the advisor is switched off where the session starts, and the instruction files are switched off in the agent
+definition. Both are then checked in the transcripts, because a switch that someone forgets is the failure this plan
+exists to catch.
+
+**The transcripts can carry that proof.** The October runtime records each injected item as a typed attachment
+(`instructions`, `advisor_tool`, `skill_listing` and thirteen more), and it records each agent's system prompt. So
+the check can hold each role to an allowlist of attachment types, instead of searching the text for a header. The
+September runtime recorded only two types, so for that run several rules can only report "not recorded".
+
+---
+
+## 2. Goal and non-goals
+
+**Goal.** Every writer and every judge receives exactly the inputs the protocol names, and nothing else. Each run
+leaves evidence of that, and a script checks the evidence before any number from the run is used.
+
+**Known, and not fixed here.** Each of these is a protocol or instrument decision, not a harness defect. Each is
+recorded in the protocol by this work, and **each blocks a sixth run** until it is settled:
+
+| # | Problem | Why it is not fixed here |
+|---|---|---|
+| K1 | **Three scenario keys reward answers their briefs do not support.** In `prd-001`, a probe asks about the long-haul dispatch exclusion that the distractor list also penalises. In `incident-postmortem-001`, the key says the VP of Payments Ops *decides* the migration timeline within 48 hours, but the brief says the VP *wants to know* within 48 hours, and the migration is also a distractor. In `acceptance-criteria-002`, two probes key one answer to decisions the brief leaves open | Changing what earns credit or a penalty changes the scoring instrument. Protocol section 6 gives that to a blind author, and the author must not be anyone who has read the templates and rubrics, which this plan's author has. October judges also treated the migration both ways |
+| K2 | **Three gate calculations differ from the protocol.** Hollow separation sets T+ over every scenario against H over hollow scenarios only. The agreement gate pools different drafts, so judges who agree on every draft can still fail it. Protocol section 4's absolute bar and criterion floors cannot be checked, because rows keep only means | Gate definitions are protocol decisions, and decision B in the synthesis (split the discrimination gate) belongs with them |
+| K3 | **A probe can be credited from the wrong document.** One judge sees the expected answers and every draft in the panel, then reports only a count per draft | Separating the reader from the grader changes what the probe measure is |
+| K4 | **The blind author is not isolated either.** The 2026-12-04 test showed `blind-probe-author` has the advisor. Its definition has no `omitClaudeMd`, so by the same test it receives the instruction files (inferred, not measured) | It is fixed by running the author through this plan's launcher, which K1's adjudication needs first |
+
+**Also not in this plan:** a lean arm beside the full one, new scenarios, a redraw of the held-out criteria
+(protocol section 4, Fix 2), and the sixth run itself.
+
+---
+
+## 3. Design
+
+### 3.1 Every input goes into the prompt, through a build step
+
+Workflow scripts cannot read files, so today's harness tells agents to read them. That is how writers could reach
+the answer key and judges the rubric's notes. A new build script, `evals/harness/build-run.mjs`, reads every input
+once and writes a self-contained run script that holds exactly what each role is sent:
+
+| Input | Taken from | Sent to |
+|---|---|---|
+| The brief: "The ask" and "What you know" | each scenario | T, T+ and C writers |
+| The judge scenario: the brief plus "Retrieval probes" and "Distractors", without the file's frontmatter or opening note | each scenario | judges |
+| The template, full size, and the guide | each type's bundle | T and T+ writers; H gets the template only |
+| The arm instruction: the blockquote under "The prompt", with the document type filled in | `control-prompt.md` and `treatment-prompt.md` | C gets the control's, T+ the treatment's |
+| The judge rubric: the anchor sentence, then the Key, Criterion and check columns of both criteria tables | each type's rubric | judges |
+
+Everything else in those files stays out: the arm files' rationale and change logs, and the rubric's framing
+paragraphs, absence evidence and authoring notes. A unit test compares the bullet block actually rendered for C and
+for T+, so the parity rule now covers what is sent, not only the files.
+
+The source harness, `output-eval.workflow.mjs`, stays the one place the run logic lives. The build copies it,
+inserts the inputs as JSON data and the shared functions as code, and writes the result to the gitignored folder
+`evals/harness/build/`. Running the source unbuilt fails with an instruction to build first. The build normalises
+every input to LF, records a SHA-256 of each one, and asserts that the built bytes are UTF-8 with LF endings and no
+byte-order mark. Building twice from the same tree gives identical bytes, which a test proves.
+
+The build also writes the run's **roster**: every agent the run should start, by label, role, arm or seat, and
+requested model. It is fixed before launch, so the check compares what ran against it.
+
+### 3.2 Writers and judges have no tools and no instruction files
+
+A definitions file, `evals/harness/eval-agents.json`, declares two agent types:
+
+| Agent type | Used for | Tools | Instruction files | System prompt |
+|---|---|---|---|---|
+| `eval-writer` | All four arms | none | omitted (`omitClaudeMd: true`) | "Do the task in the message, and return only what it asks for." |
+| `eval-judge` | All judge seats, and the preflight check | none | omitted | the same sentence |
+
+The sentence is identical for every arm and asks for nothing about quality, so it cannot pull against the hollow
+arm's instruction. The file is passed to the run session with `--agents`. It is not placed in `.claude/agents/`, so
+it never appears in the maintainer's other sessions.
+
+A writer with no tools cannot open the scenario file, the templates or the rubric. Whether a schema-bound judge with
+no tools can still return its structured answer is unproven until the smoke run (section 6).
+
+### 3.3 One command launches a run with the extras switched off
+
+A launcher, `evals/harness/run-eval.mjs`, replaces the hand-typed Workflow call:
+
+1. It refuses a working tree with uncommitted changes, except for a smoke run, and refuses an output name that
+   already exists.
+2. It runs the build, resolving every path from its own folder rather than from a fixed checkout.
+3. It starts a headless session with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, the definitions file, permission for the
+   Workflow tool only, and one fixed launch sentence written to standard input, which it then closes. It checks
+   the exit status.
+4. It finds the session's one workflow record. The runtime writes it beside the session's transcripts, with the
+   script, the args and the returned rows. More than one record fails.
+5. It runs the transcript check (section 3.5) and writes the raw rows, the check report and a provenance record into
+   `evals/results/` together.
+
+The provenance record names the git commit, whether the tree was clean, the CLI version, the args, the hash of the
+built script, the definitions file and every input, the session and workflow ids, and the hash of the returned rows.
+
+### 3.4 What changes inside the harness
+
+- **A preflight agent runs first.** It is an `eval-judge` agent on Haiku that reports its tools and whether any
+  instruction file is in its context. The run stops before any writer starts if either answer is wrong. Its output
+  goes into no scored context. It is an early warning; the transcript check is the proof.
+- **Each arm's prompt carries its inputs inline**, per the table in section 3.1. The sentences that told writers what
+  not to read are gone, because there is nothing left to read. The length rule and the draft-number sentence are
+  unchanged.
+- **Judges see each draft through one shared function**, applied identically to every arm:
+  1. unwrap a draft that arrives inside one code fence;
+  2. remove a frontmatter block, which must sit before the first heading and hold only YAML-shaped lines, so a
+     thematic break in prose is never taken for one. One October draft put a title line above its block;
+  3. remove any remaining `source_template` line;
+  4. put each heading in sentence case. A word stays capitalised when it is an acronym, carries an inner capital,
+     or appears capitalised mid-sentence in the scenario's brief, which keeps names like Oak Park. A heading
+     written wholly in capitals is lowered too;
+  5. cut the draft at the shared word cap, at the last paragraph break at or before the cap.
+- **HTML comments are counted, not removed.** Protocol section 5 does not list them, one rubric scores whether they
+  remain, and no draft in either run left one.
+- **No marker is placed on a cut draft.** The judge prompt tells every judge, in the same words, that any document
+  may have been cut at the shared budget. Section 8 records the alternative.
+- **The judge order shifts by draft number as well as by seat**, so across two drafts each position is shown equally
+  often. Each row records the position its draft was shown in.
+- **The run is complete or it is void.** Every rostered agent must return. A writer result under 200 characters
+  fails the run rather than vanishing from it. Each judge's schema lists exactly the labels it was shown and bounds
+  every score. A verdict that cannot be un-blinded fails the run. An incomplete run reports `VOID, incomplete` in
+  every gate.
+- **Every row records the draft's original, cleaned and shown word counts, whether it was cut, and its comment
+  count.** The summary reports lengths per unique draft by arm, because C and H drafts are judged in both sessions
+  and would otherwise count twice.
+- **The returned `meta` names the harness version, the input hashes, the word cap, and a SHA-256 of every prompt
+  sent**, keyed by agent label. The check compares those hashes with the prompts in the transcripts.
+
+Nothing else moves: the four arms, the two judging sessions, the three seats and their models, the gate
+definitions (K2), and `analyze.mjs` on any earlier file.
+
+### 3.5 A transcript check proves each run
+
+A new script, `tools/check-eval-run.py`, reads one run's workflow record, its journal, its agent transcripts and the
+build's roster. It fails the run on any of these:
+
+| Rule | Fails when |
+|---|---|
+| Roster | An agent in the roster did not run, ran twice, or did not return; or an agent ran that the roster does not hold |
+| Args and script | The record's args differ from the launcher's, or its script differs from the built script by one byte |
+| Launch message | An agent's relayed request is anything other than the launch sentence, verbatim, exactly once |
+| Prompt | The computed task an agent received does not hash to the prompt the harness reports for its label |
+| Extra messages | An agent received any further user message that is not a tool result |
+| Attachments | An agent carries an attachment type outside its role's allowlist. `instructions`, `advisor_tool`, `skill_listing`, `session_context` and tool listings with any name are never allowed |
+| System prompt | An agent's recorded system prompt does not contain its role's sentence from the definitions file |
+| Advisor | Any record carries `advisorModel`, an advisor call, or an advisor result, including a failed one |
+| Tools | A writer calls any tool, or a judge or the preflight calls anything except one structured return |
+| Models | A response's model is outside its role's family, or one role mixes model versions |
+
+The allowlist is set from the smoke run's transcripts and written into the check, so it records what a clean run
+looks like rather than what was guessed. Anything the check cannot read is a failure, not a pass.
+
+It prints the models by role and seat, the relayed text, and a per-agent table, and writes the same as JSON for the
+write-up. `analyze.mjs` refuses a harness-version-2 raw file unless a passing check report sits beside it, and it
+analyses earlier files exactly as before. For version-2 files it labels session A's comparison "session A,
+unmatched treatment" instead of "pilot-comparable".
+
+A fixture-based self-test covers each rule with one defect at a time. Run against September and October, the check
+must fail both, and the plan's AC-9 table records which rules fire and which report "not recorded" for each run.
+
+### 3.6 The scenario bank is guarded, not edited
+
+The scenario files do not change in this work (K1). A collision check joins the harness tests. It compares each probe
+and its expected answer with each distractor by shared distinctive words, and flags a pair at three or more. It is a
+heuristic, so it finds candidates for a person to adjudicate, and it says so wherever it is described:
+
+- the two known collisions in K1 are listed as **open, awaiting adjudication**;
+- one flagged pair in `incident-postmortem-001`, the failover probe against the cost distractor, shares only domain
+  words. It is listed as **flagged, not a collision, pending the maintainer's confirmation**;
+- any other flagged pair fails the test.
+
+### 3.7 The protocol and the run documentation follow the code
+
+- **Protocol section 5** gains a dated note on what judges are now shown and how, and that a run whose transcript
+  check fails is void.
+- **Protocol section 6** records that writers receive the brief by construction, and records K1 and K4.
+- **Protocol section 4** records K2, and **section 3** records K3.
+- **Protocol section 7** adds the transcript check's report and the provenance record to what a write-up publishes.
+- **`evals/README.md`** replaces the Workflow line with the launcher command and the smoke run.
+- **Both earlier write-ups** gain a dated pointer from their known-limitations sections to this fix.
+
+---
+
+## 4. Acceptance criteria
+
+| AC | Criterion | How it is shown |
+|---|---|---|
+| AC-1 | Each arm's prompt holds exactly its segments from section 3.1. No writer prompt holds a probe question, an expected answer, either answer-key heading or the file's opening note | Unit test on every built writer prompt, plus a synthetic scenario whose key holds a unique marker string |
+| AC-2 | The C prompt holds no template, guide or rubric text. The H prompt holds the template and no brief, guide or rubric text | Unit test |
+| AC-3 | Every judge prompt holds the projected rubric and all four judge sections, and none of the rubric's framing, absence evidence or authoring notes | Unit test on the rendered prompt |
+| AC-4 | The rendered C and T+ instruction blocks share a byte-identical bullet block, and neither holds the files' rationale | Unit test |
+| AC-5 | The cleaning function handles a wrapping fence, leading frontmatter, the October title-line shape, a thematic break, malformed metadata, comments, all-capital headings, acronyms and brief names, and cuts at a paragraph break | Unit tests with fixtures for each shape |
+| AC-6 | A scenario missing a section, or with a duplicated or misplaced one, fails the build | Unit test |
+| AC-7 | The build is deterministic, its output parses as the runtime wraps it, and its bytes are UTF-8 and LF with no byte-order mark | Unit test, by running the built script against stubbed runtime functions |
+| AC-8 | Running the source harness unbuilt fails with the build instruction | Unit test |
+| AC-9 | The dry run returns every rostered row, with the length and position fields, and a missing or malformed verdict voids the run | Unit test of the built script with stubbed agents |
+| AC-10 | The transcript check fails each single-defect fixture and passes the clean one | `tools/test-check-eval-run.py` in CI |
+| AC-11 | The check fails September and October, and a table records which rules fire and which cannot be observed for each | Run locally once; the transcripts are machine-local |
+| AC-12 | The collision check flags exactly the three listed pairs on today's bank and fails on a new one | Unit test in CI |
+| AC-13 | `analyze.mjs` gives byte-identical output on the October raw file before and after this change, and refuses a version-2 file without a passing report | Run locally, and a unit test |
+| AC-14 | A smoke run through the launcher passes the transcript check | **Needs the maintainer's go**, see section 6 |
+| AC-15 | The protocol, the eval README, the CHANGELOG and both write-ups describe the new procedure and K1 to K4, and every gated count is current | The local gate, then a read against this plan |
+
+---
+
+## 5. Tasks, in order
+
+1. Add the shared functions module, `evals/harness/eval-lib.mjs`, with its unit tests (AC-1 to AC-6, AC-12).
+2. Add the build script, the roster and the agent definitions file (AC-7).
+3. Rework the source harness: built inputs, agent types, preflight, cleaning, completeness, order and the new row
+   fields (AC-8, AC-9).
+4. Add the transcript check and its self-test (AC-10), then run it against September and October (AC-11).
+5. Add the launcher and the `analyze.mjs` guard (AC-13).
+6. Add one CI step, "Eval harness self-tests", running the Node tests and the check's self-test.
+7. Update the protocol, the eval README, the CHANGELOG, the two write-ups, ADR 0096, the ADR index and the gated
+   counts (AC-15).
+8. Run the second adversarial review over the code and this plan together.
+9. Run the local gate, then open the pull request, held for the smoke run and the maintainer's read.
+
+---
+
+## 6. Verification, and what only a real run can prove
+
+The unit tests and the check's self-test prove the prompts, the cleaning and the bookkeeping without running any
+agent. Five things they cannot prove, because each depends on the runtime:
+
+- that an `--agents` definition with no tools and `omitClaudeMd` takes effect for **Workflow** agents, as it did
+  for Agent-tool subagents in the 2026-12-04 tests;
+- that a judge with no tools can still return its structured answer;
+- that the environment variable reaches Workflow agents;
+- that the built script loads in the Workflow runtime;
+- which attachment types a clean agent still carries, which sets the allowlist.
+
+**The smoke run settles all five.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
+arm, with one draft per arm. That is one preflight agent, four writers and six judges: eleven agents and eighteen
+judge rows. It needs the maintainer's go, because it runs a workflow. Until it passes, this plan claims that writers
+are cut off from files by construction in the code, not yet in a run.
+
+---
+
+## 7. Comparability
+
+**The first run on this harness is a new baseline, comparable with no earlier run on any axis.** Judges now see
+cleaned and capped drafts and a projected rubric. Writers receive their arm's instruction alone and a fixed launch
+sentence, and no session context. Each of those can move scores without any template changing. Any report that sets
+a new number beside an old one must say so.
+
+---
+
+## 8. Choices that are the maintainer's
+
+Each has a default, chosen so the work can proceed, and each is recorded as open in ADR 0096.
+
+| Choice | Default | Why, and the alternative |
+|---|---|---|
+| The word cap | **900 words**, cut at the last paragraph break at or before it | It is the number every arm was told. By raw word count it would have cut drafts in every arm: in October, 4 of 8 C, 5 of 8 T and 7 of 8 T+. A 1,000-word cap cuts only treatment drafts (October: 4 of 8 T+, no C), so a cut would point at the treatment. Protocol section 5 says tokens; a Workflow script cannot count tokens, so words stand in |
+| A marker on a cut draft | **None.** Every judge is told that any document may have been cut | A marker would sit mostly on treatment drafts and identify them. Without one, a cut draft ends at a paragraph break, which is harder to spot |
+| Frontmatter | **Removed whole**, as protocol section 5 says | A postmortem's block can hold facts such as its incident id and dates. The alternative keeps those fields as neutral prose lines, which changes the protocol |
+| A failed transcript check | **The run is void** | A run that fails the check did not measure what the protocol describes. The alternative publishes it with the failure attached |
+| The K1 scenario keys | **Adjudicated by an isolated blind reviewer before any sixth run**, launched through this plan's launcher | The reviewer gets the catalog entry and the brief, and no templates, rubrics, results or proposed answer |
+| The flagged cost-distractor pair | **Not a collision** | It shares only domain words with the failover probe, which asks about a different fact |
+
+---
+
+## 9. Review log
+
+The plan and then the code each get an adversarial review by Codex, briefed with the files and what to attack,
+never with the verdict. Every finding is raw-checked against its source before it changes anything here.
+
+### Pass 1, on the first draft of this plan, 2026-12-04
+
+Codex returned 19 findings, 12 rated high. Each was checked against the file it cites. All 19 held up on the facts.
+The disposition differs from Codex's prescribed fix where the fix was a protocol decision.
+
+| Finding | Verdict | What changed |
+|---|---|---|
+| 1. The transcript rules admit false passes | Accepted | Section 3.5 now compares exact prompts by hash, holds each role to an attachment allowlist, and fails on anything unreadable |
+| 2. Matching the script to the build can authenticate the wrong run | Accepted | The provenance record, the one-record rule, the args rule, and the `analyze.mjs` guard |
+| 3. An incomplete panel passes silently | Accepted, as P8 | Section 3.4: complete or void, bounded per-judge schemas |
+| 4. AC-1 and AC-2 reject the intended experiment | Accepted | Distractor facts appear in briefs by design, and H needs the template. The criteria now name each arm's segments |
+| 5. Whole arm-prompt files coach unequally | Accepted, as P7 | Only the blockquote is sent, and the rendered blocks are tested |
+| 6. The two collisions have different answers | Accepted; the deletion is withdrawn | Raw-checked: the brief says the VP "wants to know", and October judges treated the migration both ways. Now K1 |
+| 7. Deletion does not escape the blind-author rule | Accepted | Protocol section 6 has no exemption, and the scenarios predate the scoped author. Now K1 and K4 |
+| 8. The cut marker is an arm clue | Accepted | No marker, a shared sentence, a 900-word default, and lengths per unique draft |
+| 9. The cleaner removes graded defects | Accepted for comments, not for frontmatter | Comments are counted, not removed. Frontmatter removal is what protocol section 5 says, so changing it is the maintainer's choice |
+| 10. The heading rule keeps a fingerprint and loses names | Accepted | All-capital headings are lowered, and names from the brief are kept |
+| 11. The whole rubric leaks the design to judges | Accepted, as P6 | Found independently and measured at 72 of 72 judges. Judges now get the projected rubric |
+| 12. A probe can be credited from the wrong document | Recorded, not fixed | K3: a change to the probe measure |
+| 13. The collision heuristic misses invalid probes | Accepted in part | The check now flags candidates for review. The `acceptance-criteria-002` keys join K1 |
+| 14. The smoke run skips the hollow arm | Accepted | The smoke run moves to `acceptance-criteria-001`. The role sentence is fixed in the plan |
+| 15. Judge order confounds position with seat | Accepted in part, as P9 | The rotation now shifts by draft too, and rows record position. A counterbalanced schedule stays with K2 |
+| 16. The launcher lacks a byte and invocation contract | Accepted | Sections 3.1 and 3.3 |
+| 17. Several acceptance checks can pass without testing their claims | Accepted | The tests parse the built script themselves, use single-defect fixtures, and AC-11 records observability |
+| 18. The gates differ from the protocol | Recorded, not fixed | K2: gate definitions are protocol decisions |
+| 19. The output still advertises comparability | Accepted | The version-2 label in `analyze.mjs`, and section 7 |
+
+Two problems were found while checking the review, by neither pass. One October draft put a title line above its
+frontmatter, which the first cleaning function would have passed through with its template label. And the September
+runtime recorded too little to prove that no instruction files reached its agents. Both corrections also went into
+the write-ups' measured notes.
+
+### Pass 2, on the code and this revision
+
+*(Filled in when the pass completes.)*
