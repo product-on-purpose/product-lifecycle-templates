@@ -1,0 +1,435 @@
+// what-it-is:   unit tests for the efficacy eval harness, version 2
+// what-it-does: proves what each role is sent, how judges see a draft, that the build is deterministic and
+//               loadable, that the built script runs end to end against stubbed agents, and that the collision
+//               check flags exactly the listed pairs
+// why:          the acceptance criteria in docs/internal/eval-harness-fix-plan.md section 4, AC-1 to AC-9 and AC-12
+// used-by:      CI step "Eval harness self-tests": node --test evals/harness/
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as lib from './eval-lib.mjs'
+import { buildInputs, buildRun, inlineLib, embedJson, assertRunBytes, REPO } from './build-run.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const read = (p) => lib.normalizeEol(readFileSync(join(REPO, p), 'utf8'))
+const nodeSha = (s) => createHash('sha256').update(s, 'utf8').digest('hex')
+const AsyncFunction = (async () => {}).constructor
+const RUNTIME_GLOBALS = ['agent', 'parallel', 'pipeline', 'phase', 'log', 'args', 'budget']
+
+const INPUTS = buildInputs({})
+const ARMS = ['T', 'Tplus', 'C', 'H']
+
+function longLines(text, min) {
+  return lib.normalizeEol(text).split('\n').map((l) => l.trim()).filter((l) => l.length >= (min || 40))
+}
+
+function promptFor(arm, s) {
+  const t = INPUTS.types[s.type]
+  return lib.writerPrompt(arm, {
+    type: s.type, brief: s.brief, template: t.template, guide: t.guide,
+    controlInstruction: t.controlInstruction, treatmentInstruction: t.treatmentInstruction, gen: 1, generations: 2,
+  })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-1 and AC-2: what each writer is sent
+
+test('AC-1: no writer prompt holds a probe, an expected answer, an answer-key heading or the opening note', () => {
+  for (const s of INPUTS.scenarios) {
+    const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
+    for (const arm of ARMS) {
+      const p = promptFor(arm, s)
+      for (const r of lib.probeRows(parsed)) {
+        assert.ok(p.indexOf(r.question) < 0, s.id + ' ' + arm + ' holds probe question: ' + r.question)
+        assert.ok(p.indexOf(r.expected) < 0, s.id + ' ' + arm + ' holds expected answer: ' + r.expected)
+      }
+      for (const banned of ['Retrieval probes', '## Distractors', 'Not shown to any writing arm', 'Judges never see this file', 'Input brief for a blind efficacy eval']) {
+        assert.ok(p.indexOf(banned) < 0, s.id + ' ' + arm + ' holds "' + banned + '"')
+      }
+    }
+  }
+})
+
+test('AC-1: a marker placed only in the answer key reaches no writer', () => {
+  const scenario = [
+    '---', 'id: synthetic', '---', '', '# Scenario', '', '> Judges never see this file.', '',
+    '## The ask', '', 'Write the thing.', '',
+    '## What you know', '', '- A fact anyone may see.', '',
+    '## Retrieval probes', '', '| Question | Expected |', '|---|---|', '| ZZKEYQUESTION? | ZZKEYANSWER |', '',
+    '## Distractors', '', '- ZZDISTRACTORONLY',
+  ].join('\n')
+  const parsed = lib.parseScenario(scenario, 'synthetic')
+  const s = { id: 'synthetic', type: 'prd', brief: lib.writerBrief(parsed) }
+  for (const arm of ARMS) {
+    const p = promptFor(arm, s)
+    for (const marker of ['ZZKEYQUESTION', 'ZZKEYANSWER', 'ZZDISTRACTORONLY', 'id: synthetic']) {
+      assert.ok(p.indexOf(marker) < 0, arm + ' holds ' + marker)
+    }
+  }
+  assert.ok(lib.judgeScenario(parsed).indexOf('ZZKEYANSWER') >= 0, 'judges must still see the key')
+})
+
+test('AC-1 and AC-2: each arm holds exactly its segments', () => {
+  for (const s of INPUTS.scenarios) {
+    const t = INPUTS.types[s.type]
+    const has = (p, text) => longLines(text).every((l) => p.indexOf(l) >= 0)
+    const hasNone = (p, text) => longLines(text).every((l) => p.indexOf(l) < 0)
+    const T = promptFor('T', s)
+    const Tp = promptFor('Tplus', s)
+    const C = promptFor('C', s)
+    const H = promptFor('H', s)
+    assert.ok(has(T, s.brief) && has(T, t.template) && has(T, t.guide), s.id + ' T lacks a segment')
+    assert.ok(hasNone(T, t.treatmentInstruction.split('\n').slice(0, 1).join('\n')), s.id + ' T holds the treatment instruction')
+    assert.ok(has(Tp, s.brief) && has(Tp, t.template) && has(Tp, t.guide) && has(Tp, t.treatmentInstruction), s.id + ' T+ lacks a segment')
+    assert.ok(has(C, s.brief) && has(C, t.controlInstruction), s.id + ' C lacks a segment')
+    assert.ok(hasNone(C, t.template) && hasNone(C, t.guide) && hasNone(C, t.rubric), s.id + ' C holds template, guide or rubric text')
+    assert.ok(has(H, t.template), s.id + ' H lacks the template')
+    assert.ok(hasNone(H, s.brief) && hasNone(H, t.guide) && hasNone(H, t.rubric), s.id + ' H holds brief, guide or rubric text')
+    for (const p of [T, Tp, C, H]) assert.ok(hasNone(p, t.rubric), s.id + ' a writer holds rubric text')
+  }
+})
+
+// AC-4: the arm instructions are the blockquotes alone, and their bullets match.
+test('AC-4: C and T+ are sent byte-identical bullets and none of the files\' rationale', () => {
+  for (const type of Object.keys(INPUTS.types)) {
+    const t = INPUTS.types[type]
+    assert.equal(lib.instructionBullets(t.controlInstruction), lib.instructionBullets(t.treatmentInstruction))
+    assert.ok(lib.instructionBullets(t.controlInstruction).split('\n').length >= 7)
+    for (const text of [t.controlInstruction, t.treatmentInstruction]) {
+      assert.ok(text.indexOf('{doc_type}') < 0)
+      assert.ok(text.indexOf(type) >= 0)
+      for (const banned of ['weak control', 'independent variable', 'answer key', 'load-bearing', 'Change log', 'Version 1', 'parity']) {
+        assert.ok(text.indexOf(banned) < 0, type + ' instruction holds "' + banned + '"')
+      }
+    }
+  }
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-3: what each judge is sent
+
+test('AC-3: a judge prompt holds the projected rubric and four sections, and none of the rubric notes', () => {
+  for (const s of INPUTS.scenarios) {
+    const t = INPUTS.types[s.type]
+    const p = lib.judgePrompt({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario, shown: [{ label: 'A', text: 'x' }] })
+    assert.ok(p.indexOf(t.rubric) >= 0)
+    for (const section of lib.JUDGE_SECTIONS) assert.ok(p.indexOf('## ' + section) >= 0, s.id + ' lacks ' + section)
+    for (const banned of ['effectively been told', 'Absence evidence', 'Authoring notes', 'appear in neither', '_template-full.md', '_guide.md', 'Read templates', 'circularity', 'E:/', 'evals/rubrics']) {
+      assert.ok(p.indexOf(banned) < 0, s.id + ' judge prompt holds "' + banned + '"')
+    }
+    assert.ok(p.indexOf(lib.CUT_NOTICE) >= 0)
+  }
+})
+
+test('AC-3: every projected rubric row keeps whole cells', () => {
+  for (const type of Object.keys(INPUTS.types)) {
+    const rows = INPUTS.types[type].rubric.split('\n').filter((l) => /^\| `/.test(l))
+    assert.ok(rows.length >= 8, type + ' has ' + rows.length + ' criteria')
+    for (const r of rows) {
+      const cells = r.split('|').slice(1, -1).map((c) => c.trim())
+      assert.equal(cells.length, 3, type + ': ' + r.slice(0, 80))
+      assert.match(cells[2], /[.?!)'"\u2019]$/, type + ' check cell looks cut: ' + cells[2].slice(-60))
+    }
+  }
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-5: the judge's view of a draft
+
+const CAP = 900
+const words = (n, w) => Array.from({ length: n }, () => w || 'word').join(' ')
+
+test('AC-5: a wrapping fence and leading frontmatter are removed, and the removed keys recorded', () => {
+  const raw = '\x60\x60\x60markdown\n---\ntitle: "X"\nsource_template: prd\nsource_template_version: 0.1.0\n---\n\n# Title Here\n\nBody text.\n\x60\x60\x60'
+  const v = lib.judgeView(raw, { wordCap: CAP })
+  assert.equal(v.text, '# Title here\n\nBody text.')
+  assert.ok(v.removed.fence && v.removed.frontmatter)
+  assert.deepEqual(v.removed.frontmatterKeys, ['title', 'source_template', 'source_template_version'])
+})
+
+test('AC-5: frontmatter under a title line is removed (the October shape)', () => {
+  const raw = 'Regional Playback Outage Postmortem\n\n---\ntitle: "Regional"\nincident_id: "INC-1"\nrelated_links: []\ntags:\n  - one\nsource_template: incident-postmortem\n---\n\n# Regional Playback Outage\n\nBody.'
+  const v = lib.judgeView(raw, { wordCap: CAP })
+  assert.ok(v.text.indexOf('source_template') < 0)
+  assert.ok(v.text.indexOf('incident_id') < 0)
+  assert.ok(v.text.startsWith('Regional Playback Outage Postmortem'))
+  assert.ok(v.removed.frontmatter)
+})
+
+test('AC-5: a thematic break in prose and malformed metadata are left alone', () => {
+  const prose = '# Heading\n\nFirst part.\n\n---\n\nSecond part.\n\n---\n\nThird.'
+  assert.equal(lib.judgeView(prose, { wordCap: CAP }).text, prose)
+  const notYaml = '---\nThis is a sentence, not a key.\n---\n\n# Heading\n\nBody.'
+  const v = lib.judgeView(notYaml, { wordCap: CAP })
+  assert.ok(!v.removed.frontmatter)
+  assert.ok(v.text.indexOf('This is a sentence') >= 0)
+})
+
+test('AC-5: a stray source_template line anywhere is removed and counted', () => {
+  const v = lib.judgeView('# Doc\n\nsource_template: prd\n\nBody.', { wordCap: CAP })
+  assert.equal(v.text, '# Doc\n\nBody.')
+  assert.equal(v.removed.sourceTemplateLines, 1)
+})
+
+test('AC-5: comments are counted and kept', () => {
+  const v = lib.judgeView('# Doc\n\n<!-- WHAT a thing -->\n\nBody.', { wordCap: CAP })
+  assert.equal(v.comments, 1)
+  assert.ok(v.text.indexOf('<!-- WHAT a thing -->') >= 0)
+})
+
+test('AC-5: headings go to sentence case, keeping acronyms, inner capitals and names from the brief', () => {
+  const names = lib.briefNames('The practice has three locations - Main St, Riverside, and Oak Park (opening in November). The SLA is firm.')
+  assert.ok(names.has('Oak') && names.has('Park') && names.has('Riverside') && names.has('SLA'))
+  assert.ok(!names.has('The'))
+  assert.equal(lib.sentenceCaseHeading('Problem Statement', names), 'Problem statement')
+  assert.equal(lib.sentenceCaseHeading('Rollout At Oak Park', names), 'Rollout at Oak Park')
+  assert.equal(lib.sentenceCaseHeading('PRD Scope For iOS', names), 'PRD scope for iOS')
+  assert.equal(lib.sentenceCaseHeading('ROOT CAUSES', names), 'Root causes')
+  assert.equal(lib.sentenceCaseHeading('SLA BREACH TIMELINE', names), 'SLA breach timeline')
+  assert.equal(lib.sentenceCaseHeading('3. Next Steps', names), '3. Next steps')
+  const v = lib.judgeView('## Success Metrics ##\n\nBody.', { wordCap: CAP, names: names })
+  assert.equal(v.text, '## Success metrics\n\nBody.')
+})
+
+test('AC-5: a long draft is cut at the last paragraph break at or before the cap', () => {
+  const raw = '# Doc\n\n' + words(500) + '\n\n' + words(350) + '\n\n' + words(200, 'tail')
+  const v = lib.judgeView(raw, { wordCap: CAP })
+  assert.ok(v.truncated)
+  assert.equal(v.shownWords, 852)
+  assert.ok(v.text.indexOf('tail') < 0)
+  assert.equal(v.cleanedWords, 1052)
+  assert.equal(v.originalWords, 1052)
+})
+
+test('AC-5: a cut falls back to a line break, then to the word, when the paragraph is too far back', () => {
+  const lines = '# Doc\n\n' + words(400) + '\n\n' + Array.from({ length: 70 }, () => words(10, 'row')).join('\n')
+  const v = lib.judgeView(lines, { wordCap: CAP })
+  assert.ok(v.truncated)
+  assert.ok(v.shownWords <= CAP && v.shownWords >= CAP - lib.CUT_SLACK)
+  const one = '# Doc\n\n' + words(1200)
+  const w = lib.judgeView(one, { wordCap: CAP })
+  assert.equal(w.shownWords, CAP)
+})
+
+test('AC-5: a short draft is not cut, and the view never marks a cut on the text', () => {
+  const v = lib.judgeView('# Doc\n\n' + words(300), { wordCap: CAP })
+  assert.ok(!v.truncated)
+  const cut = lib.judgeView('# Doc\n\n' + words(1200), { wordCap: CAP })
+  assert.ok(cut.text.indexOf('harness') < 0 && cut.text.indexOf('[') < 0)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-6: malformed scenarios
+
+test('AC-6: a scenario missing, repeating or misordering a section is refused', () => {
+  const sec = (name, body) => '## ' + name + '\n\n' + body + '\n'
+  const good = [sec('The ask', 'a'), sec('What you know', '- b'), sec('Retrieval probes', '| Question | Expected |\n|---|---|\n| q | e |'), sec('Distractors', '- d')]
+  assert.doesNotThrow(() => lib.parseScenario(good.join('\n'), 'ok'))
+  assert.throws(() => lib.parseScenario([good[0], good[1], good[2]].join('\n'), 'x'), /missing its "Distractors"/)
+  assert.throws(() => lib.parseScenario([good[0], good[1], good[1], good[2], good[3]].join('\n'), 'x'), /twice/)
+  assert.throws(() => lib.parseScenario([good[0], good[2], good[1], good[3]].join('\n'), 'x'), /out of order/)
+})
+
+test('AC-6: an arm prompt file without its blockquote, and a rubric without its tables, are refused', () => {
+  assert.throws(() => lib.armInstruction('# x\n\n## The prompt\n\nNo quote here.\n', 'prd'), /no blockquote/)
+  assert.throws(() => lib.armInstruction('# x\n\n## Other\n\n> q {doc_type}\n', 'prd'), /no "## The prompt"/)
+  assert.throws(() => lib.judgeRubric('## Rubric criteria\n\nnone\n\n## Held-out criteria\n\nnone\n'), /no criteria table/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-7 and AC-8: the build
+
+function bodyOf(script) {
+  return script.replace('export const meta', 'const meta')
+}
+
+test('AC-7: the build is deterministic, loadable as the runtime wraps it, and LF UTF-8 without a BOM', () => {
+  const a = buildRun({})
+  const b = buildRun({})
+  assert.equal(a.script, b.script)
+  assert.equal(a.record.scriptSha256, nodeSha(a.script))
+  assert.doesNotThrow(() => assertRunBytes(a.script))
+  assert.doesNotThrow(() => new AsyncFunction(...RUNTIME_GLOBALS, bodyOf(a.script)))
+  assert.equal(a.roster.length, 115)
+  assert.equal(new Set(a.roster.map((e) => e.label)).size, a.roster.length)
+  assert.throws(() => assertRunBytes('x\r\ny'), /carriage return/)
+  assert.throws(() => assertRunBytes('\uFEFFx'), /byte-order mark/)
+})
+
+test('AC-7: the inlined library and the embedded data cannot open a template literal', () => {
+  const src = readFileSync(join(HERE, 'eval-lib.mjs'), 'utf8')
+  assert.ok(inlineLib(src).indexOf('\x60') < 0)
+  assert.ok(!/^export /m.test(inlineLib(src)))
+  assert.throws(() => inlineLib('export const x = 1\nconst y = \x60z\x60\n'), /backtick/)
+  const j = embedJson({ s: 'a \x60b\x60 c\u2028' })
+  assert.ok(j.indexOf('\x60') < 0 && j.indexOf('\u2028') < 0)
+  assert.deepEqual(JSON.parse(j), { s: 'a \x60b\x60 c\u2028' })
+})
+
+test('AC-8: the source harness, run unbuilt, stops with the build instruction', async () => {
+  const src = lib.normalizeEol(readFileSync(join(HERE, 'output-eval.workflow.mjs'), 'utf8'))
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, bodyOf(src))
+  await assert.rejects(fn(async () => null, async () => [], async () => [], () => {}, () => {}, undefined, undefined), /Build and launch it with: node evals\/harness\/run-eval\.mjs/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-9: the built script, run against stubbed agents
+
+function stubs(overrides) {
+  const o = overrides || {}
+  const sent = {}
+  const agent = async (prompt, opts) => {
+    sent[opts.label] = prompt
+    if (o.agent) {
+      const r = await o.agent(prompt, opts)
+      if (r !== undefined) return r
+    }
+    if (opts.label === lib.PREFLIGHT_LABEL) return { tools: [], instructionFiles: false, relayedRequest: '' }
+    if (opts.schema && opts.schema.properties && opts.schema.properties.artifacts) {
+      const labels = opts.schema.properties.artifacts.items.properties.label.enum
+      return {
+        artifacts: labels.map((l, i) => ({ label: l, rubricMean: 3 + i * 0.5, heldOutMean: 3, probesAnswered: 4, overall: 3 + i * 0.5, notes: 'ok' })),
+        strongest: labels[0],
+        rationale: 'stub',
+      }
+    }
+    return '# Draft for ' + opts.label + '\n\n' + words(1000, 'content')
+  }
+  const parallel = (thunks) => Promise.all(thunks.map((t) => t().catch(() => null)))
+  const pipeline = (items, ...stages) => Promise.all(items.map(async (item, i) => {
+    let v = item
+    for (const st of stages) {
+      try { v = await st(v, item, i) } catch (e) { return null }
+    }
+    return v
+  }))
+  return { sent, agent, parallel, pipeline }
+}
+
+async function dryRun(script, overrides) {
+  const s = stubs(overrides)
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, bodyOf(script))
+  const result = await fn(s.agent, s.parallel, s.pipeline, () => {}, () => {}, undefined, undefined)
+  return { result, sent: s.sent }
+}
+
+test('AC-9: a smoke build returns every rostered row with its length and position fields', async () => {
+  const built = buildRun({ smoke: true })
+  assert.equal(built.roster.length, 11)
+  const { result, sent } = await dryRun(built.script)
+  assert.equal(result.summary.complete, true, JSON.stringify(result.meta.problems))
+  assert.equal(result.rows.length, 18)
+  for (const r of result.rows) {
+    for (const f of ['position', 'originalWords', 'cleanedWords', 'shownWords', 'truncated', 'comments']) assert.ok(f in r, 'row lacks ' + f)
+    assert.ok(r.shownWords <= 900)
+  }
+  assert.deepEqual(Object.keys(sent).sort(), built.roster.map((e) => e.label).sort())
+  for (const label of Object.keys(sent)) assert.equal(result.meta.promptHashes[label], nodeSha(sent[label]), 'hash differs for ' + label)
+  assert.equal(result.summary.lengths.T.drafts, 1)
+  assert.equal(result.summary.lengths.C.drafts, 1)
+  assert.equal(result.meta.harnessVersion, 2)
+  assert.equal(result.meta.build.smoke, true)
+})
+
+test('AC-9: one malformed verdict voids every gate', async () => {
+  const built = buildRun({ smoke: true })
+  const { result } = await dryRun(built.script, {
+    agent: async (prompt, opts) => {
+      if (opts.label.indexOf('judge2') === 0 && opts.label.indexOf(':B1:') > 0) {
+        return { artifacts: [{ label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: '' }, { label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: '' }, { label: 'C', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: '' }], strongest: 'A', rationale: '' }
+      }
+      return undefined
+    },
+  })
+  assert.equal(result.summary.complete, false)
+  assert.equal(result.summary.gates.discrimination, 'VOID, incomplete run')
+  assert.ok(result.meta.problems.some((p) => /scored twice/.test(p.problem)))
+})
+
+test('AC-9: a missing draft voids the run rather than shrinking the panel', async () => {
+  const built = buildRun({ smoke: true })
+  const { result } = await dryRun(built.script, {
+    agent: async (prompt, opts) => (opts.label.indexOf(':Tplus:') > 0 ? 'too short' : undefined),
+  })
+  assert.equal(result.summary.complete, false)
+  assert.ok(result.meta.problems.some((p) => p.stage === 'generate'))
+  assert.ok(result.meta.problems.some((p) => /panel incomplete/.test(p.problem)))
+})
+
+test('AC-9: a preflight that reports tools stops the run before any writer starts', async () => {
+  const built = buildRun({ smoke: true })
+  const s = stubs({ agent: async (prompt, opts) => (opts.label === lib.PREFLIGHT_LABEL ? { tools: ['Read'], instructionFiles: false, relayedRequest: '' } : undefined) })
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, bodyOf(built.script))
+  await assert.rejects(fn(s.agent, s.parallel, s.pipeline, () => {}, () => {}, undefined, undefined), /Stopping before any writer starts/)
+  assert.deepEqual(Object.keys(s.sent), [lib.PREFLIGHT_LABEL])
+})
+
+test('AC-9: a run given args stops', async () => {
+  const built = buildRun({ smoke: true })
+  const s = stubs()
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, bodyOf(built.script))
+  await assert.rejects(fn(s.agent, s.parallel, s.pipeline, () => {}, () => {}, { scenarios: ['prd-001'] }, undefined), /takes no args/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Supporting functions
+
+test('the judge order shows each position equally often across two drafts', () => {
+  const first = { T: 0, C: 0 }
+  for (const gen of [1, 2]) for (const seat of [1, 2, 3]) first[lib.judgeOrder(['T', 'C'], seat, gen)[0]] += 1
+  assert.deepEqual(first, { T: 3, C: 3 })
+  const three = { T: 0, C: 0, H: 0 }
+  for (const seat of [1, 2, 3]) three[lib.judgeOrder(['T', 'C', 'H'], seat, 1)[0]] += 1
+  assert.deepEqual(three, { T: 1, C: 1, H: 1 })
+})
+
+test('verdictProblem accepts a clean verdict and names each defect', () => {
+  const ok = { artifacts: [{ label: 'A', rubricMean: 1, heldOutMean: 5, probesAnswered: 0, overall: 2.5, notes: '' }, { label: 'B', rubricMean: 4, heldOutMean: 4, probesAnswered: 5, overall: 4, notes: '' }] }
+  assert.equal(lib.verdictProblem(ok, ['A', 'B']), null)
+  assert.match(lib.verdictProblem({ artifacts: ok.artifacts.slice(0, 1) }, ['A', 'B']), /scored 1 of 2/)
+  assert.match(lib.verdictProblem({ artifacts: [ok.artifacts[0], Object.assign({}, ok.artifacts[1], { label: 'D' })] }, ['A', 'B']), /unknown label/)
+  assert.match(lib.verdictProblem({ artifacts: [ok.artifacts[0], Object.assign({}, ok.artifacts[1], { overall: 6 })] }, ['A', 'B']), /out of range/)
+  assert.match(lib.verdictProblem({ artifacts: [ok.artifacts[0], Object.assign({}, ok.artifacts[1], { probesAnswered: 2.5 })] }, ['A', 'B']), /probe count/)
+  assert.match(lib.verdictProblem(null, ['A']), /no artifacts/)
+})
+
+test('sha256Hex matches node crypto on ASCII, multi-byte text and every padding boundary', () => {
+  const samples = ['', 'abc', 'caf\u00e9 \u2014 \u{1F600}', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'x'.repeat(1000), read('evals/harness/control-prompt.md')]
+  for (const s of samples) assert.equal(lib.sha256Hex(s), nodeSha(s), 'length ' + s.length)
+})
+
+test('the roster names every agent once, and the smoke roster is eleven agents', () => {
+  const full = lib.rosterFor(lib.SCENARIO_BANK, 2)
+  assert.equal(full.length, 115)
+  assert.equal(full.filter((e) => e.role === 'writer').length, 42)
+  assert.equal(full.filter((e) => e.role === 'judge').length, 72)
+  const smoke = lib.rosterFor(lib.selectScenarios(['acceptance-criteria-001']), 1)
+  assert.equal(smoke.length, 11)
+  assert.throws(() => lib.selectScenarios(['nope']), /unknown scenario/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// AC-12: the collision check
+
+test('AC-12: the collision check flags exactly the listed pairs on today\'s bank', () => {
+  const flagged = []
+  for (const s of lib.SCENARIO_BANK) {
+    const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
+    assert.deepEqual(lib.unlistedCollisions(parsed, s.id), [], s.id + ' has an unlisted collision')
+    for (const c of lib.findCollisions(parsed)) flagged.push(s.id + ' / ' + c.probe.slice(0, 40))
+  }
+  assert.equal(flagged.length, lib.LISTED_COLLISIONS.length, flagged.join('\n'))
+})
+
+test('AC-12: a new collision fails', () => {
+  const parsed = lib.parseScenario([
+    '## The ask', '', 'a', '', '## What you know', '', '- b', '',
+    '## Retrieval probes', '', '| Question | Expected |', '|---|---|', '| Which warehouse system handles cold storage? | The Fresno cold storage warehouse system |', '',
+    '## Distractors', '', '- The Fresno cold storage warehouse system was upgraded last year',
+  ].join('\n'), 'synthetic')
+  assert.equal(lib.unlistedCollisions(parsed, 'synthetic').length, 1)
+})
