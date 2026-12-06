@@ -259,17 +259,28 @@ def without_answer_schema(tool):
     return out
 
 
-def answer_schemas(tools):
-    """Every StructuredOutput input schema one record offered, from either place the runtime records it."""
+def answer_schemas(tools, where):
+    """The input schema of each StructuredOutput definition one record offered. A wire request carries it on the
+    definition and a prompt snapshot nests it under schema, so each definition must hold it in its record's own
+    place: a definition without it gives None, and a schema found in the other place is returned too. Pooling records
+    instead would let a snapshot's schema stand for a wire request that sent none."""
     found = []
     for t in (tools if isinstance(tools, list) else [tools] if tools else []):
         if not (isinstance(t, dict) and t.get("name") == "StructuredOutput"):
             continue
-        if "input_schema" in t:
-            found.append(t["input_schema"])
-        if isinstance(t.get("schema"), dict) and "input_schema" in t["schema"]:
-            found.append(t["schema"]["input_schema"])
+        nested = t.get("schema") if isinstance(t.get("schema"), dict) else {}
+        own = t if where == "wire" else nested
+        found.append(own.get("input_schema") if "input_schema" in own else None)
+        other = nested if where == "wire" else t
+        if "input_schema" in other:
+            found.append(other["input_schema"])
     return found
+
+
+def same(a, b):
+    """Equal as JSON. Python's == holds 1 equal to True and to 1.0, and the JavaScript that reads a row or a schema
+    does not, so a review run's votes and schemas are compared this way."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
 def system_text(system):
@@ -313,12 +324,11 @@ def ident(value):
 MODEL_NAME = re.compile(r"^claude-(opus|sonnet|haiku)(-\d+){1,3}(-\d{8})?$")
 TOOL_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,59}$")
 WORD = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,47}$")
-# The shapes eval-lib.mjs gives a label: preflight, gen<n>:<arm>:<scenario>, judge<n>/<model>:<session><gen>:<scenario>,
-# and the shape review-lib.mjs gives a reviewer's, review<n>/<model>:<scenario>.
-# A legacy check has no roster to hold labels against, so it shows a recorded label only when it has one of them.
+# The shapes eval-lib.mjs gives a label: preflight, gen<n>:<arm>:<scenario>, judge<n>/<model>:<session><gen>:<scenario>.
+# A legacy check has no roster to hold labels against, so it shows a recorded label only when it has one of them. A
+# legacy run is always an eval run, so a reviewer's shape is not among them, and a review check always has a roster.
 HARNESS_LABEL = re.compile(r"^(preflight|gen\d{1,3}:[A-Za-z]{1,12}:[a-z][a-z0-9-]{0,63}"
-                           r"|judge\d{1,3}/[a-z]{1,10}:[A-Za-z]{1,3}\d{1,3}:[a-z][a-z0-9-]{0,63}"
-                           r"|review\d{1,3}/[a-z]{1,10}:[a-z][a-z0-9-]{0,63})$")
+                           r"|judge\d{1,3}/[a-z]{1,10}:[A-Za-z]{1,3}\d{1,3}:[a-z][a-z0-9-]{0,63})$")
 
 
 def public_name(label, roster):
@@ -962,6 +972,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     prompt_groups = {}
     tool_groups = {}
     read_labels = []
+    record_ids = {}
     checked = 0
 
     for agent_path in sorted(wf_dir.glob("agent-*.jsonl")):
@@ -1021,7 +1032,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         relays, tasks, extras = [], [], []
         system_prompts = []
         offered, wire_offers = set(), []
-        tool_defs = set()
+        tool_defs, wire_defs = set(), set()
         # A reviewer's answer schema differs by scenario, so it is set aside from the group comparison and pinned to
         # its scenario's schema instead. Every other agent's tool definitions are compared whole, as before.
         pin_schema = review and role == "reviewer"
@@ -1032,11 +1043,23 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         structured = []
         delta_uuids, announcements = set(), []
         response_models = set()
+        foreign = 0
+        if review and agent_meta.get("description") != label_of.get(agent_id):
+            # The journal names the agent and the transcript's own description must agree, or one seat's records could
+            # stand under another seat's label. All eleven of smoke-3's agents agree.
+            rep.fail("roster", "%s's transcript is described as another agent" % label)
         for i, rec in enumerate(recs):
             rtype = rec.get("type")
             if rtype == "__unreadable__":
                 rep.fail("extra-messages", "%s has an unreadable transcript line" % label)
                 continue
+            if review:
+                # The runtime stamps every record with its agent's id, as all of smoke-3's records are, so a record
+                # copied from another transcript still names that agent. A record's own id appears once in the run.
+                if rec.get("agentId") != agent_id:
+                    foreign += 1
+                if isinstance(rec.get("uuid"), str) and rec["uuid"]:
+                    record_ids[rec["uuid"]] = record_ids.get(rec["uuid"], 0) + 1
             if rtype not in record_types:
                 rep.fail("extra-messages", "%s has a record of type %s" % (label, shown_word(rtype)))
             if has_key(rec, "advisorModel"):
@@ -1107,7 +1130,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                         offered.update(tool_names(att.get("tools")))
                         tool_defs.add(tool_definitions(att.get("tools"), pin_schema))
                         if pin_schema:
-                            schemas_offered.extend(answer_schemas(att.get("tools")))
+                            schemas_offered.extend(answer_schemas(att.get("tools"), "snapshot"))
                 if atype in ("deferred_tools_delta", "deferred_tools_record"):
                     # A deferred listing offers tools by name from several fields; any name outside the role's
                     # offer is a tool the agent could have loaded. The names go to the local report only.
@@ -1138,8 +1161,9 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 wire_offers.append(set(tool_names(shape.get("tools"))))
                 offered.update(wire_offers[-1])
                 tool_defs.add(tool_definitions(shape.get("tools"), pin_schema))
+                wire_defs.add(tool_definitions(shape.get("tools")))
                 if pin_schema:
-                    schemas_offered.extend(answer_schemas(shape.get("tools")))
+                    schemas_offered.extend(answer_schemas(shape.get("tools"), "wire"))
                 wire_text = system_text(shape.get("system"))
                 if wire_text is None and shape.get("system") not in (None, "", []):
                     rep.fail("system-prompt", "%s has a wire request whose system prompt cannot be read" % label)
@@ -1261,8 +1285,14 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 rep.fail("tools", "the build records no answer schema for %s" % label)
             elif not schemas_offered:
                 missing("tools", "%s's records show no answer schema" % label)
-            elif any(s != want_schema for s in schemas_offered):
+            elif any(s is None for s in schemas_offered):
+                rep.fail("tools", "%s was offered the answer tool in a record that holds no schema for it" % label)
+            elif any(not same(s, want_schema) for s in schemas_offered):
                 rep.fail("tools", "%s was offered an answer schema other than its scenario's" % label)
+        if review and len(wire_defs) > 1:
+            # The group comparison reads each agent's definitions as a set, which loses their order. In a review run
+            # every wire request of one agent must offer the same definitions, so no request before an answer differs.
+            rep.fail("tools", "%s's wire requests offered %d different sets of tool definitions" % (label, len(wire_defs)))
         call_ids = {cid for cid, _ in calls}
         for rid, _, _ in tool_results:
             if rid not in call_ids:
@@ -1323,8 +1353,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 answer, shown_answer = call_input.get(accepted), accepted is not None
             if role == "writer" and not shown_answer:
                 rep.fail("roster", "%s returned an answer and its transcript shows none" % label)
-            elif shown_answer and results[returned_key] != answer:
+            elif shown_answer and (not same(results[returned_key], answer) if review else results[returned_key] != answer):
+                # A review run compares as JSON, so a return of 1 where the transcript shows true is another answer.
                 rep.fail("roster", "%s returned an answer its transcript does not show" % label)
+        if foreign:
+            rep.fail("roster", "%s's transcript holds %d records that do not name it as their agent" % (label, foreign))
 
         # Models
         if not response_models:
@@ -1358,6 +1391,9 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     rep.current = None
     if roster is not None and sorted(read_labels) != sorted(roster):
         rep.fail("roster", "the transcripts read are not the roster: %d read, %d rostered" % (len(read_labels), len(roster)))
+    repeated = sum(1 for n in record_ids.values() if n > 1)
+    if repeated:
+        rep.fail("roster", "%d record ids appear in more than one place across the transcripts" % repeated)
     # Agents of one role on one model share one system prompt; a second version means something reached only some.
     # The failure is charged to every agent in the group, since the check cannot tell which version is the odd one.
     for (role, model), signatures in sorted(prompt_groups.items(), key=lambda kv: str(kv[0])):
@@ -1387,7 +1423,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     rep.current = None
 
     if review and roster is not None:
-        check_review_votes(rep, roster, rows, {label: results.get((key, agent_id)) for key, agent_id, label in started})
+        check_review_votes(rep, roster, rows, {label: results.get((key, agent_id)) for key, agent_id, label in started}, build)
 
     if checked == 0:
         # Every per-agent rule would otherwise pass on nothing read, which is the failure this check exists to stop.
@@ -1396,31 +1432,44 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     return rep, facts
 
 
-def check_review_votes(rep, roster, rows, returned):
+def check_review_votes(rep, roster, rows, returned, build):
     """Each reviewer's vote is its own. A row key names a scenario and a seat, so rows whose answers were swapped
     between two seats, or copied from one seat to another, keep every key. So every rostered reviewer must have
     exactly one row, holding only the four fields, naming its model, and holding the answer its journal returned.
-    The roster labels are the build's, so they may be printed."""
+    The roster's reviewers must be the ones the build computed prompts for, and must hold exactly the rows the build
+    expects. The result rule holds the rows to that same list, so every row belongs to a rostered reviewer, and a
+    reviewer dropped from the roster cannot leave a row behind. Values are compared as JSON, so a seat of "1" is not
+    the seat 1 and a flag of 1 is not true. The roster labels are the build's, so they may be printed."""
+    reviewers = {lab: e for lab, e in roster.items() if isinstance(e, dict) and e.get("role") == "reviewer"}
+    want = build.get("reviewerPromptHashes") if isinstance(build, dict) else None
+    if isinstance(want, dict) and sorted(reviewers) != sorted(want):
+        # A build with no prompt hashes has already failed the prompt rule.
+        rep.fail("roster", "the roster's reviewers are not the %d the build computed prompts for" % len(want))
+    want_rows = build.get("expectedRowKeys") if isinstance(build, dict) else None
+    if isinstance(want_rows, list) and sorted(review_row_key(e) for e in reviewers.values()) != sorted(str(k) for k in want_rows):
+        # A build with no expected rows has already failed the result rule.
+        rep.fail("roster", "the roster's reviewers do not hold the %d rows the build expects" % len(want_rows))
     seat_models = {}
-    for lab, e in sorted(roster.items()):
-        if not isinstance(e, dict) or e.get("role") != "reviewer":
-            continue
+    for lab, e in sorted(reviewers.items()):
         seat, scen, model = e.get("seat"), e.get("scenario"), e.get("model")
+        if not (isinstance(seat, int) and not isinstance(seat, bool) and isinstance(scen, str) and isinstance(model, str)):
+            rep.fail("roster", "%s's roster entry does not give its seat as a number and its scenario and model as text" % lab)
+            continue
         # The label carries the seat, the model and the scenario, and the runtime started the agent under it, so it
         # must say what the roster entry says.
         if lab != "review%s/%s:%s" % (seat, model, scen):
             rep.fail("roster", "%s does not name its own seat, model and scenario" % lab)
         seat_models.setdefault(json.dumps(seat), set()).add(json.dumps(model))
-        matches = [r for r in rows if isinstance(r, dict) and r.get("scenario") == scen and r.get("seat") == seat]
+        matches = [r for r in rows if isinstance(r, dict) and same(r.get("scenario"), scen) and same(r.get("seat"), seat)]
         if len(matches) != 1:
             rep.fail("result", "%s has %d rows, not 1" % (lab, len(matches)))
             continue
         row = matches[0]
         if set(row) != {"scenario", "seat", "model", "answer"}:
             rep.fail("result", "%s's row carries other fields" % lab)
-        elif row.get("model") != model:
+        elif not same(row.get("model"), model):
             rep.fail("result", "%s's row names another model" % lab)
-        elif returned.get(lab) is not None and row.get("answer") != returned[lab]:
+        elif returned.get(lab) is not None and not same(row.get("answer"), returned[lab]):
             # An agent that never returned has already failed the roster rule.
             rep.fail("result", "%s's row holds an answer other than the one it returned" % lab)
     # A seat is one model across every scenario, as JUDGE_SEATS fixes it, so no seat's vote moves between models.

@@ -289,7 +289,13 @@ def write_fixture(root, st):
     for s in st["specs"]:
         if s["id"] in st["no_transcript"]:
             continue
-        (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in st["records"][s["id"]]) + "\n", encoding="utf-8")
+        out_recs = st["records"][s["id"]]
+        if st.get("rows_follow_returns"):
+            # The runtime stamps every record with its agent's id and an id of its own, as all 120 of smoke-3's do. A
+            # record that already carries either keeps it, so a defect can plant another agent's.
+            out_recs = [dict({"agentId": s["id"], "uuid": "u-%s-%d" % (s["id"], i)}, **r) if isinstance(r, dict) else r
+                        for i, r in enumerate(out_recs)]
+        (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in out_recs) + "\n", encoding="utf-8")
         (wf / ("agent-" + s["id"] + ".meta.json")).write_text(json.dumps(st["meta"][s["id"]]), encoding="utf-8")
     if st["outside_agent"]:
         (session / "subagents" / "agent-zzz.jsonl").write_text(json.dumps({"type": "user", "message": {"content": "x"}}) + "\n", encoding="utf-8")
@@ -1054,6 +1060,73 @@ def review_seat_two_models(st):
     st.update(fresh)
 
 
+# Codex's second review, on the code, found each of the next eight passing every rule.
+def review_copied_transcript(st):
+    # Seat 2's transcript is a copy of seat 1's, and its return and row hold seat 1's answer. One vote counts twice,
+    # and every key, prompt and model still matches. The copied records still carry seat 1's agent id.
+    st["records"]["a003"] = copy.deepcopy(st["records"]["a002"])
+    st["answers"]["a003"] = copy.deepcopy(st["answers"]["a002"])
+
+
+def review_copied_renamed(st):
+    # The same copy with every agent id rewritten, so only the records' own ids show it: they repeat across transcripts.
+    for i, r in enumerate(st["records"]["a002"]):
+        r["uuid"] = "u-a002-%d" % i
+    st["records"]["a003"] = [dict(copy.deepcopy(r), agentId="a003") for r in st["records"]["a002"]]
+    st["answers"]["a003"] = copy.deepcopy(st["answers"]["a002"])
+
+
+def review_labels_crossed(st):
+    # The journal starts seats 1 and 2 under each other's labels and their rows follow. The transcripts' own
+    # descriptions still name the seats they ran.
+    one, two = [s for s in st["specs"] if s["id"] in ("a002", "a003")]
+    one["label"], two["label"] = two["label"], one["label"]
+    review_votes_swapped(st)
+
+
+def review_row_without_reviewer(st):
+    # Seat 2 never ran and the roster no longer lists it, but the build still expects its row, which holds seat 1's
+    # answer.
+    st["roster"] = [e for e in st["roster"] if e["label"] != "review2/sonnet:" + SCENARIO]
+    st["unstarted"].add("a003")
+    st["no_transcript"].add("a003")
+    review_vote_copied(st)
+
+
+def review_text_seat(st):
+    # A seat recorded as the text "1" in the roster and the row alike, so every label and row key still reads the same.
+    st["roster"][1]["seat"] = "1"
+    st["row_edits"] = [lambda rows: rows[0].update(seat="1")]
+
+
+def review_settled_number(st):
+    # A row's settled flag is the number 1 where its reviewer returned true. Python's == holds the two equal.
+    st["row_edits"] = [lambda rows: rows[0]["answer"]["questions"][0].update(settled=1)]
+
+
+def review_wire_schema_dropped(st):
+    # One reviewer's wire request offers the answer tool with no schema. Its snapshot still records the right one.
+    st["records"]["a002"][SHAPE]["shape"]["tools"][0].pop("input_schema")
+
+
+def review_schema_number_as_bool(st):
+    st["records"]["a002"][SHAPE]["shape"]["tools"][0]["input_schema"]["properties"]["questions"]["minItems"] = True
+
+
+def review_wire_order_differs(st):
+    # Every reviewer gets two wire requests whose answer tool reads "Form A" in one and "Form B" in the other, and one
+    # reviewer gets them in the other order, so its last request before answering differs from its peers'.
+    for s in st["specs"]:
+        if s["role"] != "reviewer":
+            continue
+        recs = st["records"][s["id"]]
+        first = recs[SHAPE]
+        second = copy.deepcopy(first)
+        first["shape"]["tools"][0]["description"] = "Form A"
+        second["shape"]["tools"][0]["description"] = "Form B"
+        recs[SHAPE:SHAPE + 1] = [second, first] if s["id"] == "a002" else [first, second]
+
+
 CASES += [
     ("roster", "a reviewer on an eval roster", eval_reviewer_role),
     ("result", "an eval run that reports a kind", eval_meta_kind),
@@ -1079,6 +1152,15 @@ REVIEW_CASES = [c for c in CASES if c[2] not in REVIEW_REPLACED] + [
     ("result", "one seat's answer copied into another seat's row", review_vote_copied),
     ("result", "a review row with a field beyond the four", review_row_extra_field),
     ("roster", "one seat held by two models across scenarios", review_seat_two_models),
+    ("roster", "seat 2's transcript copied from seat 1's, so one vote counts twice", review_copied_transcript),
+    ("roster", "a copied transcript whose agent ids were rewritten", review_copied_renamed),
+    ("roster", "two seats started under each other's labels, with their rows following", review_labels_crossed),
+    ("roster", "a row whose reviewer the roster no longer lists and never ran", review_row_without_reviewer),
+    ("roster", "a seat recorded as text in the roster and the row alike", review_text_seat),
+    ("result", "a row whose settled flag is the number 1 where its reviewer returned true", review_settled_number),
+    ("tools", "a wire request offering the answer tool with no schema", review_wire_schema_dropped),
+    ("tools", "an answer schema with a number changed to true", review_schema_number_as_bool),
+    ("tools", "a reviewer whose wire requests offer differing tool definitions", review_wire_order_differs),
 ]
 
 
@@ -1166,6 +1248,15 @@ def review_special_cases(check):
     # tool-definition groups still pass: the clean fixture above is the proof that set-aside works.
     check(review_schema(1) != review_schema(2), "the review fixture's two scenarios have different answer schemas",
           "the review fixture's answer schemas are equal, so it cannot show the group comparison sets them aside")
+
+    # Codex's second review: the label shapes a legacy check shows had gained the reviewer's, so a legacy report
+    # printed a review-shaped label that it hid before review runs existed. A legacy run is always an eval run.
+    st = clean_state()
+    st["specs"][1]["label"] = "review1/sonnet:" + SCENARIO
+    rep, facts = run(st, legacy=True, with_facts=True)
+    check("review1/sonnet:" + SCENARIO not in json.dumps(chk.payload(rep, facts)),
+          "a legacy report hides a review-shaped label, as it did before review runs existed",
+          "a legacy report prints a review-shaped label")
 
 
 def no_agents(st):
