@@ -52,6 +52,12 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
+- **The 2026-09-03 and 2026-10-23 eval write-ups now record what their agents received and what their judges
+  saw, measured from the run transcripts.** In September, 6 of 8 treatment drafts carried frontmatter naming their
+  template, and 18 of 24 judges were shown one, including all 12 matched-session judges. In October, 9 of 48 judges
+  were. In both runs, treatment drafts ran longer than control drafts. In October, all 76 agents, control writers
+  included, received the maintainer's instruction files, this repository's `AGENTS.md` and an unrelated launch
+  message. No score changed.
 - **The 2026-09-03 and 2026-10-23 eval write-ups now name the judge panel that ran, and record four limitations.**
   Both said the 2026-09-03 run judged with Sonnet in all three seats. Its raw rows and transcripts record
   `claude-opus-5` in seat 3, as the protocol requires. Each write-up gains a dated "Known limitations" section. First,
