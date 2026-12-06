@@ -15,6 +15,15 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { cleanEnv, claudeArgs, isInside, parseArgs, plan, policyProvisional, publicEnvNames, publicVersion, runEval, sessionSummary, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES, RESULT_SUBTYPES } from './run-eval.mjs'
+import { buildReview } from './build-run.mjs'
+
+// A review build as a clean checkout makes it. The launcher refuses one that read uncommitted changes, and these
+// tests run in whatever state the working tree is in.
+const cleanReviewBuild = (o) => {
+  const b = buildReview(o)
+  b.record.build.clean = true
+  return b
+}
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
@@ -603,7 +612,7 @@ test('R-7: a review run launches the review script and publishes its three files
   try {
     const s = fakeSession(root, {})
     const c = fakeCheck(true)
-    const r = runEval({ name: '2027-01-15_review', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), spawnClaude: s.spawnClaude, runCheck: c.runCheck }))
+    const r = runEval({ name: '2027-01-15_review', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: cleanReviewBuild, spawnClaude: s.spawnClaude, runCheck: c.runCheck }))
     assert.equal(r.verdict, 'pass', r.problems.join('; '))
     assert.equal(s.calls.length, 1)
     assert.deepEqual(s.calls[0].cwdFiles, [LAUNCH.scriptName])
@@ -621,6 +630,25 @@ test('R-7: a review run launches the review script and publishes its three files
     assert.equal(buildRecord.kind, 'review')
     const argv = c.calls[0]
     assert.equal(argv[argv.indexOf('--build') + 1], join(root, 'build', '2027-01-15_review'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('Codex R2: a review build that read uncommitted changes is refused before anything is reserved or launched', () => {
+  const root = tempRoot()
+  try {
+    const s = fakeSession(root, {})
+    const c = fakeCheck(true)
+    // The status check before the build saw a clean tree; a scenario changed before the build read it.
+    const dirty = (o) => {
+      const b = buildReview(o)
+      b.record.build.clean = false
+      return b
+    }
+    assert.throws(() => runEval({ name: '2027-01-15_dirty', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: dirty, spawnClaude: s.spawnClaude, runCheck: c.runCheck })), /uncommitted/)
+    assert.equal(s.calls.length, 0, 'no session started')
+    assert.ok(!existsSync(join(root, 'reviews')) || readdirSync(join(root, 'reviews')).length === 0, 'nothing reserved or published')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -250,13 +250,15 @@ const REVIEW_IN_END = '// ===== END BUILD-INSERTED: REVIEW LIB ====='
 // A reviewer is sent the question column and the build refuses the Expected column, so each column must be the one
 // its heading names. probeRows reads cell one as the question whatever the heading says, so a table whose headings and
 // values were both swapped would send the key and refuse the question. The header must be exactly this, and every row
-// must hold exactly two cells, both filled.
+// must hold exactly two cells, both filled. The rows are counted here with a strict divider test, a line of pipes,
+// colons, dashes and spaces only. The shared parser skips any row whose first cell starts with a minus sign, so a
+// question such as "-5 C or lower triggers which action?" would leave the ballot, and the two counts then disagree.
 export const PROBE_HEADER = '| Question | Expected |'
 
 export function checkProbeColumns(parsed, id, nProbes) {
   const lines = parsed['Retrieval probes'].split('\n').filter((l) => /^\|/.test(l))
   if (lines[0] !== PROBE_HEADER) throw new Error('scenario ' + id + ': the probe table does not open with the header ' + PROBE_HEADER)
-  const rows = lines.slice(1).filter((l) => !/^\|\s*:?-/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
+  const rows = lines.slice(1).filter((l) => !/^[\s|:-]+$/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
   for (const r of rows) {
     if (r.length !== 2 || !r[0] || !r[1]) throw new Error('scenario ' + id + ': a probe row does not hold exactly a question and an expected answer')
   }
@@ -268,11 +270,13 @@ export function buildReviewInputs(opts) {
   const repo = o.repo || REPO
   const digests = {}
   const read = reader(repo, digests)
-  const catalog = read('docs/internal/catalog.md')
+  const catalog = read(rlib.CATALOG_PATH)
   const scenarios = lib.SCENARIO_BANK.map((s) => {
     const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
     const probes = checkProbeSection(parsed, s.id)
     checkProbeColumns(parsed, s.id, probes.length)
+    // Rule R2 reads a vote on one fact as a vote on a distractor. One held by two facts has no single fact to vote on.
+    if (rlib.distractorMap(parsed).some((d) => d.place === 'shared')) throw new Error('scenario ' + s.id + ': a distractor is held by more than one fact')
     const facts = rlib.briefFacts(parsed)
     const c = rlib.catalogEntry(catalog, s.type)
     const prompt = rlib.reviewPrompt({
@@ -292,6 +296,8 @@ export function buildReviewInputs(opts) {
   })
   const sortedDigests = {}
   for (const k of Object.keys(digests).sort()) sortedDigests[k] = digests[k]
+  // The report admits a run only when its raw rows hold a digest for each of these files, so the two lists are one.
+  if (Object.keys(sortedDigests).join(',') !== rlib.reviewInputPaths(lib.SCENARIO_BANK).join(',')) throw new Error('the review build read other files than its input list names')
   return { kind: rlib.REVIEW_KIND, harnessVersion: lib.HARNESS_VERSION, scenarios: scenarios, digests: sortedDigests }
 }
 
@@ -307,15 +313,19 @@ export function buildReview(opts) {
   const inputs = buildReviewInputs(o)
   const commit = git(repo, ['rev-parse', 'HEAD'])
   const status = git(repo, ['status', '--porcelain'])
+  const libSource = readFileSync(join(HERE, 'eval-lib.mjs'), 'utf8')
+  const reviewLibSource = readFileSync(join(HERE, 'review-lib.mjs'), 'utf8')
+  // The two libraries' digests ride in the script's inputs, so they reach the raw rows. The report applies its rules
+  // with the libraries it imports, and admits a run only when those still hash as the ballot's build recorded.
   inputs.build = {
     commit: commit,
     clean: status === '',
     kind: rlib.REVIEW_KIND,
     scenarios: inputs.scenarios.map((s) => s.id),
+    libSha256: sha256(lib.normalizeEol(libSource)),
+    reviewLibSha256: sha256(lib.normalizeEol(reviewLibSource)),
   }
 
-  const libSource = readFileSync(join(HERE, 'eval-lib.mjs'), 'utf8')
-  const reviewLibSource = readFileSync(join(HERE, 'review-lib.mjs'), 'utf8')
   const harnessSource = lib.normalizeEol(readFileSync(join(HERE, 'review.workflow.mjs'), 'utf8'))
   let script = replaceRegion(harnessSource, LIB_START, LIB_END, inlineLib(libSource).trim())
   script = replaceRegion(script, REVIEW_IN_START, REVIEW_IN_END, inlineLib(reviewLibSource, 'review-lib.mjs').trim())

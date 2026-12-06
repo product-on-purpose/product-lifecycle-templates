@@ -24,6 +24,22 @@ function sha256(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex')
 }
 
+// The rules tools/check-eval-run.py reports, in its order. A test reads them from the check itself.
+export const CHECK_RULES = ['records', 'parent', 'result', 'roster', 'args-and-script', 'launch-message', 'prompt',
+  'extra-messages', 'attachments', 'agent-type', 'system-prompt', 'advisor', 'tools', 'models']
+
+// The raw file's digest as the check computes it: its bytes with each CRLF made LF, and nothing else. A byte-order
+// mark is part of the file, so one added after the run changes the digest.
+function rawDigest(bytes) {
+  const lf = Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')
+  return createHash('sha256').update(lf).digest('hex')
+}
+
+function sameJson(a, b) {
+  const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x))
+  return canon(a) === canon(b)
+}
+
 function readJson(path, what) {
   if (!existsSync(path)) throw new Error('the ' + what + ' is missing')
   try {
@@ -44,6 +60,7 @@ export function admit(name, opts) {
   const o = opts || {}
   const dir = o.dir || REVIEWS_DIR
   const repo = o.repo || REPO
+  const readText = o.readText || ((abs) => readFileSync(abs, 'utf8'))
   const provenance = readJson(join(dir, name + '_provenance.json'), 'launch record')
   const check = readJson(join(dir, name + '_check.json'), 'check report')
   if (provenance.kind !== rlib.REVIEW_KIND) throw new Error('the launch record is not a review run\'s')
@@ -51,16 +68,21 @@ export function admit(name, opts) {
   if (check.kind !== rlib.REVIEW_KIND) throw new Error('the check report is not a review run\'s')
   if (check.verdict !== 'pass') throw new Error('the check report says the run did not pass')
   if (!isObject(check.facts) || check.facts.judgedFinal !== true) throw new Error('the check report does not say it judged the run as final')
+  // The verdict is a summary of the rules, so every rule must say so too, and the report must hold the check's rules.
+  if (!isObject(check.rules) || Object.keys(check.rules).join(',') !== CHECK_RULES.join(',')) throw new Error('the check report does not hold the check\'s rules')
+  for (const k of CHECK_RULES) {
+    if (!isObject(check.rules[k]) || check.rules[k].status !== 'PASS') throw new Error('the check report\'s rule ' + k + ' did not pass')
+  }
 
   const rawPath = join(dir, name + '_raw.json')
   if (!existsSync(rawPath)) throw new Error('the raw rows are missing')
-  const rawText = lib.normalizeEol(readFileSync(rawPath, 'utf8'))
-  const digest = sha256(rawText)
+  const rawBytes = readFileSync(rawPath)
+  const digest = rawDigest(rawBytes)
   if (digest !== provenance.rawSha256) throw new Error('the raw rows differ from the ones the launch record names')
   if (digest !== check.rawSha256) throw new Error('the raw rows differ from the ones the check read')
   let raw
   try {
-    raw = JSON.parse(rawText)
+    raw = JSON.parse(rawBytes.toString('utf8'))
   } catch {
     throw new Error('the raw rows are not JSON')
   }
@@ -69,33 +91,46 @@ export function admit(name, opts) {
   if (!Array.isArray(raw.rows)) throw new Error('the raw rows hold no row list')
 
   // The ballot numbered the facts and questions as the scenario files stood when it was built. A file changed since
-  // could renumber them, and a vote would then land on another fact. So every input must still hash as it did.
-  const inputs = isObject(provenance.hashes) && isObject(provenance.hashes.inputs) ? provenance.hashes.inputs : null
-  if (!inputs) throw new Error('the launch record names no input digests')
-  const scenarioIds = isObject(provenance.build) && Array.isArray(provenance.build.scenarios) ? provenance.build.scenarios : null
+  // could renumber them, and a vote would then land on another fact. The raw rows are the one file both the launch
+  // record and the check hold to a digest, so the input digests and the build record are taken from them, and the
+  // launch record must agree with them.
+  const inputs = isObject(raw.meta.inputDigests) ? raw.meta.inputDigests : null
+  const paths = rlib.reviewInputPaths(lib.SCENARIO_BANK)
+  if (!inputs || Object.keys(inputs).sort().join(',') !== paths.join(',')) throw new Error('the raw rows do not hold a digest for every input the ballot reads')
+  if (!isObject(provenance.hashes) || !sameJson(provenance.hashes.inputs, inputs)) throw new Error('the launch record\'s input digests differ from the raw rows\'')
+  const build = isObject(raw.meta.build) ? raw.meta.build : null
+  if (!build || !sameJson(provenance.build, build)) throw new Error('the launch record\'s build record differs from the raw rows\'')
+  const scenarioIds = Array.isArray(build.scenarios) ? build.scenarios : null
   if (!scenarioIds || scenarioIds.slice().sort().join(',') !== lib.SCENARIO_BANK.map((s) => s.id).sort().join(',')) {
-    throw new Error('the launch record does not name the scenario bank')
+    throw new Error('the raw rows do not name the scenario bank')
   }
-  for (const id of scenarioIds) {
-    if (!inputs['evals/scenarios/' + id + '.md']) throw new Error('the launch record names no digest for scenario ' + id)
-  }
-  for (const p of Object.keys(inputs).sort()) {
-    const abs = join(repo, p)
-    if (!existsSync(abs) || sha256(lib.normalizeEol(readFileSync(abs, 'utf8'))) !== inputs[p]) {
-      throw new Error(p + ' has changed since the ballot was built; run this report at the commit the launch record names')
+  // The rules and the parser that apply now must be the ones the ballot was built with, or a later threshold could
+  // decide a ballot cast under an earlier one. These are the files this report imports.
+  for (const [file, key] of [['eval-lib.mjs', 'libSha256'], ['review-lib.mjs', 'reviewLibSha256']]) {
+    if (sha256(lib.normalizeEol(readFileSync(join(HERE, file), 'utf8'))) !== build[key]) {
+      throw new Error(file + ' has changed since the ballot was built; run this report at the commit the launch record names')
     }
   }
-  return { raw: raw, check: check, provenance: provenance, scenarioIds: scenarioIds, inputCount: Object.keys(inputs).length }
+  // Each input is read once. Its digest is checked and the same text is what the rules parse.
+  const texts = {}
+  for (const p of paths) {
+    const abs = join(repo, p)
+    const text = existsSync(abs) ? lib.normalizeEol(readText(abs)) : null
+    if (text === null || sha256(text) !== inputs[p]) {
+      throw new Error(p + ' has changed since the ballot was built; run this report at the commit the launch record names')
+    }
+    texts[p] = text
+  }
+  return { raw: raw, check: check, provenance: provenance, scenarioIds: scenarioIds, inputCount: paths.length, texts: texts }
 }
 
 // The rules, applied to each scenario's three reviews. Nothing here is a judgment: each outcome is a count.
 export function reviewReport(name, opts) {
   const o = opts || {}
-  const repo = o.repo || REPO
   const a = admit(name, o)
   const scenarios = {}
   for (const id of a.scenarioIds) {
-    const parsed = lib.parseScenario(lib.normalizeEol(readFileSync(join(repo, 'evals', 'scenarios', id + '.md'), 'utf8')), id)
+    const parsed = lib.parseScenario(a.texts['evals/scenarios/' + id + '.md'], id)
     const rows = a.raw.rows.filter((r) => isObject(r) && r.scenario === id)
     scenarios[id] = rlib.applyRules(parsed, rows, lib.probeRows(parsed).map((r) => r.question))
   }
@@ -111,7 +146,7 @@ export function renderReport(rep) {
       const what = p.removed === 'R1'
         ? 'removed by R1: ' + p.notSettledVotes + ' of ' + rlib.REVIEW_VOTES + ' reviewers found it not settled'
         : p.removed === 'R3'
-          ? 'removed by R3: two or more settled reviewers needed a surviving distractor to answer it'
+          ? 'removed by R3: ' + p.needsDistractorVotes + ' of ' + rlib.REVIEW_VOTES + ' settled reviewers needed a surviving distractor to answer it'
           : 'stands, not adjudicated (R4)'
       out.push('  probe ' + p.n + ' ' + what + '. ' + p.question)
     }

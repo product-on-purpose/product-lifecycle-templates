@@ -13,6 +13,14 @@ export const REVIEW_KIND = 'review'
 export const REVIEW_SCRIPT = 'review.run.workflow.mjs'
 export const REVIEW_ROLE = 'reviewer'
 
+// The files a review ballot reads: the catalog and every scenario in the bank. The build digests exactly these, and
+// the report admits a run only when its raw rows hold a digest for each.
+export const CATALOG_PATH = 'docs/internal/catalog.md'
+
+export function reviewInputPaths(bank) {
+  return [CATALOG_PATH].concat(bank.map((s) => 'evals/scenarios/' + s.id + '.md')).sort()
+}
+
 // The catalog's canonical name for each document type in the scenario bank. A type missing here stops the build.
 export const CATALOG_NAMES = {
   prd: 'Product Requirements Document',
@@ -156,7 +164,7 @@ export function reviewSchema(nQ, nF) {
           properties: {
             n: { type: 'integer', minimum: 1, maximum: nQ },
             settled: { type: 'boolean', description: 'true when the brief\'s facts settle the answer, including an answer that something is not yet known or decided' },
-            answer: { type: 'string', description: 'the answer the facts support, or what is missing' },
+            answer: { type: 'string', minLength: 1, description: 'the answer the facts support, or what is missing' },
             cites: { type: 'array', items: { type: 'integer', minimum: 1, maximum: nF }, description: 'the numbers of the facts the answer cannot be given without' },
           },
         },
@@ -172,7 +180,7 @@ export function reviewSchema(nQ, nF) {
           properties: {
             n: { type: 'integer', minimum: 1, maximum: nF },
             verdict: { type: 'string', enum: ['include', 'exclude', 'either'] },
-            reason: { type: 'string' },
+            reason: { type: 'string', minLength: 1 },
           },
         },
       },
@@ -203,6 +211,9 @@ export function answerProblem(answer, nQ, nF) {
     if (q.n !== i + 1) return 'question entry ' + (i + 1) + ' is numbered out of order'
     if (typeof q.settled !== 'boolean') return 'question ' + (i + 1) + ' has no settled flag'
     if (typeof q.answer !== 'string') return 'question ' + (i + 1) + ' has no answer text'
+    // The schema's minimum length makes the runtime ask again for an empty string, but not for one of spaces, which
+    // would void the run here. A blank answer says neither what the facts support nor what is missing.
+    if (q.answer.trim() === '') return 'question ' + (i + 1) + ' has blank answer text'
     if (!Array.isArray(q.cites)) return 'question ' + (i + 1) + ' cites no list'
     for (const c of q.cites) {
       if (!isInt(c) || c < 1 || c > nF) return 'question ' + (i + 1) + ' cites a fact out of range'
@@ -216,6 +227,7 @@ export function answerProblem(answer, nQ, nF) {
     // A problem names the entry and the field, never the value: rule R6 says a void run's answers are not read.
     if (f.verdict !== 'include' && f.verdict !== 'exclude' && f.verdict !== 'either') return 'fact ' + (i + 1) + ' has a verdict outside the three'
     if (typeof f.reason !== 'string') return 'fact ' + (i + 1) + ' has no reason'
+    if (f.reason.trim() === '') return 'fact ' + (i + 1) + ' has a blank reason'
   }
   return null
 }
@@ -233,16 +245,17 @@ function norm(s) {
 // Where each listed distractor sits among the numbered facts: a whole fact, part of one fact, or no fact at all.
 // Only a whole fact gets a vote. "Unmatched" does not mean writers were not told it: a distractor can sit in the ask,
 // which every writer receives, or paraphrase a fact. Rule R7 keeps every distractor that has no vote.
+// Where each listed distractor sits in the brief: the facts that hold it, whole or in part. A distractor held by one
+// fact is that whole fact or part of it. One held by two or more is shared: a vote on one fact cannot settle it, and
+// section 5's rules do not say what one would mean, so the review build refuses a scenario that has one.
 export function distractorMap(parsed) {
   const facts = briefFacts(parsed)
   const lines = String(parsed['Distractors'] || '').split('\n').filter((l) => l.indexOf('- ') === 0).map((l) => l.slice(2).trim())
   return lines.map((text) => {
-    const whole = facts.findIndex((f) => norm(f) === norm(text))
-    if (whole >= 0) return { text: text, place: 'whole', fact: whole + 1 }
-    const parts = facts.map((f, i) => (norm(f).indexOf(norm(text)) >= 0 ? i + 1 : 0)).filter(Boolean)
-    if (parts.length === 1) return { text: text, place: 'part', fact: parts[0] }
-    if (parts.length > 1) throw new Error('a distractor is part of ' + parts.length + ' facts')
-    return { text: text, place: 'unmatched', fact: null }
+    const holders = facts.map((f, i) => (norm(f).indexOf(norm(text)) >= 0 ? i + 1 : 0)).filter(Boolean)
+    if (holders.length > 1) return { text: text, place: 'shared', fact: null, holders: holders }
+    if (holders.length === 0) return { text: text, place: 'unmatched', fact: null, holders: holders }
+    return { text: text, place: norm(facts[holders[0] - 1]) === norm(text) ? 'whole' : 'part', fact: holders[0], holders: holders }
   })
 }
 
@@ -261,6 +274,7 @@ export function applyRules(parsed, rows, questions) {
     if (problem) throw new Error('a review is malformed: ' + problem)
   }
   const dmap = distractorMap(parsed)
+  if (dmap.some((d) => d.place === 'shared')) throw new Error('a distractor is held by more than one fact, which the review build refuses')
 
   // R2 and R7 first, because R3 reads the distractor list as R2 leaves it. Only a whole-fact distractor has a vote.
   // A part-of-fact vote is about the whole bullet, not the fragment, so it cannot settle the fragment (R7).
@@ -275,18 +289,17 @@ export function applyRules(parsed, rows, questions) {
   const probes = questions.map((q, i) => {
     const entries = rows.map((r) => r.answer.questions[i])
     const notSettled = entries.filter((e) => !e.settled).length
+    // R3: a reviewer cites only the facts its answer cannot be given without. When two settled reviewers each name a
+    // surviving distractor among those, a document cannot answer the probe without the distractor.
+    const needsDistractor = entries.filter((e) => e.settled && e.cites.some((c) => kept.has(c))).length
     let removed = null
     if (notSettled >= MAJORITY) removed = 'R1'
-    else {
-      // R3: a reviewer cites only the facts its answer cannot be given without. When two settled reviewers each name
-      // a surviving distractor among those, a document cannot answer the probe without the distractor.
-      const needsDistractor = entries.filter((e) => e.settled && e.cites.some((c) => kept.has(c))).length
-      if (needsDistractor >= MAJORITY) removed = 'R3'
-    }
+    else if (needsDistractor >= MAJORITY) removed = 'R3'
     return {
       n: i + 1,
       question: q,
       notSettledVotes: notSettled,
+      needsDistractorVotes: needsDistractor,
       removed: removed,
       stands: removed === null,
       answers: entries.map((e) => ({ settled: e.settled, answer: e.answer, cites: e.cites })),
@@ -295,7 +308,7 @@ export function applyRules(parsed, rows, questions) {
 
   // R5: facts at least two reviewers would exclude that hold no listed distractor, whole or in part. Reported, never
   // added.
-  const listed = new Set(distractors.filter((d) => d.fact !== null).map((d) => d.fact))
+  const listed = new Set(distractors.flatMap((d) => d.holders))
   const unlistedExcludes = []
   for (let n = 1; n <= nF; n++) {
     if (listed.has(n)) continue

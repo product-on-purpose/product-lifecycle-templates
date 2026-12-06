@@ -8,13 +8,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import * as lib from './eval-lib.mjs'
 import * as rlib from './review-lib.mjs'
 import { buildReview, buildReviewInputs, buildRun, checkProbeColumns, REPO } from './build-run.mjs'
-import { admit, renderReport, reviewReport } from './review-report.mjs'
+import { admit, renderReport, reviewReport, CHECK_RULES } from './review-report.mjs'
 
 const read = (p) => lib.normalizeEol(readFileSync(join(REPO, p), 'utf8'))
 const nodeSha = (s) => createHash('sha256').update(s, 'utf8').digest('hex')
@@ -383,6 +383,10 @@ test('R-11: the rules refuse rows that are not exactly one per seat with a well-
 // ---------------------------------------------------------------------------------------------------------------
 // R-11: the review report admits only a run that passed, and only against the files its ballot was built from
 
+// The rule names the check reports, read from the check itself, so a renamed or added rule shows here.
+const CHECK_SRC = readFileSync(join(REPO, 'tools', 'check-eval-run.py'), 'utf8')
+const RULE_NAMES = [...CHECK_SRC.match(/^RULES = \[\n([\s\S]*?)\n\]/m)[1].matchAll(/^\s+\("([a-z-]+)", "/gm)].map((m) => m[1])
+
 function publishedReview(edit) {
   const dir = mkdtempSync(join(tmpdir(), 'review-report-test-'))
   const inputs = buildReviewInputs({})
@@ -390,17 +394,26 @@ function publishedReview(edit) {
   for (const s of inputs.scenarios) {
     for (const seat of lib.JUDGE_SEATS) rows.push({ scenario: s.id, seat: seat.id, model: seat.model, answer: answerFor(s.questions, s.facts) })
   }
+  // The build record as the review script embeds it, so it reaches the raw rows and the launch record alike.
+  const build = {
+    commit: 'f'.repeat(40),
+    clean: true,
+    kind: 'review',
+    scenarios: inputs.scenarios.map((s) => s.id),
+    libSha256: nodeSha(read('evals/harness/eval-lib.mjs')),
+    reviewLibSha256: nodeSha(read('evals/harness/review-lib.mjs')),
+  }
   const files = {
-    raw: { rows: rows, meta: { kind: 'review', harnessVersion: lib.HARNESS_VERSION, complete: true } },
-    check: { verdict: 'pass', kind: 'review', facts: { judgedFinal: true } },
-    provenance: { verdict: 'pass', kind: 'review', build: { kind: 'review', scenarios: inputs.scenarios.map((s) => s.id) }, hashes: { inputs: inputs.digests } },
+    raw: { rows: rows, meta: { kind: 'review', harnessVersion: lib.HARNESS_VERSION, complete: true, inputDigests: Object.assign({}, inputs.digests), build: build } },
+    check: { verdict: 'pass', kind: 'review', facts: { judgedFinal: true }, rules: Object.fromEntries(RULE_NAMES.map((k) => [k, { status: 'PASS', agents: 0, details: [] }])) },
+    provenance: { verdict: 'pass', kind: 'review', build: JSON.parse(JSON.stringify(build)), hashes: { inputs: Object.assign({}, inputs.digests) } },
   }
   if (edit) edit(files)
   const rawText = JSON.stringify(files.raw, null, 2) + '\n'
   const digest = nodeSha(rawText)
   if (files.check.rawSha256 === undefined) files.check.rawSha256 = digest
   if (files.provenance.rawSha256 === undefined) files.provenance.rawSha256 = digest
-  writeFileSync(join(dir, 'r_raw.json'), rawText)
+  writeFileSync(join(dir, 'r_raw.json'), (files.rawPrefix || '') + rawText)
   writeFileSync(join(dir, 'r_check.json'), JSON.stringify(files.check))
   writeFileSync(join(dir, 'r_provenance.json'), JSON.stringify(files.provenance))
   return dir
@@ -431,9 +444,12 @@ test('R-11: the review report refuses a run any of its three records does not pa
     [(f) => { f.provenance.rawSha256 = 'x' }, /the launch record names/],
     [(f) => { delete f.raw.meta.kind }, /raw rows are not a review/],
     [(f) => { f.raw.meta.complete = false }, /complete version/],
-    [(f) => { f.provenance.hashes.inputs['evals/scenarios/prd-001.md'] = 'x' }, /prd-001\.md has changed/],
-    [(f) => { delete f.provenance.hashes.inputs['evals/scenarios/prd-002.md'] }, /no digest for scenario prd-002/],
-    [(f) => { f.provenance.build.scenarios = ['prd-001'] }, /scenario bank/],
+    [(f) => { f.provenance.hashes.inputs['evals/scenarios/prd-001.md'] = 'x' }, /input digests differ/],
+    [(f) => { delete f.provenance.hashes.inputs['evals/scenarios/prd-002.md'] }, /input digests differ/],
+    [(f) => { f.provenance.build.scenarios = ['prd-001'] }, /build record differs/],
+    // The raw rows and the launch record edited alike: the file on disk no longer matches, or the bank is not named.
+    [(f) => { f.raw.meta.inputDigests['evals/scenarios/prd-001.md'] = 'x'; f.provenance.hashes.inputs['evals/scenarios/prd-001.md'] = 'x' }, /prd-001\.md has changed/],
+    [(f) => { f.raw.meta.build.scenarios = ['prd-001']; f.provenance.build.scenarios = ['prd-001'] }, /scenario bank/],
   ]
   for (const [edit, why] of refusals) {
     const dir = publishedReview(edit)
@@ -442,5 +458,159 @@ test('R-11: the review report refuses a run any of its three records does not pa
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  }
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Codex's second review, on the code at a117cefd. Each test below failed there.
+
+// A copy of the seven inputs a ballot reads, so a test can change one without touching the repository.
+function scratchRepo() {
+  const root = mkdtempSync(join(tmpdir(), 'review-repo-test-'))
+  for (const p of Object.keys(buildReviewInputs({}).digests)) {
+    mkdirSync(dirname(join(root, p)), { recursive: true })
+    writeFileSync(join(root, p), readFileSync(join(REPO, p)))
+  }
+  return root
+}
+
+function refuses(edit, why, opts) {
+  const dir = publishedReview(edit)
+  try {
+    assert.throws(() => admit('r', Object.assign({ dir: dir }, opts || {})), why)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+test('Codex R2: admission takes the input digests from the raw rows, so an edited launch record cannot move a vote', () => {
+  const repo = scratchRepo()
+  try {
+    const p = join(repo, 'evals', 'scenarios', 'prd-001.md')
+    const changed = readFileSync(p, 'utf8') + '\nA line added after the ballot was built.\n'
+    writeFileSync(p, changed)
+    // The launch record alone is brought up to date with the changed file. The raw rows still hold the old digest.
+    refuses((f) => { f.provenance.hashes.inputs['evals/scenarios/prd-001.md'] = nodeSha(lib.normalizeEol(changed)) }, /input digests/, { repo: repo })
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('Codex R2: admission needs a digest for all seven inputs the ballot read, the catalog included', () => {
+  const cat = 'docs/internal/catalog.md'
+  refuses((f) => { delete f.provenance.hashes.inputs[cat] }, /input digests/)
+  refuses((f) => { delete f.provenance.hashes.inputs[cat]; delete f.raw.meta.inputDigests[cat] }, /every input/)
+})
+
+test('Codex R2: the report holds the check\'s own rule names, in the check\'s order', () => {
+  assert.equal(RULE_NAMES.length, 14)
+  assert.deepEqual(CHECK_RULES, RULE_NAMES)
+})
+
+test('Codex R2: admission refuses a check report with any rule that did not pass, whatever its verdict says', () => {
+  refuses((f) => { f.check.rules.result.status = 'FAIL' }, /rule result/)
+  refuses((f) => { delete f.check.rules.tools }, /rules/)
+})
+
+test('Codex R2: admission hashes the raw file as the check does, so a byte-order mark added since is refused', () => {
+  refuses((f) => { f.rawPrefix = '﻿' }, /raw rows differ/)
+})
+
+test('Codex R2: admission refuses a ballot whose rules library or parser has changed since it was built', () => {
+  refuses((f) => { f.raw.meta.build.reviewLibSha256 = 'e'.repeat(64); f.provenance.build.reviewLibSha256 = 'e'.repeat(64) }, /review-lib\.mjs/)
+  refuses((f) => { f.raw.meta.build.libSha256 = 'e'.repeat(64); f.provenance.build.libSha256 = 'e'.repeat(64) }, /eval-lib\.mjs/)
+  refuses((f) => { f.provenance.build.commit = '0'.repeat(40) }, /build record/)
+})
+
+test('Codex R2: the report reads each input once and parses the text it verified', () => {
+  const dir = publishedReview()
+  try {
+    const reads = {}
+    const readText = (abs) => {
+      reads[abs] = (reads[abs] || 0) + 1
+      return readFileSync(abs, 'utf8')
+    }
+    reviewReport('r', { dir: dir, readText: readText })
+    const scenarioReads = Object.entries(reads).filter(([k]) => /scenarios/.test(k))
+    assert.equal(scenarioReads.length, lib.SCENARIO_BANK.length)
+    assert.ok(scenarioReads.every(([, n]) => n === 1), JSON.stringify(scenarioReads.map(([, n]) => n)))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('Codex R2: the text report prints how many settled reviewers needed a surviving distractor', () => {
+  const rep = { name: 'r', inputCount: 7, scenarios: { x: { probes: [
+    { n: 1, question: 'Q1?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 2 },
+    { n: 2, question: 'Q2?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 3 },
+  ], distractors: [], unlistedExcludes: [] } } }
+  const text = renderReport(rep)
+  assert.match(text, /probe 1 removed by R3: 2 of 3 settled reviewers/)
+  assert.match(text, /probe 2 removed by R3: 3 of 3 settled reviewers/)
+})
+
+test('Codex R2: an answer or a reason that is blank or only spaces is malformed', () => {
+  const blanks = [
+    (x) => { x.questions[0].answer = ' ' },
+    (x) => { x.questions[1].answer = '' },
+    (x) => { x.facts[0].reason = '' },
+    (x) => { x.facts[2].reason = '\n\t' },
+  ]
+  for (const bad of blanks) {
+    const x = answerFor(2, 3)
+    bad(x)
+    assert.match(String(rlib.answerProblem(x, 2, 3)), /blank/)
+  }
+})
+
+test('Codex R2: a distractor held by two facts is placed as shared, and the review build refuses its scenario', () => {
+  const twice = { 'What you know': '- The vendor uses fax.\n- The vendor uses fax. Staff keep copies.', Distractors: '- The vendor uses fax.' }
+  const parts = { 'What you know': '- Red labels mark bins.\n- Red labels mark shelves.', Distractors: '- Red labels' }
+  assert.deepEqual(rlib.distractorMap(twice).map((d) => [d.place, d.holders]), [['shared', [1, 2]]])
+  assert.deepEqual(rlib.distractorMap(parts).map((d) => [d.place, d.holders]), [['shared', [1, 2]]])
+  const repo = scratchRepo()
+  try {
+    const p = join(repo, 'evals', 'scenarios', 'prd-001.md')
+    const text = readFileSync(p, 'utf8')
+    const parsed = lib.parseScenario(lib.normalizeEol(text), 'prd-001')
+    const whole = rlib.distractorMap(parsed).find((d) => d.place === 'whole')
+    const line = '- ' + whole.text
+    const at = text.indexOf(line)
+    assert.ok(at >= 0)
+    // A second fact that holds the whole-fact distractor, inserted right after the first.
+    writeFileSync(p, text.slice(0, at + line.length) + '\n- ' + whole.text + ' Staff keep copies.' + text.slice(at + line.length))
+    assert.throws(() => buildReviewInputs({ repo: repo }), /more than one fact/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+  // No distractor in the bank is held by more than one fact, so the bank still builds.
+  for (const s of lib.SCENARIO_BANK) assert.ok(rlib.distractorMap(scenario(s.id)).every((d) => d.holders.length <= 1), s.id)
+})
+
+test('Codex R2: the build refuses a probe row the shared parser drops because its question starts with a minus sign', () => {
+  const minus = { 'Retrieval probes': '| Question | Expected |\n|---|---|\n| What day? | Monday |\n| -5 C or lower triggers which action? | Stop |' }
+  assert.equal(lib.probeRows(minus).length, 1, 'the shared parser drops the row')
+  assert.throws(() => checkProbeColumns(minus, 't', lib.probeRows(minus).length), /holds 2 rows/)
+})
+
+test('Codex R2: a run of the built review script, published as the launcher would, is admitted and reported', async () => {
+  // The build, the script's raw rows and the launch record each carry the input digests and the library digests, so
+  // this holds the build's way of computing them to the report's.
+  const built = buildReview({})
+  const { result } = await runBuilt(built.script, stub(built))
+  const dir = mkdtempSync(join(tmpdir(), 'review-e2e-test-'))
+  try {
+    const rawText = JSON.stringify(result, null, 2) + '\n'
+    const digest = nodeSha(rawText)
+    writeFileSync(join(dir, 'e_raw.json'), rawText)
+    writeFileSync(join(dir, 'e_check.json'), JSON.stringify({ verdict: 'pass', kind: 'review', facts: { judgedFinal: true }, rawSha256: digest,
+      rules: Object.fromEntries(RULE_NAMES.map((k) => [k, { status: 'PASS', agents: 0, details: [] }])) }))
+    writeFileSync(join(dir, 'e_provenance.json'), JSON.stringify({ verdict: 'pass', kind: 'review', build: built.record.build, rawSha256: digest,
+      hashes: { inputs: built.record.inputDigests, lib: built.record.libSha256, reviewLib: built.record.reviewLibSha256 } }))
+    const rep = reviewReport('e', { dir: dir })
+    assert.equal(rep.inputCount, 7)
+    assert.deepEqual(Object.keys(rep.scenarios).sort(), lib.SCENARIO_BANK.map((s) => s.id).sort())
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })

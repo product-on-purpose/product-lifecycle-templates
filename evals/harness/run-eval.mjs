@@ -237,6 +237,7 @@ function defaultDeps(o) {
     configDir: process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
     env: process.env,
     makeCwd: () => mkdtempSync(join(tmpdir(), 'plt-eval-')),
+    buildReview: buildReview,
     gitStatus: () => {
       try {
         return execFileSync('git', ['status', '--porcelain'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
@@ -333,8 +334,13 @@ export function runEval(o, depsIn) {
   const p = plan(o, deps)
   // The build runs first, so a bad option stops here with nothing reserved and nothing written to the results.
   const built = o.review
-    ? buildReview({ repo: deps.repo })
+    ? deps.buildReview({ repo: deps.repo })
     : buildRun({ smoke: o.smoke, scenarios: o.scenarios, generations: o.generations, wordCap: o.wordCap, repo: deps.repo })
+  // The status check in plan() ran before the build read its inputs, so a file changed in between would reach the
+  // reviewers. The review build records what it saw, and a ballot read from uncommitted files is not launched.
+  if (o.review && !(built.record.build && built.record.build.clean === true)) {
+    throw new Error('the review build read a working tree with uncommitted changes; commit them, then launch again')
+  }
   reserve(p.files.ids, { name: o.name, reservedAt: deps.now() })
 
   const problems = []
