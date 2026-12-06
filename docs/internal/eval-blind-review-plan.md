@@ -561,6 +561,25 @@ Added 2026-12-06, after the maintainer answered D1 to D5:
 10. Launch the review run once, from a clean committed tree, run `review-report.mjs` on the published files, and
     record the outcome in section 10. A void run is repeated only with a second yes.
 
+**Task 8 done, 2026-12-06, with the code at `630c7bbc`.** The tests came first and failed first: 17 Node tests for
+R-14, R-15 and R-17, and 254 self-test cases for R-16. With the code in place, the evidence is this:
+
+| Criterion | Result |
+|---|---|
+| R-14, R-15, R-17 | The three Node suites pass 136 of 136. The reviewer half of the build hashes to the value recorded before the key check |
+| R-16 | Each of 370 single defects fails exactly its rule: 108 on an eval run, 131 on a review run's reviewers and 131 on its checkers |
+| R-1 to R-3 | The six frozen files are unchanged from `94362b02`. The September, October and smoke-3 reports are byte-identical, and smoke-3's matches the one the launcher published |
+| R-4 | A smoke build at `630c7bbc` differs from smoke-3's only in `build.commit`, and in the script hash, because the script embeds the commit |
+| R-13 | The local gate ran 31 of 35 steps and none failed. The four it skipped provision a GitHub runner |
+| R-18 | The kept full-ballot harness runs 37 agents through the real launcher, check and report. The honest ballot passes all 14 rules and is admitted. Two variants move its decisions as the votes say: one inclusion keeps the long-haul distractor, and two checkers' doubts remove `prd-001` probe 2 by R8 while one doubt leaves probe 3 standing. A copied reviewer vote and a copied checker vote each void the run on the roster rule alone |
+
+The copied variants needed one correction. Codex's round-3 route copied seat 1's call and answer into seat 2, which
+was a whole copy only because every agent in its recording shared the call id `t1`. The fixture has given each agent
+its own call id since the round-3 fixes. So the same copy also left seat 2 a result for a call it never made, and
+failed the tools rule as well. The harness now copies the result too, and seat 2 returns seat 1's answer, as Codex's
+route recorded it. That copy is coherent, and it fails the roster rule alone: on the three records with no record
+id, and on the response id and call id that two transcripts share.
+
 ## 9. Decisions that are the maintainer's
 
 | ID | Decision | Default | Why, and the alternative |

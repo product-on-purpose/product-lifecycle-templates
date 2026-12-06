@@ -21,11 +21,14 @@ people who want every change, release notes are for people who want to know what
   brief, the probe questions and the brief's numbered facts, assembled by code inside one fixed frame. The
   transcript check judges a review run as if the launch policy were final, pins each reviewer's answer schema to
   its scenario's, and holds every row's answer to that reviewer's own return. Rules fixed before any run turn
-  the answers into key removals: no rule adds a key or a penalty. As written, those rules will likely leave the two
-  disputed `acceptance-criteria-002` probes standing, so the plan's decision D4 offers a key check fixed before
-  launch. `review-report.mjs` admits only a run that its
-  launch record, its check and its raw digest all pass. The run waits for five maintainer decisions, and the
-  web-enabled `blind-probe-author` stays unisolated (K4b), so it must not author or change any scoring instrument.
+  the answers into key removals: no rule adds a key or a penalty. As first written, those rules would likely have
+  left the two disputed `acceptance-criteria-002` probes standing, so a key check is added before launch. One
+  isolated checker per seat and scenario sees each key beside its brief, and rule R8 removes a probe that two of
+  three checkers find not fully supported. The plan predicts that R8 also removes probes outside the three
+  disputes (its section 1c). `review-report.mjs` admits only a run that its
+  launch record, its check and its raw digest all pass. The maintainer accepted the plan's five decisions on
+  2026-12-06, and the run launches after one more Codex review. The web-enabled `blind-probe-author` stays
+  unisolated (K4b), so it must not author or change any scoring instrument.
   Codex reviewed the plan; its seventeen findings are logged with their dispositions in the plan's section 10.
   A second Codex review, of the code, found seventeen more and advised holding the launch. Four were high: one
   reviewer's vote could count twice, a row could pass with no reviewer behind it, a correct snapshot could cover a

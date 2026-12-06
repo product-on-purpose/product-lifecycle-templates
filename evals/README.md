@@ -112,13 +112,16 @@ probe measure and the blind author. Each blocks a sixth run.
 **The blind review run, for K1.** Changing a scenario key changes the scoring instrument, and protocol section 6
 lets only a blind author do that. A review run gives the job to isolated reviewers:
 `node evals/harness/run-eval.mjs --review --out NAME` builds and launches one. Each reviewer runs as a judge
-does, with no tools, and receives a catalog entry, a writer brief, the probe questions and the brief's facts. The
-check judges a review run as if the launch policy were final, and the launcher publishes its rows to
+does, with no tools, and receives a catalog entry, a writer brief, the probe questions and the brief's facts. A
+separate checker per seat and scenario, under the same isolation, sees each key beside its brief and says whether
+the brief fully supports it. Their answers come back in a list of their own, `checks`, beside the reviewers'
+`rows`. The check judges a review run as if the launch policy were final, and the launcher publishes both lists to
 `evals/reviews/`. Then `node evals/harness/review-report.mjs NAME` admits the run only when its launch record,
 its check and its raw digest all pass, and applies the rules fixed in
-[the blind review plan](../docs/internal/eval-blind-review-plan.md), section 5. **No review run has launched.**
-It waits for the maintainer's five decisions in that plan's section 9. The web-enabled `blind-probe-author` is
-still not isolated (K4b), so it must not author or change any scoring instrument.
+[the blind review plan](../docs/internal/eval-blind-review-plan.md), section 5. Rule R8 removes a probe when two
+of its three checkers find its key not fully supported. **No review run has launched.** The maintainer accepted
+the plan's five decisions on 2026-12-06, and the run launches after one more adversarial review. The web-enabled
+`blind-probe-author` is still not isolated (K4b), so it must not author or change any scoring instrument.
 
 The old instruction, a hand-typed `Workflow` call on `output-eval.workflow.mjs`, no longer works. The source
 harness refuses to run unbuilt, because a run started from a working session hands every agent that session's
