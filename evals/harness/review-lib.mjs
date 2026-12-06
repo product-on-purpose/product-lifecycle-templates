@@ -193,6 +193,12 @@ function isInt(v) {
   return typeof v === 'number' && Number.isInteger(v)
 }
 
+// Text a reader cannot see: whitespace, separators, and format or control characters such as a zero-width space.
+// trim() keeps a zero-width space, so an answer of one would pass as text.
+export function isBlank(s) {
+  return /^[\s\p{Z}\p{Cf}\p{Cc}]*$/u.test(s)
+}
+
 // What is wrong with one answer, or null. The schema is enforced at the tool call too; this holds the run to it
 // even if the runtime let something through, because a malformed answer must void the run, not reach the rules.
 export function answerProblem(answer, nQ, nF) {
@@ -213,7 +219,7 @@ export function answerProblem(answer, nQ, nF) {
     if (typeof q.answer !== 'string') return 'question ' + (i + 1) + ' has no answer text'
     // The schema's minimum length makes the runtime ask again for an empty string, but not for one of spaces, which
     // would void the run here. A blank answer says neither what the facts support nor what is missing.
-    if (q.answer.trim() === '') return 'question ' + (i + 1) + ' has blank answer text'
+    if (isBlank(q.answer)) return 'question ' + (i + 1) + ' has blank answer text'
     if (!Array.isArray(q.cites)) return 'question ' + (i + 1) + ' cites no list'
     for (const c of q.cites) {
       if (!isInt(c) || c < 1 || c > nF) return 'question ' + (i + 1) + ' cites a fact out of range'
@@ -227,7 +233,7 @@ export function answerProblem(answer, nQ, nF) {
     // A problem names the entry and the field, never the value: rule R6 says a void run's answers are not read.
     if (f.verdict !== 'include' && f.verdict !== 'exclude' && f.verdict !== 'either') return 'fact ' + (i + 1) + ' has a verdict outside the three'
     if (typeof f.reason !== 'string') return 'fact ' + (i + 1) + ' has no reason'
-    if (f.reason.trim() === '') return 'fact ' + (i + 1) + ' has a blank reason'
+    if (isBlank(f.reason)) return 'fact ' + (i + 1) + ' has a blank reason'
   }
   return null
 }

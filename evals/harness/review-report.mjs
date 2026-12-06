@@ -68,10 +68,14 @@ export function admit(name, opts) {
   if (check.kind !== rlib.REVIEW_KIND) throw new Error('the check report is not a review run\'s')
   if (check.verdict !== 'pass') throw new Error('the check report says the run did not pass')
   if (!isObject(check.facts) || check.facts.judgedFinal !== true) throw new Error('the check report does not say it judged the run as final')
-  // The verdict is a summary of the rules, so every rule must say so too, and the report must hold the check's rules.
-  if (!isObject(check.rules) || Object.keys(check.rules).join(',') !== CHECK_RULES.join(',')) throw new Error('the check report does not hold the check\'s rules')
+  // The verdict is a summary of the rules, so every rule must say so too, and the report must hold the check's rules,
+  // in any order. A rule that passed charged no agent and recorded nothing, as every rule of smoke-3's report shows.
+  if (!isObject(check.rules) || Object.keys(check.rules).sort().join(',') !== CHECK_RULES.slice().sort().join(',')) throw new Error('the check report does not hold the check\'s rules')
   for (const k of CHECK_RULES) {
-    if (!isObject(check.rules[k]) || check.rules[k].status !== 'PASS') throw new Error('the check report\'s rule ' + k + ' did not pass')
+    const r = check.rules[k]
+    if (!isObject(r) || r.status !== 'PASS' || r.agents !== 0 || !Array.isArray(r.details) || r.details.length !== 0) {
+      throw new Error('the check report\'s rule ' + k + ' did not pass cleanly')
+    }
   }
 
   const rawPath = join(dir, name + '_raw.json')
@@ -79,7 +83,8 @@ export function admit(name, opts) {
   const rawBytes = readFileSync(rawPath)
   const digest = rawDigest(rawBytes)
   if (digest !== provenance.rawSha256) throw new Error('the raw rows differ from the ones the launch record names')
-  if (digest !== check.rawSha256) throw new Error('the raw rows differ from the ones the check read')
+  // The check publishes its digest twice, at the top and among its facts, and both must name these rows.
+  if (digest !== check.rawSha256 || check.facts.rawSha256 !== digest) throw new Error('the raw rows differ from the ones the check read')
   let raw
   try {
     raw = JSON.parse(rawBytes.toString('utf8'))
@@ -147,7 +152,8 @@ export function renderReport(rep) {
         ? 'removed by R1: ' + p.notSettledVotes + ' of ' + rlib.REVIEW_VOTES + ' reviewers found it not settled'
         : p.removed === 'R3'
           ? 'removed by R3: ' + p.needsDistractorVotes + ' of ' + rlib.REVIEW_VOTES + ' settled reviewers needed a surviving distractor to answer it'
-          : 'stands, not adjudicated (R4)'
+          : 'stands, not adjudicated (R4): ' + p.notSettledVotes + ' of ' + rlib.REVIEW_VOTES + ' reviewers found it not settled, and ' +
+            p.needsDistractorVotes + ' of ' + rlib.REVIEW_VOTES + ' settled reviewers needed a surviving distractor'
       out.push('  probe ' + p.n + ' ' + what + '. ' + p.question)
     }
     for (const d of s.distractors) {

@@ -341,6 +341,9 @@ export function runEval(o, depsIn) {
   if (o.review && !(built.record.build && built.record.build.clean === true)) {
     throw new Error('the review build read a working tree with uncommitted changes; commit them, then launch again')
   }
+  if (o.review && built.record.build.inputsCommitted !== true) {
+    throw new Error('the review build read inputs that differ from the commit it names; launch again from an unchanged tree')
+  }
   reserve(p.files.ids, { name: o.name, reservedAt: deps.now() })
 
   const problems = []

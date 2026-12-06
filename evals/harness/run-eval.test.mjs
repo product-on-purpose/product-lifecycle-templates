@@ -22,6 +22,7 @@ import { buildReview } from './build-run.mjs'
 const cleanReviewBuild = (o) => {
   const b = buildReview(o)
   b.record.build.clean = true
+  b.record.build.inputsCommitted = true
   return b
 }
 
@@ -647,6 +648,25 @@ test('Codex R2: a review build that read uncommitted changes is refused before a
       return b
     }
     assert.throws(() => runEval({ name: '2027-01-15_dirty', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: dirty, spawnClaude: s.spawnClaude, runCheck: c.runCheck })), /uncommitted/)
+    assert.equal(s.calls.length, 0, 'no session started')
+    assert.ok(!existsSync(join(root, 'reviews')) || readdirSync(join(root, 'reviews')).length === 0, 'nothing reserved or published')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('Codex R3: a review build whose inputs differ from its commit is refused before anything is reserved or launched', () => {
+  const root = tempRoot()
+  try {
+    const s = fakeSession(root, {})
+    const c = fakeCheck(true)
+    // A scenario edited while the build read it and restored before git status: the tree reads clean, the ballot not.
+    const transient = (o) => {
+      const b = cleanReviewBuild(o)
+      b.record.build.inputsCommitted = false
+      return b
+    }
+    assert.throws(() => runEval({ name: '2027-01-15_transient', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: transient, spawnClaude: s.spawnClaude, runCheck: c.runCheck })), /differ from the commit/)
     assert.equal(s.calls.length, 0, 'no session started')
     assert.ok(!existsSync(join(root, 'reviews')) || readdirSync(join(root, 'reviews')).length === 0, 'nothing reserved or published')
   } finally {

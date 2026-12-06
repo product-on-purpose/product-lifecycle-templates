@@ -38,10 +38,11 @@ function rel(p) {
 }
 
 // Read a file as UTF-8 with LF endings, and record its digest under its repository path.
-function reader(repo, digests) {
+function reader(repo, digests, readText) {
+  const readOne = readText || ((abs) => readFileSync(abs, 'utf8'))
   return (p) => {
     const abs = resolve(repo, p)
-    const text = lib.normalizeEol(readFileSync(abs, 'utf8'))
+    const text = lib.normalizeEol(readOne(abs))
     digests[relative(repo, abs).split('\\').join('/')] = sha256(text)
     return text
   }
@@ -50,6 +51,16 @@ function reader(repo, digests) {
 function git(repo, argv) {
   try {
     return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return null
+  }
+}
+
+// A file as one commit holds it, untrimmed, or null when git cannot show it.
+function gitBlob(repo, commit, path) {
+  if (!commit) return null
+  try {
+    return execFileSync('git', ['show', commit + ':' + path], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
   } catch {
     return null
   }
@@ -256,6 +267,13 @@ const REVIEW_IN_END = '// ===== END BUILD-INSERTED: REVIEW LIB ====='
 export const PROBE_HEADER = '| Question | Expected |'
 
 export function checkProbeColumns(parsed, id, nProbes) {
+  // The shared parser reads only lines that open with a pipe at the margin, so an indented row, or one written
+  // without its opening pipe, would leave the ballot. The section holds only its note, blank lines and the table.
+  for (const l of parsed['Retrieval probes'].split('\n')) {
+    if (l.trim() !== '' && !/^>/.test(l) && !/^\|/.test(l)) {
+      throw new Error('scenario ' + id + ': a line of the probe section is neither its note nor a flush-left table row, so the shared parser would skip it')
+    }
+  }
   const lines = parsed['Retrieval probes'].split('\n').filter((l) => /^\|/.test(l))
   if (lines[0] !== PROBE_HEADER) throw new Error('scenario ' + id + ': the probe table does not open with the header ' + PROBE_HEADER)
   const rows = lines.slice(1).filter((l) => !/^[\s|:-]+$/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
@@ -269,7 +287,7 @@ export function buildReviewInputs(opts) {
   const o = opts || {}
   const repo = o.repo || REPO
   const digests = {}
-  const read = reader(repo, digests)
+  const read = reader(repo, digests, o.readText)
   const catalog = read(rlib.CATALOG_PATH)
   const scenarios = lib.SCENARIO_BANK.map((s) => {
     const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
@@ -313,6 +331,12 @@ export function buildReview(opts) {
   const inputs = buildReviewInputs(o)
   const commit = git(repo, ['rev-parse', 'HEAD'])
   const status = git(repo, ['status', '--porcelain'])
+  // A clean status read after the inputs does not show a file edited while the build read it and restored since. So
+  // each input's digest is held to the committed file's too, and the launcher refuses a build where one differs.
+  const inputsCommitted = Object.keys(inputs.digests).every((p) => {
+    const blob = gitBlob(repo, commit, p)
+    return blob !== null && sha256(lib.normalizeEol(blob)) === inputs.digests[p]
+  })
   const libSource = readFileSync(join(HERE, 'eval-lib.mjs'), 'utf8')
   const reviewLibSource = readFileSync(join(HERE, 'review-lib.mjs'), 'utf8')
   // The two libraries' digests ride in the script's inputs, so they reach the raw rows. The report applies its rules
@@ -320,6 +344,7 @@ export function buildReview(opts) {
   inputs.build = {
     commit: commit,
     clean: status === '',
+    inputsCommitted: inputsCommitted,
     kind: rlib.REVIEW_KIND,
     scenarios: inputs.scenarios.map((s) => s.id),
     libSha256: sha256(lib.normalizeEol(libSource)),

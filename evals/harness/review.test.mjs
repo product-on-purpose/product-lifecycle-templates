@@ -387,6 +387,8 @@ test('R-11: the rules refuse rows that are not exactly one per seat with a well-
 const CHECK_SRC = readFileSync(join(REPO, 'tools', 'check-eval-run.py'), 'utf8')
 const RULE_NAMES = [...CHECK_SRC.match(/^RULES = \[\n([\s\S]*?)\n\]/m)[1].matchAll(/^\s+\("([a-z-]+)", "/gm)].map((m) => m[1])
 
+const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+
 function publishedReview(edit) {
   const dir = mkdtempSync(join(tmpdir(), 'review-report-test-'))
   const inputs = buildReviewInputs({})
@@ -412,6 +414,8 @@ function publishedReview(edit) {
   const rawText = JSON.stringify(files.raw, null, 2) + '\n'
   const digest = nodeSha(rawText)
   if (files.check.rawSha256 === undefined) files.check.rawSha256 = digest
+  // The check publishes the raw digest twice, at the top and among its facts, as smoke-3's report does.
+  if (isObj(files.check.facts) && files.check.facts.rawSha256 === undefined) files.check.facts.rawSha256 = digest
   if (files.provenance.rawSha256 === undefined) files.provenance.rawSha256 = digest
   writeFileSync(join(dir, 'r_raw.json'), (files.rawPrefix || '') + rawText)
   writeFileSync(join(dir, 'r_check.json'), JSON.stringify(files.check))
@@ -603,7 +607,7 @@ test('Codex R2: a run of the built review script, published as the launcher woul
     const rawText = JSON.stringify(result, null, 2) + '\n'
     const digest = nodeSha(rawText)
     writeFileSync(join(dir, 'e_raw.json'), rawText)
-    writeFileSync(join(dir, 'e_check.json'), JSON.stringify({ verdict: 'pass', kind: 'review', facts: { judgedFinal: true }, rawSha256: digest,
+    writeFileSync(join(dir, 'e_check.json'), JSON.stringify({ verdict: 'pass', kind: 'review', facts: { judgedFinal: true, rawSha256: digest }, rawSha256: digest,
       rules: Object.fromEntries(RULE_NAMES.map((k) => [k, { status: 'PASS', agents: 0, details: [] }])) }))
     writeFileSync(join(dir, 'e_provenance.json'), JSON.stringify({ verdict: 'pass', kind: 'review', build: built.record.build, rawSha256: digest,
       hashes: { inputs: built.record.inputDigests, lib: built.record.libSha256, reviewLib: built.record.reviewLibSha256 } }))
@@ -613,4 +617,75 @@ test('Codex R2: a run of the built review script, published as the launcher woul
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Codex's third review, on the code at abba3159. Each test below failed there.
+
+test('Codex R3: an answer or a reason that holds only characters a reader cannot see is malformed', () => {
+  for (const blank of ['​', ' ', '﻿', '​ ‍\t']) {
+    const a = answerFor(2, 3)
+    a.questions[0].answer = blank
+    assert.match(String(rlib.answerProblem(a, 2, 3)), /question 1 has blank answer text/)
+    const b = answerFor(2, 3)
+    b.facts[1].reason = blank
+    assert.match(String(rlib.answerProblem(b, 2, 3)), /fact 2 has a blank reason/)
+  }
+  // Visible text with an invisible character inside it is an answer.
+  const ok = answerFor(2, 3)
+  ok.questions[0].answer = 'Octo​ber'
+  assert.equal(rlib.answerProblem(ok, 2, 3), null)
+})
+
+test('Codex R3: admission refuses a passing rule that reports an affected agent or a detail', () => {
+  refuses((f) => { f.check.rules.roster.agents = 1 }, /rule roster/)
+  refuses((f) => { f.check.rules.roster.details = ['a record names another agent'] }, /rule roster/)
+  refuses((f) => { delete f.check.rules.roster.details }, /rule roster/)
+})
+
+test('Codex R3: admission reads the check\'s rules in any key order, and refuses a rule the check does not have', () => {
+  const dir = publishedReview((f) => {
+    f.check.rules = Object.fromEntries(Object.entries(f.check.rules).sort(([a], [b]) => (a < b ? -1 : 1)))
+  })
+  try {
+    assert.equal(admit('r', { dir: dir }).inputCount, 7)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  refuses((f) => { f.check.rules.extra = { status: 'PASS', agents: 0, details: [] } }, /rules/)
+})
+
+test('Codex R3: admission refuses a check report whose two copies of the raw digest disagree', () => {
+  refuses((f) => { f.check.facts.rawSha256 = '0'.repeat(64) }, /the check read/)
+})
+
+test('Codex R3: the text report prints the counts behind a standing probe', () => {
+  const rep = { name: 'r', inputCount: 7, scenarios: { x: { probes: [
+    { n: 1, question: 'Q1?', removed: null, stands: true, notSettledVotes: 0, needsDistractorVotes: 0 },
+    { n: 2, question: 'Q2?', removed: null, stands: true, notSettledVotes: 1, needsDistractorVotes: 1 },
+  ], distractors: [], unlistedExcludes: [] } } }
+  const text = renderReport(rep)
+  assert.match(text, /probe 1 stands, not adjudicated \(R4\): 0 of 3 reviewers found it not settled, and 0 of 3 settled reviewers needed a surviving distractor/)
+  assert.match(text, /probe 2 stands, not adjudicated \(R4\): 1 of 3 reviewers found it not settled, and 1 of 3 settled reviewers/)
+})
+
+test('Codex R3: the build refuses any probe-section line the shared parser would skip', () => {
+  const indented = { 'Retrieval probes': '| Question | Expected |\n|---|---|\n| What day? | Monday |\n | -5 C or lower triggers which action? | Stop |' }
+  assert.equal(lib.probeRows(indented).length, 1, 'the shared parser skips the indented row')
+  assert.throws(() => checkProbeColumns(indented, 't', 1), /flush-left/)
+  const unpiped = { 'Retrieval probes': '| Question | Expected |\n|---|---|\n| What day? | Monday |\nWhat time? | Noon |' }
+  assert.throws(() => checkProbeColumns(unpiped, 't', 1), /flush-left/)
+  // The note above the table and blank lines are the section's own, as every scenario in the bank holds them.
+  const noted = { 'Retrieval probes': '> Not shown to any writing arm.\n\n| Question | Expected |\n|---|---|\n| What day? | Monday |\n' }
+  assert.doesNotThrow(() => checkProbeColumns(noted, 't', 1))
+})
+
+test('Codex R3: a review build records whether every input it read is the committed one', () => {
+  // A scenario edited only while the build read it, and restored before the build read git status.
+  const transient = (abs) => {
+    const text = readFileSync(abs, 'utf8')
+    return /prd-001\.md$/.test(abs) ? text + '\nA line present only while the build read this file.\n' : text
+  }
+  assert.equal(buildReview({ readText: transient }).record.build.inputsCommitted, false)
+  assert.equal(typeof buildReview({}).record.build.inputsCommitted, 'boolean')
 })
