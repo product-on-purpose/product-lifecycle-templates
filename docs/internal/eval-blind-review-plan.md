@@ -510,16 +510,23 @@ closed only in part, and five could be reached by a variant. It also found one n
 run could fail, and three eval-path differences. Each claim was raw-checked against the code it cites, and every one
 held. The record shapes each new check expects come from smoke-3's eleven real transcripts: every record but a wire
 request's carries an id, every wire definition holds a name, a description and an input schema, each tool keeps one
-description across a transcript, and no response or call id repeats across transcripts. The fixes follow the stop
-rule above. They are in `8df030ea` (the check) and `15ac7884` (the rules, the report, the build and the launcher),
-each with a test that failed at `abba3159`. The six frozen files still diff empty against `94362b02`, and the
-September, October and smoke-3 check reports are still byte-identical.
+description across a transcript, and no response or call id repeats across transcripts. Smoke-2's eleven real
+transcripts satisfy the same five rules. Fourteen findings are fixed, in `8df030ea` (the check) and `15ac7884` (the
+rules, the report, the build and the launcher). Thirteen of those fixes have a test that failed at `abba3159`. The
+fourteenth stops eval runs hashing their tool definitions twice, and no report byte moves. Three findings are left
+unchanged, as their rows say. The fixes follow the stop rule above, so two of them leave a route the table records
+as raised, not closed. The six frozen files still diff empty against `94362b02`, and the September, October and
+smoke-3 check reports are still byte-identical.
 
 Codex's full-ballot harness was rerun at `15ac7884`. It builds the real six-scenario ballot, records 19 synthetic
 transcripts in smoke-3's shapes, and runs the real launcher, check and report. The honest run passes all 14 rules,
-is published and admitted, and its decisions follow the votes. Codex's copied-vote variant is now void. No review
-run has been recorded, so these shapes are smoke-3's judges', not a reviewer's. These fixes have had no adversarial
-review of their own.
+is published and admitted, and its decisions follow the votes. Codex's copied-vote variant is now void. Codex's own
+routes for the other two highs were replayed against the fixed check. Its bare-name mutation fails the tools rule.
+Its binding recording, with an edited workflow result and the original build, now fails the result rule with the
+digest refusal. Codex's recordings give every agent the call id `t1`, which the unique-id rule refuses. So its
+unedited control fails the roster rule too, and the binding route is read by the result failure it adds. No review
+run has been recorded, so these shapes are smoke-2's and smoke-3's judges', not a reviewer's. These fixes have had
+no adversarial review of their own.
 
 | Finding | Severity | Verdict | What changed |
 |---|---|---|---|

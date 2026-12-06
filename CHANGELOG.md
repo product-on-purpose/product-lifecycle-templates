@@ -32,10 +32,13 @@ people who want every change, release notes are for people who want to know what
   wire request that sent no schema, and an edited launch record could move a vote. Fifteen were then called fixed,
   each with a test that failed before its fix, and two are recorded as intended. *Corrected 2026-12-05: a third
   Codex review found that five of the fifteen held, five were closed only in part, and five could still be reached
-  by a variant.* It also found a new high route, an edited workflow result moving a vote, and two ways an honest
-  run could fail. Each is now fixed with a test that failed first. Routes that need two or more records edited to
-  agree stay open, and the plan's new stop rule logs them as raised, not closed. The round-3 fixes have had no
-  adversarial review of their own. Every new check applies to review runs only,
+  by a variant.* Round 3 returned seventeen findings, among them a new high route, an edited workflow result
+  moving a vote, and two ways an honest run could fail. Fourteen are now fixed, thirteen with a test that failed
+  first; the fourteenth stops eval runs hashing their tool definitions twice and changes no output. Three are
+  unchanged: one lies inside the stated limit and two are as designed. The plan's new stop rule logs three routes
+  as raised, not closed, because each needs coordinated edits to two or more records or to the code a report runs.
+  Codex's own routes for the three round-3 highs are refused when replayed against the fixed check. The round-3
+  fixes have had no adversarial review of their own. Every new check applies to review runs only,
   so the September, October and smoke-3 check reports are byte-identical. The plan's section 3.6 lists the same
   gaps on the eval side, left to the maintainer. Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
   drafts, would fail the tools rule even when clean. That fix is left to the maintainer.
