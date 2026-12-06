@@ -27,7 +27,12 @@ people who want every change, release notes are for people who want to know what
   launch record, its check and its raw digest all pass. The run waits for five maintainer decisions, and the
   web-enabled `blind-probe-author` stays unisolated (K4b), so it must not author or change any scoring instrument.
   Codex reviewed the plan; its seventeen findings are logged with their dispositions in the plan's section 10.
-  Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
+  A second Codex review, of the code, found seventeen more and advised holding the launch. Four were high: one
+  reviewer's vote could count twice, a row could pass with no reviewer behind it, a correct snapshot could cover a
+  wire request that sent no schema, and an edited launch record could move a vote. Fifteen are fixed, each with a
+  test that failed before its fix, and two are recorded as intended. Every new check applies to review runs only,
+  so the September, October and smoke-3 check reports are byte-identical. The plan's section 3.6 lists the same
+  gaps on the eval side, left to the maintainer. Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
   drafts, would fail the tools rule even when clean. That fix is left to the maintainer.
 
 ### Changed

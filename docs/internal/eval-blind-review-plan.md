@@ -230,6 +230,10 @@ The launcher's provisional guard changes in one way only. While the policy is pr
 review run may launch, and every other run is refused. A review run is not a measured run, and the check judges it
 as final. This exemption is decision D1, and the code that grants it is held with this plan for the maintainer.
 
+The launcher checks the working tree before it builds. A scenario changed between that check and the build would
+reach the reviewers, so a review build whose record says it read uncommitted changes is refused before anything is
+reserved or launched.
+
 ### 3.6 The check's review branch
 
 The check reads the build record before it decides how to judge the policy. When `kind` is `review`:
@@ -240,14 +244,22 @@ The check reads the build record before it decides how to judge the policy. When
 - The prompt rule holds each reviewer's whole computed task to `reviewerPromptHashes[label]`, and the preflight to
   its hash, as for an eval run.
 - The tools rule sets each reviewer's answer schema aside when it compares reviewers' tool definitions. It then
-  holds every answer schema a reviewer was offered, in its prompt snapshot and on the wire, to the build's
-  `reviewSchemas` entry for that reviewer's scenario.
+  holds every answer schema a reviewer was offered to the build's `reviewSchemas` entry for that reviewer's
+  scenario, compared as JSON. Each wire request and each prompt snapshot must carry the schema in its own place,
+  so a snapshot cannot stand in for a wire request that sent none. Every wire request of one reviewer must offer
+  the same tool definitions, because the group comparison reads them as a set and loses their order.
 - The models rule holds a reviewer to its seat's family, as for a judge, and groups reviewers apart from judges.
 - **Each vote is its own.** A row key names only a scenario and a seat. So two seats' answers could be swapped, or
   one copied into another's row, with every key intact. Every rostered reviewer must therefore have exactly one
   row. That row holds only `scenario`, `seat`, `model` and `answer`, names the reviewer's model, and holds the
   answer the journal says that reviewer returned. Each reviewer's label must name its own seat, model and
-  scenario, and each seat must be one model across every scenario.
+  scenario, and each seat must be one model across every scenario. Seats, rows and returns compare as JSON, so a
+  seat of `"1"` is not the seat 1 and a flag of `1` is not `true`.
+- **Each transcript is its own reviewer's.** Every record in a reviewer's transcript must name that reviewer as
+  its agent, as the runtime stamps every record, and no record id may appear twice across the run. So a transcript
+  copied from another seat's shows. The transcript's own description must match the label the journal started it
+  under. The roster's reviewers must be the ones the build computed prompts for, and must hold exactly the rows the
+  build expects, so a reviewer dropped from the roster cannot leave its row behind.
 - Every other rule applies unchanged.
 
 A build record with no `kind` is checked as an eval run, so every existing report is unchanged. A build record
@@ -262,13 +274,29 @@ eval fixture, with one judge on each kind of panel, fails exactly the tools rule
 design: set the schema aside and pin each judge's to its panel. That changes how eval runs are checked, so it is the
 maintainer's decision, and a sixth run needs it.
 
+**Eval-side analogues of Codex's second review, recorded and not fixed here.** Codex's second review found gaps in
+the review branch, and section 10 records the fixes. Each fix applies to review runs only, because this change
+leaves the eval check as it was. The same gaps exist on the eval side and are the maintainer's to weigh with the
+defect above:
+
+- The eval check does not require each record to name its transcript's agent, so a judge's transcript copied into
+  another judge's file would pass. Judges' rows are not tied to their own returns at all.
+- It compares an agent's tool definitions as a set, so their order across requests is not checked.
+- It compares returns with Python's `==`, which holds `1` equal to `true`.
+- The eval launcher does not refuse a build whose record says it read uncommitted changes.
+- The eval build's probe check does not count rows with a strict divider test, so a question starting with a
+  minus sign would leave a judge's probe table silently.
+
 ## 4. What the build refuses
 
 - A scenario whose type has no catalog line, or whose catalog line is not found exactly once.
 - A scenario with no probe questions or no facts, or with a line under "What you know" that is not a bullet.
 - A probe table whose header is not exactly `| Question | Expected |`, or with a row that does not hold exactly
   two filled cells. The parser reads cell one as the question whatever the heading says, so swapped columns would
-  send the key and refuse the question.
+  send the key and refuse the question. Rows are counted with a strict divider test, because the shared parser
+  drops a row whose question starts with a minus sign, and the two counts must agree.
+- A distractor held by more than one fact. Rule R2 reads a vote on one fact as a vote on the distractor, and a
+  distractor in two facts has no single fact to vote on. No distractor in the bank is held twice.
 - A reviewer prompt that holds any Expected cell anywhere, the Distractors section's note, or the word
   "distractor".
 - Any option of an eval run: scenarios, generations, word cap or smoke.
@@ -306,7 +334,11 @@ a split is told apart from agreement.
 
 Each rule's outcome is recorded in the later pull request that edits the scenario files, with the published rows
 it rests on. `review-report.mjs` admits only a run whose input files are unchanged since its ballot was built, so
-the rules read the facts in the order the reviewers saw them.
+the rules read the facts in the order the reviewers saw them. It takes the input digests and the build record from
+the raw rows, the one file both the launch record and the check hold to a digest, and the launch record must agree
+with them. Every rule in the check report must pass, and both libraries the rules and the parser live in must
+still hash as the ballot's build recorded, so a later threshold cannot decide a ballot cast under an earlier one.
+Each input is read once, and the rules parse the text whose digest was checked.
 
 **What the later key change needs first.** Removing probes changes more than the scenario files:
 
@@ -405,3 +437,36 @@ they sit in the ask, which every writer receives.
 | 5c. `analyze.mjs` must read `raw.meta.kind`, and the report needs reciprocal admission | Confirmed | Both done, with tests |
 | 6a. Swapped or copied votes keep every row key | Confirmed by trace | The check holds each row's answer to its reviewer's own return |
 | 6b. The cost range covers one attempt only | Confirmed | Section 6 and decision D5 say so |
+
+### Codex, round 2, on the code at `a117cefd` (2026-12-05)
+
+Codex returned seventeen findings in six areas and advised holding the launch. It verified each by execution on
+synthetic fixtures, and it confirmed that the six files section 2 freezes had an empty diff. Each finding was
+raw-checked against the code it cites, and every one held. Each fix closes a way the run's own records could
+disagree with one another and still pass. None defends against someone who rewrites every record of a run
+consistently: the check, the launch record and the report all read files on this machine. Each finding below that
+changed code has a test that failed at `a117cefd` and passes now. The fixes are in `f5897e71` (the check) and
+`6117b8e8` (the report, the build, the rules and the launcher). Every new check applies to review runs only. So
+the September, October and smoke-3 reports stay byte-identical, and section 3.6 lists the eval-side analogues.
+The table splits Codex's first eval-path finding into its two parts, so it has eighteen rows.
+
+| Finding | Severity | Verdict | What changed |
+|---|---|---|---|
+| 1. A transcript copied from another seat's passes, so one vote counts twice | High | Confirmed. Every smoke-3 record names its own agent, and no record id repeats | Every record must name its transcript's agent, no record id may appear twice, and each transcript's description must match its journal label |
+| 1. A row passes with no reviewer behind it, once the roster file drops that reviewer | High | Confirmed | The roster's reviewers must be the build's, and must hold exactly the rows the build expects |
+| 1. A seat of `"1"` in roster and row passes, and a row's flag of `1` passes for `true` | Low | Confirmed | Seats must be numbers, and rows and returns compare as JSON |
+| 2. A snapshot's schema covers a wire request that sent none, and a schema's `1` passes for `true` | High | Confirmed | Each record must carry the schema in its own place, and schemas compare as JSON |
+| 2. Reviewers can see tool descriptions in different orders | Medium | Confirmed | Every wire request of one reviewer must offer the same tool definitions |
+| 3. A distractor in two facts misplaces R5's report, or stops the report | Medium | Confirmed, on synthetic scenarios. No distractor in the bank is held twice | The map places such a distractor as shared and no longer throws, and the build refuses its scenario. Section 5's rules are unchanged |
+| 3. A blank answer or reason passes, and can remove a probe | Medium | Confirmed | Blank or space-only text is malformed, and the schema asks for at least one character. A reviewer that returns only spaces still voids the run, because the runtime retries an empty string but not one of spaces |
+| 3. The text report prints "two or more" for R3 | Low | Confirmed, against section 5's promise to print every count | It prints the count |
+| 4. An edited launch record can move a vote, or drop the catalog's digest | High | Confirmed | Input digests and the build record come from the raw rows, the launch record must agree, and all seven inputs need a digest |
+| 4. The report hashes one read of a scenario and parses another | Medium | Confirmed | Each input is read once, and the rules parse the text whose digest was checked |
+| 4. A check report whose verdict says pass while a rule says fail is admitted | Medium | Confirmed | Every rule must pass, and the report must hold the check's 14 rules |
+| 4. A byte-order mark added to the raw file is admitted | Low | Confirmed | The raw digest is computed as the check computes it |
+| 5. A legacy report shows a review-shaped label | Low | Confirmed | The label shapes a legacy check shows are the eval shapes again, as at `94362b02` |
+| 5. An eval run reporting `kind: null` now fails | Low | Confirmed, as designed | No change. Section 3.6 holds the kind both ways, and the September, October and smoke-3 reports are unchanged |
+| 5. A new launch's provenance carries a different check digest | Low | Confirmed, as designed | No change. The record hashes the check it ran, and the check changed |
+| 6. A later rules version can decide a published ballot | Medium | Confirmed | The review build embeds both libraries' digests, and the report refuses when either has changed |
+| 6. A question starting with a minus sign leaves the ballot | Medium | Confirmed. The shared parser skips such a row | The build counts rows with a strict divider test and refuses when the counts disagree. `eval-lib.mjs` stays frozen |
+| 6. A review whose build read uncommitted changes can launch | Medium | Confirmed | The launcher refuses such a build before anything is reserved or launched |
