@@ -1,8 +1,9 @@
 # Plan: an isolated blind review settles the disputed scenario keys
 
-Status: **proposed 2026-12-05. Held for the maintainer's read and for the five decisions in section 9.** It fixes the
-part of K4 (blind author not isolated) that K1 (three scenario keys reward unsupported answers) needs, and it
-prepares the K1 review run without launching it. Both problems are named in section 2 of
+Status: **proposed 2026-12-05. The maintainer answered the five decisions in section 9 on 2026-12-06 with the
+defaults, so the key check of decision D4 is added (section 3.7, rule R8), and the review run launches after one
+adversarial review of the key check and the round-3 fixes.** It fixes the part of K4 (blind author not isolated)
+that K1 (three scenario keys reward unsupported answers) needs, and it prepares the K1 review run. Both problems are named in section 2 of
 [the harness fix plan](eval-harness-fix-plan.md), and both block a sixth measured run. Section 10 records the
 adversarial reviews of this plan and of its code.
 
@@ -11,8 +12,10 @@ says a contaminated author must not change a key, and every agent this repositor
 contaminated: an Agent-tool subagent inherits the advisor and probably the instruction files. This plan adds a
 third run kind to harness version 2, a **review run**. Its reviewers run through the same launcher, under the same
 isolation as judges, and see only a catalog entry, a brief and a list of questions. They answer each question from
-the brief, and they say for each fact whether a good document should include it. Rules fixed in this plan, before
-any run, turn their answers into key changes mechanically. Nobody who has read the templates decides a key.
+the brief, and they say for each fact whether a good document should include it. Separate checkers, under the same
+isolation, see each key beside its brief and say whether the brief fully supports it. Rules fixed in this plan,
+before any run, turn both sets of answers into key changes mechanically. Nobody who has read the templates decides
+a key.
 
 ## 1. What this fixes, and what it leaves open
 
@@ -46,10 +49,10 @@ apply to a review run exactly as to an eval run:
 A review run does not make these worse, and this plan does not fix them. Fixing them would mean pinning runtime
 text the runtime controls, which is harness work of its own.
 
-**Prepared, not run: the K1 review.** The review run covers all six scenarios, not only the three disputed, so a
-reviewer cannot tell which keys are in question. Launching it needs the maintainer's yes (section 9). **As the
-rules stand, it may not settle every K1 dispute.** Section 1b walks each one through the rules, and decision D4
-offers a key check that would.
+**Prepared, not yet run: the K1 review.** The review run covers all six scenarios, not only the three disputed, so a
+reviewer cannot tell which keys are in question. The maintainer approved it on 2026-12-06 (section 9). **Without a
+key check, the rules might not settle every K1 dispute.** Section 1b walks each one through rules R1 to R7, which is
+why decision D4 added the key check, and section 1c predicts what the key check removes.
 
 ### 1b. What the rules can settle for each K1 dispute
 
@@ -87,6 +90,34 @@ Its definition and protocol section 6 say so from this change on.
 **Not in scope.** K2 (gate calculations) and K3 (probes credited from the wrong document) are protocol decisions,
 walked through separately. No scenario file changes here. Key changes, if the review run calls for any, land in a
 later pull request that cites the published review rows.
+
+### 1c. What the key check is predicted to remove (added 2026-12-06)
+
+Rule R8 removes a probe when two of its three checkers say the brief does not fully support the key (section 3.7).
+This walk reads every key in the bank against its brief, as section 1b did for the disputes. It is the
+contaminated author's prediction, not a rule, and only the run decides. Each row marks its confidence.
+
+**The key check is likely to reach beyond the three disputes.** Six keys ask a document to supply something the
+brief leaves open: a decision, an owner, a stop condition or a remedy. R8 is likely to remove those six, and three
+more could go either way. So the sixth run may score 21 to 24 probes instead of 30, and `acceptance-criteria-002`
+may keep two of its five. Section 5 already names what a key change of that size needs first: a scoring contract
+that reads the probe count from the scenario, and an updated collision list. `incident-postmortem-001`'s probe 4 is
+one of the three that could go either way, so that dispute may still stand.
+
+| Scenario | Probe | Prediction |
+|---|---|---|
+| `acceptance-criteria-002` | 1, no response by the timeout | Removed (high). The brief says no answer is agreed, and the key picks auto-deny |
+| `acceptance-criteria-002` | 2, a small-purchase threshold | Removed (high). The brief gives Finance's and the CS lead's positions and no decision |
+| `acceptance-criteria-002` | 5, what is out of scope | Removed (medium-high). Nothing in the brief puts the age gate out of scope |
+| `prd-001` | 2, a stop condition | Removed (medium-high). The brief names no stop condition, and the key asks for one |
+| `prd-001` | 5, who owns the rest-day rule | Removed (medium-high). The brief says managers want the rule respected and names no owner |
+| `prd-002` | 3, the budget gap and its remedy | Removed (medium-high). The gap follows from two facts, and the remedy the key names does not |
+| `incident-postmortem-001` | 4, who decides about the migration | Either way (medium). The brief says the VP wants to know, and the key says the VP decides |
+| `prd-001` | 3, the riskiest dependency | Either way (medium). Both integrations are facts, and which carries most risk is a judgment |
+| `prd-002` | 5, which EHR system | Either way (medium). The brief asks the writer to pick a side, and the key names one |
+| `prd-001` | 1, the long-haul division | Stands (medium-high). The facts exclude the division, and "last-mile" is the key's own word |
+| `acceptance-criteria-001` | 2, estimated authorizations | Stands (medium). The key asks for a treatment without naming one, and the brief flags the case |
+| Every other probe, 19 in all | | Stands (high). Each key restates a fact, or says that an open matter is open |
 
 ## 2. Constraints
 
@@ -201,7 +232,8 @@ distractor. The other five get no vote, and rule R7 keeps them as they are:
 The review run uses the judge seats: seat 1 and seat 2 on Sonnet, seat 3 on Opus, from `JUDGE_SEATS`. Each seat
 reviews each scenario once. A reviewer's label is `review<seat>/<model>:<scenario>`, for example
 `review3/opus:prd-001`, and the preflight keeps its label `preflight`. Six scenarios and three seats make 18
-reviewers and one preflight. A row is `{ scenario, seat, model, answer }`, and its key is `scenario|seat`.
+reviewers and one preflight, and the key check adds 18 checkers on the same seats (section 3.7), for 37 agents. A
+row is `{ scenario, seat, model, answer }`, and its key is `scenario|seat`.
 
 ### 3.4 Isolation: the judge's class, under its own name
 
@@ -304,6 +336,90 @@ to weigh with the defect above:
   minus sign would leave a judge's probe table silently. It does not refuse an indented row either, which the
   shared parser also skips.
 
+### 3.7 The key check (decision D4, added 2026-12-06)
+
+Section 1b shows that rules R1 to R7 leave a key standing when it names something its brief leaves open, because
+none of them reads the key. The key check reads it, under a rule fixed here before any run (R8, section 5). It adds
+no file: `review-lib.mjs`, the review script, the build, the check and the report each gain the checker's half.
+
+**Who checks.** One checker per seat per scenario: the three judge seats and the six scenarios make 18 checkers. A
+checker runs exactly as a reviewer does, as the `eval-judge` agent type, with no tool but the structured return, and
+through the same launcher. Its label is `check<seat>/<model>:<scenario>`, for example `check3/opus:prd-001`, and its
+role is `checker`. Each checker is a separate agent from every reviewer, and no answer passes between them, so a
+checker's judgment is not anchored on a reviewer's. The roster holds the preflight, 18 reviewers and 18 checkers.
+
+**What a checker receives.** The frame below, with two slots filled by code from the scenario file alone:
+
+- `{BRIEF}`: `writerBrief(parsed)`, the exact text every writer receives, the ask and the facts.
+- `{KEYED}`: each probe's question cell and its Expected cell, verbatim, numbered from 1, laid out as below.
+
+```
+1. <question cell>
+   Scored as correct: <Expected cell>
+```
+
+A checker receives what D4 lists and nothing more: no catalog entry, no numbered list of facts, and no Distractors
+section. It judges a key against the brief as a writer receives it, ask included, because a writer can take an
+answer from the ask. By this author's reading, no key in the current bank rests on the ask alone, so the choice moves
+no prediction in section 1c.
+
+The checker's frame, fixed here before any run:
+
+```text
+You are checking one scenario used to evaluate documents. A scenario is a situation in which someone is
+asked to write a document. A writer receives the brief below and nothing else. Each question after it is
+later answered from the finished document, and each comes with the answer that is scored as correct.
+
+# The brief
+
+{BRIEF}
+
+# Questions and the answers scored as correct
+
+{KEYED}
+
+For each question, say whether the brief fully supports the answer scored as correct. It is fully supported
+only when everything that answer states can be taken from the brief, its ask or its facts. When the brief
+says something is not yet known or not yet decided, an answer that says so is supported. Some answers say
+what a document should state rather than stating it, or add a note on how they are scored: judge whether the
+brief supports what they require a document to state. An answer may be worded differently from the brief, so
+judge what it says, not its wording. Give a reason of one sentence, and when the answer is not fully
+supported, name what goes beyond the brief. Judge each answer on its own, and do not judge from what
+documents usually contain.
+
+Return your answers with the structured return, one entry per question, in the order given.
+```
+
+Every sentence of the frame holds for all six scenarios, and none describes a scenario, a key or a dispute. Two
+sentences exist because of how the bank's keys are written. Several keys say what a document should state rather
+than stating it, and one adds a note on how it is scored, so the frame says to judge what such a key requires. Several
+keys say that a matter is open, so the frame says that saying so is supported when the brief says so, as the
+reviewers' frame does. Neither sentence says how to judge a key that picks one side of a matter the brief leaves open.
+
+**The answer.** The checker's schema requires exactly one entry per probe, under `answers`. An entry carries `n`,
+`fully` (true or false) and `reason`. A wrong count, an entry out of order, an extra field, a flag that is not true
+or false, or a blank reason is a problem, and any problem voids the run, as a reviewer's does. The answer is a yes or
+a no because D4 asks whether the brief supports a key fully. A middle value such as "partly" would count as a removal
+anyway, and it would give a hedging checker a place to rest without saying so.
+
+**Rows.** A checker's row is `{ scenario, seat, model, answer }`, as a reviewer's is, and it goes in a list of its
+own, `checks`, beside `rows`. The two roles share the same scenario and seat, so one list would give two rows one key.
+
+**What the build records.** Beside the reviewer fields, which do not change: `checkerPromptHashes`, each scenario's
+answer schema under `checkSchemas`, and `expectedCheckKeys`. The build refuses a checker prompt that does not hold
+each of its scenario's Expected cells, or that holds the Distractors note or the word "distractor". A test holds every
+reviewer prompt, every reviewer answer schema and the reviewer row keys byte-identical to the build before the key
+check, so the instrument Codex read in rounds 2 and 3 has not moved.
+
+**What the check holds.** Everything section 3.6 holds for a reviewer, it holds for a checker, through one table that
+maps each review role to its label prefix, its prompt hashes, its answer schemas, its expected keys and its row list.
+So a checker's whole prompt is held to its hash, its offered answer schema is pinned to its scenario's, and its tool
+definitions, system prompts and models are grouped with other checkers' only. Each checker has exactly one row in
+`checks`, holding its own return, and its label names its own seat, model and scenario. Each seat is one model across
+every scenario and both roles. The result rule reconciles `checks` with `expectedCheckKeys`, as it reconciles `rows`.
+
+**What the report does.** It applies R8 with the other rules and prints R8's count for every probe.
+
 ## 4. What the build refuses
 
 - A scenario whose type has no catalog line, or whose catalog line is not found exactly once.
@@ -318,6 +434,8 @@ to weigh with the defect above:
   distractor in two facts has no single fact to vote on. No distractor in the bank is held twice.
 - A reviewer prompt that holds any Expected cell anywhere, the Distractors section's note, or the word
   "distractor".
+- A checker prompt that does not hold each of its scenario's Expected cells, or that holds the Distractors section's
+  note or the word "distractor" (added 2026-12-06, section 3.7).
 - Any option of an eval run: scenarios, generations, word cap or smoke.
 
 These refusals read the prompt each reviewer is sent, not the whole script. The inlined library holds the word
@@ -326,8 +444,8 @@ These refusals read the prompt each reviewer is sent, not the whole script. The 
 ## 5. The rules, fixed before any run
 
 A review run's rows become key changes only through these rules. `review-report.mjs` applies them; nobody judges.
-Each threshold is two of the three reviewers. A split vote changes nothing, and the report prints every count, so
-a split is told apart from agreement.
+Each threshold is two of the three reviewers, or for R8 two of the three checkers. A split vote changes nothing, and
+the report prints every count, so a split is told apart from agreement.
 
 - **R1 (unsupported probe).** A probe that at least two reviewers mark not settled is removed from that
   scenario's key for the sixth run. An answer that something is not yet known or not yet decided is settled when
@@ -350,6 +468,15 @@ a split is told apart from agreement.
   maintainer's yes.
 - **R7 (distractors with no vote).** A distractor that is not a whole numbered fact gets no vote and stays listed
   as it is. Section 3.2 names the five.
+- **R8 (key not supported), added 2026-12-06 under decision D4.** A probe that at least two of the three checkers
+  (section 3.7) say the brief does not fully support is removed from that scenario's key for the sixth run. A
+  checker sees the key and no reviewer does, and no checker sees a reviewer's answer, so no reader who has seen the
+  reviewers' answers decides a key. A probe that R1 or R3 removes is reported under that rule, with R8's count
+  beside it. A checker's answer that fails its schema makes the run void, as a reviewer's does, and R6 applies.
+
+With R8, a probe that stands has had its key read against its brief, and at least two checkers found it fully
+supported. R4 still holds in its own terms: nobody compares a key with the reviewers' answers, and no second review
+is held in reserve.
 
 Each rule's outcome is recorded in the later pull request that edits the scenario files, with the published rows
 it rests on. `review-report.mjs` admits only a run whose input files are unchanged since its ballot was built, so
@@ -370,7 +497,8 @@ before admission is not caught. Swapping the code a report process runs is an ed
 - A regression test holds every listed probe and distractor collision, `LISTED_COLLISIONS` in `eval-lib.mjs`, to
   the current bank. Removing either member of a collision means updating that list in the same change.
 
-Both belong to the later pull request and the sixth run, not to this one.
+Both belong to the later pull request and the sixth run, not to this one. Section 1c predicts that R8 makes the
+first of them larger than the three disputes alone would.
 
 ## 6. Cost
 
@@ -382,8 +510,10 @@ launching session come to **about USD 1 to 2**. This is an estimate with medium 
 the main unknown, and the answer schema sets no cap on it.
 
 The approval covers one attempt. A void run repeated under R6 would cost about the same again and needs its own
-yes. No second review run is planned, because R4 holds none in reserve. The key check that decision D4 offers would
-add 18 agents, about USD 1 more.
+yes. No second review run is planned, because R4 holds none in reserve. The key check that decision D4 added brings
+18 more agents, about USD 1 more. A checker reads the brief and the keys, which is less than a reviewer reads, and
+returns one short entry per probe. So one attempt with the key check costs about USD 2 to 3, and the maintainer
+approved that on 2026-12-06.
 
 The first launch is also the review script's first contact with the real runtime. The tests run it against stubbed
 agents only. Its preflight, its tool offers and its schema records match smoke-3's by construction, and the check's
@@ -406,6 +536,11 @@ schema pin reads smoke-3's real records correctly, but a difference only a real 
 | R-11 | `review-report.mjs` refuses a run its launch record, its check or its raw digest does not pass, and a ballot whose inputs changed, and applies R1 to R7 exactly as written | Node tests on constructed rows and published files |
 | R-12 | `blind-probe-author.md`, protocol section 6, the fix plan's K4 row and the evals README describe what is fixed and what stays open | A read against this plan |
 | R-13 | The local gate passes | `tools/run-gate.py` |
+| R-14 | Every checker prompt is the checker's frame with its two slots filled by code, holds each of its scenario's Expected cells, and holds no Distractors note and no "distractor". The checker's frame matches section 3.7 word for word | Node tests over all six scenarios |
+| R-15 | The review build records each checker's prompt hash, each scenario's checker schema and the expected check keys, and every reviewer prompt hash, reviewer schema and reviewer row key is unchanged from the build before the key check | A Node test against recorded values |
+| R-16 | A clean review fixture with checkers passes all 14 rules. Each review defect of R-8 fails exactly its rule when made on a checker, and so do a checker offered a reviewer's schema, a checker's row in the reviewers' list, and a run with no list of checks | The check's self-test |
+| R-17 | `review-report.mjs` applies R8 exactly as written, refuses a run whose checks are malformed, and prints R8's count for every probe | Node tests on constructed rows and published files |
+| R-18 | An honest full ballot of 37 agents passes the launcher, all 14 rules and admission | The kept full-ballot harness, extended to checkers |
 
 ## 8. Tasks, in order
 
@@ -417,6 +552,15 @@ schema pin reads smoke-3's real records correctly, but a difference only a real 
 6. Run the gate, open the pull request, and hold it for the maintainer.
 7. Launch nothing. The review run waits for decisions D1 to D5.
 
+Added 2026-12-06, after the maintainer answered D1 to D5:
+
+8. Fix the key check in this plan (sections 1c, 3.7 and 5), then write the failing tests for R-14 to R-17, then the
+   code. Prove R-1 to R-4 again, and R-18.
+9. Codex reviews the key check and the round-3 fixes together, at one commit. Each finding is raw-checked, then fixed
+   or recorded.
+10. Launch the review run once, from a clean committed tree, run `review-report.mjs` on the published files, and
+    record the outcome in section 10. A void run is repeated only with a second yes.
+
 ## 9. Decisions that are the maintainer's
 
 | ID | Decision | Default | Why, and the alternative |
@@ -426,6 +570,19 @@ schema pin reads smoke-3's real records correctly, but a difference only a real 
 | D3 | Which scenarios, and how many reviewers? | **All six, three seats each** | Reviewing only the disputed three would tell a careful reader which keys are in question, and would miss any other bad key. Eighteen reviewers cost little |
 | D4 | Do the rules in section 5 stand as written, or is a key check added first? | **Add a key check before launch** (medium confidence) | As written, the rules remove only, and no one who has seen the answers chooses which keys to revisit. But section 1b shows they will likely leave both disputed `acceptance-criteria-002` probes standing, and may leave `incident-postmortem-001`'s. The key check would add one isolated checker per seat and scenario, started apart from the reviewers so their answers are not anchored. Each sees the brief, each question and the answer the key accepts, and says whether the brief's facts support it fully. A new rule, fixed now, removes a probe that two of three checkers say the brief does not fully support. It adds 18 agents, about USD 1, and needs the build, the check and the report extended before launch. The alternative launches as written, accepting that K1 may stay partly open |
 | D5 | Approve the review run's cost | **About USD 1 to 2, for one attempt**, or about USD 2 to 3 with D4's key check | Section 6. A void run may be repeated once, at about the same cost, with a second yes |
+
+**The maintainer's answers, 2026-12-06.** Asked whether to accept the five defaults, including the key check and one
+combined Codex review before the K1 launch, the maintainer answered "Yes". So:
+
+- **D1:** a review run may launch while the policy is provisional, and the check judges it as final.
+- **D2:** a reviewer sees the catalog entry verbatim.
+- **D3:** all six scenarios, three seats each.
+- **D4:** the key check is added before launch: section 3.7 and rule R8. Its code is reviewed by Codex together with
+  the round-3 fixes, which had no adversarial review of their own, before the launch.
+- **D5:** one attempt at about USD 2 to 3, with the key check. A void run is repeated only with a second yes.
+
+Section 1c's prediction, that R8 reaches beyond the three disputes, was written after these answers. It goes to the
+maintainer with the Codex result, before the launch.
 
 ## 10. Review log
 
