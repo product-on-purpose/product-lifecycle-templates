@@ -232,7 +232,9 @@ as final. This exemption is decision D1, and the code that grants it is held wit
 
 The launcher checks the working tree before it builds. A scenario changed between that check and the build would
 reach the reviewers, so a review build whose record says it read uncommitted changes is refused before anything is
-reserved or launched.
+reserved or launched. A file edited only while the build read it, and restored before that check, would still pass
+it. So the build also holds each input it read to the file at the commit it names, and records `inputsCommitted`.
+The launcher refuses a review build where any input differs (added 2026-12-05, after Codex's third review).
 
 ### 3.6 The check's review branch
 
@@ -247,19 +249,29 @@ The check reads the build record before it decides how to judge the policy. When
   holds every answer schema a reviewer was offered to the build's `reviewSchemas` entry for that reviewer's
   scenario, compared as JSON. Each wire request and each prompt snapshot must carry the schema in its own place,
   so a snapshot cannot stand in for a wire request that sent none. Every wire request of one reviewer must offer
-  the same tool definitions, because the group comparison reads them as a set and loses their order.
+  the same tool definitions, because the group comparison reads them as a set and loses their order. Each wire
+  request must offer every tool as a whole definition, with its name, description and input schema, as every smoke-3
+  entry does. So a request cannot name the answer tool alone and leave its schema to the snapshot. Each tool must
+  carry one description across a reviewer's wire requests and snapshots.
 - The models rule holds a reviewer to its seat's family, as for a judge, and groups reviewers apart from judges.
 - **Each vote is its own.** A row key names only a scenario and a seat. So two seats' answers could be swapped, or
   one copied into another's row, with every key intact. Every rostered reviewer must therefore have exactly one
   row. That row holds only `scenario`, `seat`, `model` and `answer`, names the reviewer's model, and holds the
   answer the journal says that reviewer returned. Each reviewer's label must name its own seat, model and
-  scenario, and each seat must be one model across every scenario. Seats, rows and returns compare as JSON, so a
-  seat of `"1"` is not the seat 1 and a flag of `1` is not `true`.
+  scenario, and each seat must be one model across every scenario. Seats, rows, returns, the recorded answer and
+  the raw file compare as JSON, so a seat of `"1"` is not the seat 1 and a flag of `1` is not `true`. A whole
+  number reads as JavaScript reads it, so `1.0` is `1`, because an honest encoder may write either.
 - **Each transcript is its own reviewer's.** Every record in a reviewer's transcript must name that reviewer as
-  its agent, as the runtime stamps every record, and no record id may appear twice across the run. So a transcript
-  copied from another seat's shows. The transcript's own description must match the label the journal started it
-  under. The roster's reviewers must be the ones the build computed prompts for, and must hold exactly the rows the
-  build expects, so a reviewer dropped from the roster cannot leave its row behind.
+  its agent, as the runtime stamps every record, and no record id may appear twice across the run. Every record but
+  a wire request's must carry a record id, as every smoke-3 record does, and each response id and call id must
+  belong to one transcript. So a transcript copied from another seat's shows, even with its record ids emptied. A
+  copier who renames every id still passes, and section 10's stop rule records that limit. The transcript's own
+  description must match the label the journal started it under. The roster's reviewers must be the ones the build
+  computed prompts for, and must hold exactly the rows the build expects, so a reviewer dropped from the roster
+  cannot leave its row behind.
+- **The run's inputs are its build's.** The run's `meta.inputDigests` and `meta.build` must equal the ones its build
+  embedded, so an edited workflow result cannot carry votes cast on other inputs. A route that also rewrites the
+  build record edits two records, which is inside the stated limit.
 - Every other rule applies unchanged.
 
 A build record with no `kind` is checked as an eval run, so every existing report is unchanged. A build record
@@ -274,18 +286,23 @@ eval fixture, with one judge on each kind of panel, fails exactly the tools rule
 design: set the schema aside and pin each judge's to its panel. That changes how eval runs are checked, so it is the
 maintainer's decision, and a sixth run needs it.
 
-**Eval-side analogues of Codex's second review, recorded and not fixed here.** Codex's second review found gaps in
-the review branch, and section 10 records the fixes. Each fix applies to review runs only, because this change
-leaves the eval check as it was. The same gaps exist on the eval side and are the maintainer's to weigh with the
-defect above:
+**Eval-side analogues of Codex's second and third reviews, recorded and not fixed here.** Codex's second and third
+reviews found gaps in the review branch, and section 10 records the fixes. Each fix applies to review runs only,
+because this change leaves the eval check as it was. The same gaps exist on the eval side and are the maintainer's
+to weigh with the defect above:
 
-- The eval check does not require each record to name its transcript's agent, so a judge's transcript copied into
-  another judge's file would pass. Judges' rows are not tied to their own returns at all.
-- It compares an agent's tool definitions as a set, so their order across requests is not checked.
+- The eval check does not require each record to name its transcript's agent, or to carry a record id, and it does
+  not tie a response id or a call id to one transcript. So a judge's transcript copied into another judge's file
+  would pass. Judges' rows are not tied to their own returns at all.
+- It compares an agent's tool definitions as a set, so their order across requests is not checked. It does not
+  require a wire request to offer whole definitions, or a tool to keep one description.
 - It compares returns with Python's `==`, which holds `1` equal to `true`.
-- The eval launcher does not refuse a build whose record says it read uncommitted changes.
+- It does not hold a run's input digests and build record to the ones its build embedded.
+- The eval launcher does not refuse a build whose record says it read uncommitted changes, and the eval build does
+  not hold its inputs to the committed files.
 - The eval build's probe check does not count rows with a strict divider test, so a question starting with a
-  minus sign would leave a judge's probe table silently.
+  minus sign would leave a judge's probe table silently. It does not refuse an indented row either, which the
+  shared parser also skips.
 
 ## 4. What the build refuses
 
@@ -294,7 +311,9 @@ defect above:
 - A probe table whose header is not exactly `| Question | Expected |`, or with a row that does not hold exactly
   two filled cells. The parser reads cell one as the question whatever the heading says, so swapped columns would
   send the key and refuse the question. Rows are counted with a strict divider test, because the shared parser
-  drops a row whose question starts with a minus sign, and the two counts must agree.
+  drops a row whose question starts with a minus sign, and the two counts must agree. Every line of a probe
+  section must be its note, a blank line or a flush-left table row, because the shared parser also skips an
+  indented row and a row without its opening pipe.
 - A distractor held by more than one fact. Rule R2 reads a vote on one fact as a vote on the distractor, and a
   distractor in two facts has no single fact to vote on. No distractor in the bank is held twice.
 - A reviewer prompt that holds any Expected cell anywhere, the Distractors section's note, or the word
@@ -336,9 +355,12 @@ Each rule's outcome is recorded in the later pull request that edits the scenari
 it rests on. `review-report.mjs` admits only a run whose input files are unchanged since its ballot was built, so
 the rules read the facts in the order the reviewers saw them. It takes the input digests and the build record from
 the raw rows, the one file both the launch record and the check hold to a digest, and the launch record must agree
-with them. Every rule in the check report must pass, and both libraries the rules and the parser live in must
-still hash as the ballot's build recorded, so a later threshold cannot decide a ballot cast under an earlier one.
-Each input is read once, and the rules parse the text whose digest was checked.
+with them. Every rule in the check report must pass cleanly, charging no agent and recording no detail, and the
+report's rules may come in any key order. Both copies of the raw digest the check publishes must name the raw rows.
+Both libraries the rules and the parser live in must still hash as the ballot's build recorded, so a later
+threshold cannot decide a ballot cast under an earlier one. Each input is read once, and the rules parse the text
+whose digest was checked. The libraries are hashed on disk, so a report process that imported another version
+before admission is not caught. Swapping the code a report process runs is an edit inside the stated limit.
 
 **What the later key change needs first.** Removing probes changes more than the scenario files:
 
@@ -410,6 +432,12 @@ schema pin reads smoke-3's real records correctly, but a difference only a real 
 The plan and then the code each get an adversarial review by Codex, briefed with the files and what to attack,
 never with a verdict. Every finding is raw-checked against its source before it changes anything here.
 
+**The stop rule, added 2026-12-05 after round 3.** No check here defends against someone who edits two or more of a
+run's records to agree with one another. The check, the launch record and the report all read files on this
+machine, as harness version 2 says of its own check. A finding that needs such an edit is inside that limit. A cheap
+check that makes the edit harder may still be added, and the log calls it raised, not closed. A finding that an
+honest run, or an edit to one record, can reach is fixed with a test that fails first.
+
 ### Codex, round 1, on the plan at `98f61d49` (2026-12-05)
 
 Codex returned seventeen findings in six areas, and verified its own baseline: the six-file diff against `94362b02`
@@ -450,23 +478,65 @@ changed code has a test that failed at `a117cefd` and passes now. The fixes are 
 the September, October and smoke-3 reports stay byte-identical, and section 3.6 lists the eval-side analogues.
 The table splits Codex's first eval-path finding into its two parts, so it has eighteen rows.
 
+*Corrected 2026-12-05: this paragraph and the changelog said fifteen findings were fixed. Codex's third review found
+five of those fixes closed outright, five closed only in part, and five still reachable by a variant. Each row below
+now says which, and round 3 records what changed.*
+
 | Finding | Severity | Verdict | What changed |
 |---|---|---|---|
-| 1. A transcript copied from another seat's passes, so one vote counts twice | High | Confirmed. Every smoke-3 record names its own agent, and no record id repeats | Every record must name its transcript's agent, no record id may appear twice, and each transcript's description must match its journal label |
+| 1. A transcript copied from another seat's passes, so one vote counts twice | High | Confirmed. Every smoke-3 record names its own agent, and no record id repeats | Every record must name its transcript's agent, no record id may appear twice, and each transcript's description must match its journal label. Round 3: still reachable with the copied records' ids emptied |
 | 1. A row passes with no reviewer behind it, once the roster file drops that reviewer | High | Confirmed | The roster's reviewers must be the build's, and must hold exactly the rows the build expects |
-| 1. A seat of `"1"` in roster and row passes, and a row's flag of `1` passes for `true` | Low | Confirmed | Seats must be numbers, and rows and returns compare as JSON |
-| 2. A snapshot's schema covers a wire request that sent none, and a schema's `1` passes for `true` | High | Confirmed | Each record must carry the schema in its own place, and schemas compare as JSON |
-| 2. Reviewers can see tool descriptions in different orders | Medium | Confirmed | Every wire request of one reviewer must offer the same tool definitions |
+| 1. A seat of `"1"` in roster and row passes, and a row's flag of `1` passes for `true` | Low | Confirmed | Seats must be numbers, and rows and returns compare as JSON. Round 3: closed in part, because the recorded answer and the raw file were still compared with Python's `==` |
+| 2. A snapshot's schema covers a wire request that sent none, and a schema's `1` passes for `true` | High | Confirmed | Each record must carry the schema in its own place, and schemas compare as JSON. Round 3: still reachable when a wire request offers the tool by name alone |
+| 2. Reviewers can see tool descriptions in different orders | Medium | Confirmed | Every wire request of one reviewer must offer the same tool definitions. Round 3: still reachable when a wire request and a snapshot describe the tool two ways |
 | 3. A distractor in two facts misplaces R5's report, or stops the report | Medium | Confirmed, on synthetic scenarios. No distractor in the bank is held twice | The map places such a distractor as shared and no longer throws, and the build refuses its scenario. Section 5's rules are unchanged |
-| 3. A blank answer or reason passes, and can remove a probe | Medium | Confirmed | Blank or space-only text is malformed, and the schema asks for at least one character. A reviewer that returns only spaces still voids the run, because the runtime retries an empty string but not one of spaces |
-| 3. The text report prints "two or more" for R3 | Low | Confirmed, against section 5's promise to print every count | It prints the count |
-| 4. An edited launch record can move a vote, or drop the catalog's digest | High | Confirmed | Input digests and the build record come from the raw rows, the launch record must agree, and all seven inputs need a digest |
+| 3. A blank answer or reason passes, and can remove a probe | Medium | Confirmed | Blank or space-only text is malformed, and the schema asks for at least one character. A reviewer that returns only spaces still voids the run, because the runtime retries an empty string but not one of spaces. Round 3: still reachable with a zero-width space |
+| 3. The text report prints "two or more" for R3 | Low | Confirmed, against section 5's promise to print every count | It prints the count. Round 3: closed in part, because a standing probe printed no count |
+| 4. An edited launch record can move a vote, or drop the catalog's digest | High | Confirmed | Input digests and the build record come from the raw rows, the launch record must agree, and all seven inputs need a digest. Round 3: this route is closed, and an edited workflow result was a second route |
 | 4. The report hashes one read of a scenario and parses another | Medium | Confirmed | Each input is read once, and the rules parse the text whose digest was checked |
-| 4. A check report whose verdict says pass while a rule says fail is admitted | Medium | Confirmed | Every rule must pass, and the report must hold the check's 14 rules |
+| 4. A check report whose verdict says pass while a rule says fail is admitted | Medium | Confirmed | Every rule must pass, and the report must hold the check's 14 rules. Round 3: closed in part, because a passing rule could still carry a detail |
 | 4. A byte-order mark added to the raw file is admitted | Low | Confirmed | The raw digest is computed as the check computes it |
 | 5. A legacy report shows a review-shaped label | Low | Confirmed | The label shapes a legacy check shows are the eval shapes again, as at `94362b02` |
 | 5. An eval run reporting `kind: null` now fails | Low | Confirmed, as designed | No change. Section 3.6 holds the kind both ways, and the September, October and smoke-3 reports are unchanged |
 | 5. A new launch's provenance carries a different check digest | Low | Confirmed, as designed | No change. The record hashes the check it ran, and the check changed |
-| 6. A later rules version can decide a published ballot | Medium | Confirmed | The review build embeds both libraries' digests, and the report refuses when either has changed |
-| 6. A question starting with a minus sign leaves the ballot | Medium | Confirmed. The shared parser skips such a row | The build counts rows with a strict divider test and refuses when the counts disagree. `eval-lib.mjs` stays frozen |
-| 6. A review whose build read uncommitted changes can launch | Medium | Confirmed | The launcher refuses such a build before anything is reserved or launched |
+| 6. A later rules version can decide a published ballot | Medium | Confirmed | The review build embeds both libraries' digests, and the report refuses when either has changed. Round 3: closed in part, for a library changed on disk; a report process that imported another version first is inside the stated limit |
+| 6. A question starting with a minus sign leaves the ballot | Medium | Confirmed. The shared parser skips such a row | The build counts rows with a strict divider test and refuses when the counts disagree. `eval-lib.mjs` stays frozen. Round 3: still reachable with an indented row |
+| 6. A review whose build read uncommitted changes can launch | Medium | Confirmed | The launcher refuses such a build before anything is reserved or launched. Round 3: closed in part, because a file edited only while the build read it still reached launch |
+
+### Codex, round 3, on the fixes at `abba3159` (2026-12-05)
+
+Codex reviewed the round-2 fixes and again advised holding the launch. Of the fifteen fixes, five held, five were
+closed only in part, and five could be reached by a variant. It also found one new high route, two ways an honest
+run could fail, and three eval-path differences. Each claim was raw-checked against the code it cites, and every one
+held. The record shapes each new check expects come from smoke-3's eleven real transcripts: every record but a wire
+request's carries an id, every wire definition holds a name, a description and an input schema, each tool keeps one
+description across a transcript, and no response or call id repeats across transcripts. The fixes follow the stop
+rule above. They are in `8df030ea` (the check) and `15ac7884` (the rules, the report, the build and the launcher),
+each with a test that failed at `abba3159`. The six frozen files still diff empty against `94362b02`, and the
+September, October and smoke-3 check reports are still byte-identical.
+
+Codex's full-ballot harness was rerun at `15ac7884`. It builds the real six-scenario ballot, records 19 synthetic
+transcripts in smoke-3's shapes, and runs the real launcher, check and report. The honest run passes all 14 rules,
+is published and admitted, and its decisions follow the votes. Codex's copied-vote variant is now void. No review
+run has been recorded, so these shapes are smoke-3's judges', not a reviewer's. These fixes have had no adversarial
+review of their own.
+
+| Finding | Severity | Verdict | What changed |
+|---|---|---|---|
+| 1. A copied answer passes once its records' ids are emptied | High | Confirmed by the self-test and the full-ballot harness | Every record but a wire request's must carry a record id, and each response id and call id must belong to one transcript. Raised, not closed: a copier who renames every field still passes, which is inside the stated limit |
+| 1. A recorded answer of `0` passes for `false`, and a raw file's `1` for `true` | Low | Confirmed | The recorded answer and the raw file compare with their sources as JSON |
+| 1. A wire request offering the answer tool by name alone passes, and its snapshot supplies the schema | High | Confirmed | A reviewer's wire request must offer each tool as a whole definition, as every smoke-3 entry is |
+| 1. A wire request and a snapshot that describe the tool two ways compare alike across reviewers | Medium | Confirmed | Each tool must carry one description across a review agent's wire requests and snapshots |
+| 1. A zero-width space passes as an answer or a reason | Medium | Confirmed | Text made only of whitespace, separators, and format or control characters is blank |
+| 1. A standing probe with one dissent prints as one with none | Low | Confirmed | A standing probe prints both of its counts |
+| 1. A rule that passed while charging an agent and recording a detail is admitted | Medium | Confirmed | A passing rule must charge no agent and record no detail |
+| 1. A report process that imported another rules version first decides the ballot | Medium | Confirmed by Codex's execution | No change. Swapping the code a report process runs is an edit inside the stated limit. Section 5 records it |
+| 1. An indented probe row leaves the ballot | Medium | Confirmed | Every probe-section line must be the note, a blank line or a flush-left table row |
+| 1. A file edited only while the build read it reaches launch | Medium | Confirmed | The build holds each input to the committed file and records `inputsCommitted`, and the launcher refuses a build where one differs |
+| 2. An honest number spelled `1.0` fails the roster or tools rule | Medium | Confirmed for equivalent encodings; whether the runtime ever writes `1.0` is unverified | Comparisons read a whole number as JavaScript does, so `1.0` is `1`, while `true` stays apart from `1` |
+| 2. A check report whose rules are in another key order is refused | Low | Confirmed | Admission reads the rules in any order and refuses an unknown one |
+| 3. An eval run now hashes its wire tool definitions twice | Low | Confirmed; report bytes unchanged | That hashing runs on review runs only |
+| 3. A `kind: null` in an eval check report, launch record or build now fails | Low | Confirmed, as designed | No change. The kind is held both ways, as section 3.6 says, and round 2's row records the same guard |
+| 3. The launcher's provisional-policy refusal now names review runs | Low | Confirmed by trace | No change. Both versions refuse before launch |
+| 4. An edited workflow result moves a vote, with the check passing against the original build | High | Confirmed | The check holds the run's `meta.inputDigests` and `meta.build` to the ones its build embedded. A route that also edits the build record is inside the stated limit |
+| 4. A check report's second copy of the raw digest is not read | Low | Confirmed | Both copies must name the raw rows |
