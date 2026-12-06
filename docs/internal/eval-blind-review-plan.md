@@ -47,7 +47,35 @@ A review run does not make these worse, and this plan does not fix them. Fixing 
 text the runtime controls, which is harness work of its own.
 
 **Prepared, not run: the K1 review.** The review run covers all six scenarios, not only the three disputed, so a
-reviewer cannot tell which keys are in question. Launching it needs the maintainer's yes (section 9).
+reviewer cannot tell which keys are in question. Launching it needs the maintainer's yes (section 9). **As the
+rules stand, it may not settle every K1 dispute.** Section 1b walks each one through the rules, and decision D4
+offers a key check that would.
+
+### 1b. What the rules can settle for each K1 dispute
+
+This walk reads the disputes as the harness fix plan's section 2 states them, and each scenario's facts and
+distractor list. It predicts how reviewers will answer, so it is an inference, with the confidence marked.
+
+- **`prd-001`, probe 1 (is the long-haul division in scope?) against distractor fact 8 (the long-haul
+  division).** Likely settled either way (medium-high confidence). Two settled reviewers who cite fact 8 remove
+  the probe under R3. Two `include` votes on fact 8 remove the distractor under R2. Either ends the collision. It
+  stays open only if neither happens, which needs two reviewers to answer without citing the only fact about it.
+- **`incident-postmortem-001`, probe 4 (who decides whether the migration timeline changes?) against distractor
+  fact 9 (the migration).** May stay open (medium confidence). Fact 11 says the VP of Payments Ops *wants to know*
+  within 48 hours. A reviewer who answers "the VP, within 48 hours" from fact 11 alone cites no distractor, so R3
+  does not fire. If fact 9 also keeps its distractor place, the probe stands, still colliding. Two reviewers who
+  mark it not settled, because the brief never says who decides, remove it under R1. The key's word "decides" is
+  never compared with the answers, under R4.
+- **`acceptance-criteria-002`, probes 1 and 2 (what happens on no response, and is there a small-purchase
+  threshold?).** Likely stays open (high confidence). Facts 2, 3 and 5 say both are undecided. The frame tells a
+  reviewer that "not yet decided" is a settled answer when the facts say so, which Codex's finding 2b asked for.
+  So two faithful reviewers answer "settled: not yet decided", cite ordinary facts, and no rule fires. Both probes
+  then stand, with keys that name one decision.
+
+The frame change and R4 were each right alone: the first keeps a valid "cause unconfirmed" probe from being
+removed, and the second keeps a reader who has seen the answers from choosing which keys to revisit. Together they
+leave a key that names a decision the brief leaves open with nothing to remove it. Only a rule that reads the key
+can. Decision D4 offers one, fixed before any run.
 
 **Left open: a web-enabled blind author (K4b).** The `blind-probe-author` agent authors held-out criteria with
 WebSearch and WebFetch. A tool-less reviewer cannot replace it, and this plan does not isolate it. Two things keep
@@ -105,8 +133,8 @@ from files, with no hand-written text:
   only. The code sends it verbatim until D2 is answered.
 - `{BRIEF}`: `writerBrief(parsed)`, the exact text every writer receives.
 - `{QUESTIONS}`: each probe's question cell, verbatim, numbered from 1. No Expected cell.
-- `{FACTS}`: each bullet under "What you know", verbatim, numbered from 1. Distractors are already among these
-  bullets, and nothing marks them.
+- `{FACTS}`: each bullet under "What you know", verbatim, numbered from 1. Twelve of the 17 distractors are
+  whole bullets here, and nothing marks them. The other five are covered below.
 
 The frame, fixed here before any run:
 
@@ -300,7 +328,12 @@ launching session come to **about USD 1 to 2**. This is an estimate with medium 
 the main unknown, and the answer schema sets no cap on it.
 
 The approval covers one attempt. A void run repeated under R6 would cost about the same again and needs its own
-yes. No second review run is planned, because R4 holds none in reserve.
+yes. No second review run is planned, because R4 holds none in reserve. The key check that decision D4 offers would
+add 18 agents, about USD 1 more.
+
+The first launch is also the review script's first contact with the real runtime. The tests run it against stubbed
+agents only. Its preflight, its tool offers and its schema records match smoke-3's by construction, and the check's
+schema pin reads smoke-3's real records correctly, but a difference only a real run shows would void the attempt.
 
 ## 7. Acceptance criteria
 
@@ -337,8 +370,8 @@ yes. No second review run is planned, because R4 holds none in reserve.
 | D1 | May a review run launch while the policy is provisional? | **Yes, judged as final** | K1 needs the review before the flag can clear, and the flag waits on K1, so without this neither moves. A review run is not a measured run, and judging it as final makes each recorded difference a failure. The alternative is clearing the flag first, against Codex's fifth-review advice. `launch.json`'s note still says only a smoke run may launch. It stays unchanged, because editing it would void the smoke run's pass, and the edit that clears the flag should correct it |
 | D2 | How much of the catalog entry does a reviewer see? | **The entry verbatim** | Section 8 of the fix plan gives the reviewer "the catalog entry", and protocol section 6 gave scenario authors the same. Its `typical_sections`, `methodology` and `notes` fields describe what such documents usually hold, and for a PRD they name non-goals, which bears on the long-haul distractor in `prd-001`. The alternatives are the entry without `typical_sections`, which leaves the other two fields, or the entry's name and purpose only, which removes every such cue but tells the reviewer less than the scenario's author knew. The code sends the entry verbatim until this is answered |
 | D3 | Which scenarios, and how many reviewers? | **All six, three seats each** | Reviewing only the disputed three would tell a careful reader which keys are in question, and would miss any other bad key. Eighteen reviewers cost little |
-| D4 | Do the rules in section 5 stand as written? | **Yes: removal only, and surviving keys stand unadjudicated** | They remove credit or penalty the brief does not support and add none, which keeps the sixth run as close as possible to the instrument the earlier runs used. Under R4, no one who has seen the answers chooses which keys to revisit. The alternative fixes a comparison of every surviving key now, with its own frame and decision rule, before this run |
-| D5 | Approve the review run's cost | **About USD 1 to 2, for one attempt** | Section 6. A void run may be repeated once, at about the same cost, with a second yes |
+| D4 | Do the rules in section 5 stand as written, or is a key check added first? | **Add a key check before launch** (medium confidence) | As written, the rules remove only, and no one who has seen the answers chooses which keys to revisit. But section 1b shows they will likely leave both disputed `acceptance-criteria-002` probes standing, and may leave `incident-postmortem-001`'s. The key check would add one isolated checker per seat and scenario, started apart from the reviewers so their answers are not anchored. Each sees the brief, each question and the answer the key accepts, and says whether the brief's facts support it fully. A new rule, fixed now, removes a probe that two of three checkers say the brief does not fully support. It adds 18 agents, about USD 1, and needs the build, the check and the report extended before launch. The alternative launches as written, accepting that K1 may stay partly open |
+| D5 | Approve the review run's cost | **About USD 1 to 2, for one attempt**, or about USD 2 to 3 with D4's key check | Section 6. A void run may be repeated once, at about the same cost, with a second yes |
 
 ## 10. Review log
 
@@ -355,7 +388,7 @@ they sit in the ask, which every writer receives.
 | Finding | Verdict | What changed |
 |---|---|---|
 | 1a. Runtime text common to a group, a rejected return's error text and the date attachment's rendered text all pass the check | Confirmed, and already recorded as limits of version 2 | Section 1 narrows the isolation claim, section 1a lists the three limits, and each reviewer's answer schema is pinned |
-| 1b. A reviewer can borrow the judge's policy entries, if the model groups key on role and requested family | Confirmed | Done as advised (section 3.4) |
+| 1b. A reviewer can borrow the judge's policy entries, if the model groups key on role and requested family, and the roster should be validated against the fixed seat map | Confirmed | Done as advised (section 3.4), except the seat map itself. The check holds each label to its roster entry and each seat to one model across scenarios. It does not hold seat 3 to Opus, because the seat map lives in the library the script inlines, and the script's hash is checked |
 | 1c. Answer schemas of different lengths would fail a clean review's tool group | Confirmed against the smoke-3 records | Set aside in the group and pinned per scenario (section 3.6). The same defect exists for eval judges, and section 3.6 reports it |
 | 2a. Five of 17 distractors are not a whole numbered fact | Confirmed: 12 of 17 are | Rule R7 gives those five no vote (section 3.2) |
 | 2b. "Settled" could be read as "the cause is known" | Confirmed as a risk | The frame now says an answer that something is unknown or undecided is settled when the facts say so |
@@ -365,7 +398,7 @@ they sit in the ask, which every writer receives.
 | 3a. The review exemption could launch an eval build | Not reachable: one flag chooses the guard, the builder and the output folder | Tests cover the command line and a direct call |
 | 3b. Final enforcement must precede the parent check, and the kind must be held both ways | Confirmed | Done. A build naming an unknown kind fails, and a kind-stripped review build fails as an eval run |
 | 4a. R3's "every cited fact" test fails on one ordinary citation and passes on empty cites | Confirmed | R3 needs one surviving distractor among the cites of two settled reviewers, and cites name only the facts an answer cannot be given without |
-| 4b. R4 let the maintainer choose which keys to revisit after reading the answers | Confirmed | Surviving probes are now marked not adjudicated, with no comparison held in reserve |
+| 4b. R4 let the maintainer choose which keys to revisit after reading the answers | Confirmed | Surviving probes are now marked not adjudicated, with no comparison held in reserve. Section 1b found that this, with 2b's fix, leaves some K1 keys with no rule to remove them, so decision D4 offers a key check fixed before the run |
 | 4c. Entries out of order, and void-run messages that could quote an answer | Confirmed | Entries must be numbered in order, and a problem never quotes a value |
 | 5a. Inlining the library puts the word "distractor" in the script | Confirmed, not a defect | The refusals read the reviewer-visible prompt only (section 4) |
 | 5b. A later key change breaks the five-probe contract and the collision list | Confirmed | Section 5 names both as dependencies of the later pull request |

@@ -635,6 +635,14 @@ test('R-10: analyze refuses a review file, and a review check report or provenan
     let r = analyze([rawPath])
     assert.equal(r.status, 1)
     assert.match(r.stderr, /"review" run, which measures nothing/)
+    // The same file with a passing, final, measured check report and provenance beside it is refused for the same
+    // reason, so no unrelated rejection can make this test pass.
+    const reviewSha = sha(JSON.stringify(review, null, 2) + '\n')
+    writeFileSync(join(root, '2027-01-15_r_check.json'), JSON.stringify({ verdict: 'pass', policyProvisional: false, smoke: false, rawSha256: reviewSha }), 'utf8')
+    writeFileSync(join(root, '2027-01-15_r_provenance.json'), JSON.stringify({ verdict: 'pass', policyProvisional: false, build: { smoke: false }, rawSha256: reviewSha }), 'utf8')
+    r = analyze([rawPath])
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /"review" run, which measures nothing/)
 
     const rawText = JSON.stringify(v2Rows(), null, 2) + '\n'
     writeFileSync(rawPath, rawText, 'utf8')
