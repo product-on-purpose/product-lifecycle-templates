@@ -1140,7 +1140,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     # Records are read by their type, so an assistant record whose message is the user's would carry a
                     # message the agent received past every rule that reads messages (Codex R4). Every record of
                     # smoke-2's and smoke-3's 22 transcripts has a message role equal to its type.
-                    rep.fail("extra-messages", "%s holds a %s record whose message has the role %s" % (label, rtype, shown_word(message_of(rec).get("role"))))
+                    rep.fail("extra-messages", "%s has a record of type %s whose message has the role %s" % (label, rtype, shown_word(message_of(rec).get("role"))))
             if rtype not in record_types:
                 rep.fail("extra-messages", "%s has a record of type %s" % (label, shown_word(rtype)))
             if has_key(rec, "advisorModel"):
