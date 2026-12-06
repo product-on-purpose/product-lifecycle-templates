@@ -2,7 +2,7 @@
 // what-it-does: proves what each reviewer is sent and that no answer key reaches it, that the review build is
 //               deterministic and leaves an eval build's bytes alone, that the built review script runs end to end
 //               against stubbed agents, and that the rules turn reviews into key changes exactly as written
-// why:          the acceptance criteria in docs/internal/eval-blind-review-plan.md section 7, R-5 to R-11
+// why:          the acceptance criteria in docs/internal/eval-blind-review-plan.md section 7, R-5 to R-11 and R-14 to R-17
 // used-by:      CI step "Eval harness self-tests"
 
 import { test } from 'node:test'
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import * as lib from './eval-lib.mjs'
 import * as rlib from './review-lib.mjs'
-import { buildReview, buildReviewInputs, buildRun, checkProbeColumns, REPO } from './build-run.mjs'
+import { assertCheckerPrompt, buildReview, buildReviewInputs, buildRun, checkProbeColumns, REPO } from './build-run.mjs'
 import { admit, renderReport, reviewReport, CHECK_RULES } from './review-report.mjs'
 
 const read = (p) => lib.normalizeEol(readFileSync(join(REPO, p), 'utf8'))
@@ -91,9 +91,13 @@ test('R-5: no reviewer prompt holds an expected answer, the distractor note or t
     assert.equal(s.questions, lib.probeRows(p).length)
     assert.equal(s.facts, rlib.briefFacts(p).length)
   }
-  const embedded = JSON.stringify(inputs)
-  assert.ok(!/distractor/i.test(embedded))
-  assert.ok(!/Expected/.test(embedded.replace(/Schema per item[^"]*/g, '')), 'no Expected column reaches the inputs')
+  // The checker prompts hold the keys by design (plan section 3.7). Everything else the inputs carry holds none.
+  const embedded = JSON.stringify(inputs.scenarios.map((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'checkPrompt'))))
+  assert.ok(!/distractor/i.test(JSON.stringify(inputs)))
+  assert.ok(!/Expected/.test(embedded.replace(/Schema per item[^"]*/g, '')), 'no Expected column reaches the reviewer inputs')
+  for (const s of inputs.scenarios) {
+    for (const row of lib.probeRows(scenario(s.id))) assert.ok(embedded.indexOf(JSON.stringify(row.expected).slice(1, -1)) < 0, s.id + ' carries a key outside its checker prompt')
+  }
 })
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -108,7 +112,8 @@ test('R-6: the review build records its kind, roster, prompt hashes, row keys an
   assert.equal(r.scriptSha256, nodeSha(built.script))
   assert.equal(r.policySha256, nodeSha(read('evals/harness/launch.json')))
   assert.equal(r.preflightPromptSha256, nodeSha(lib.PREFLIGHT_PROMPT))
-  assert.equal(built.roster.length, 1 + lib.SCENARIO_BANK.length * lib.JUDGE_SEATS.length)
+  // The preflight, one reviewer and one checker per seat per scenario (plan sections 3.3 and 3.7).
+  assert.equal(built.roster.length, 1 + 2 * lib.SCENARIO_BANK.length * lib.JUDGE_SEATS.length)
   assert.equal(r.rosterSize, built.roster.length)
   const reviewers = built.roster.filter((e) => e.role === 'reviewer')
   assert.equal(Object.keys(r.reviewerPromptHashes).length, reviewers.length)
@@ -188,12 +193,21 @@ async function runBuilt(script, agentImpl) {
   return { result: result, sent: sent }
 }
 
+// A checker's answer: one entry per probe, each fully supported unless its number is listed.
+function checkAnswerFor(nQ, notFully) {
+  const no = new Set(notFully || [])
+  return { answers: Array.from({ length: nQ }, (_, i) => ({ n: i + 1, fully: !no.has(i + 1), reason: no.has(i + 1) ? 'it names more than the brief gives' : 'the brief states it' })) }
+}
+
+// Every agent answers well-formed for its role, unless the override returns something other than undefined.
 function stub(built, override) {
   return (prompt, opts) => {
     if (opts.label === lib.PREFLIGHT_LABEL) return { tools: [], instructionFiles: false, relayedRequest: '' }
     const e = built.roster.find((x) => x.label === opts.label)
     const s = built.inputs.scenarios.find((x) => x.id === e.scenario)
-    return override ? override(e, s) : answerFor(s.questions, s.facts)
+    const well = e.role === rlib.CHECK_ROLE ? checkAnswerFor(s.questions) : answerFor(s.questions, s.facts)
+    const o = override ? override(e, s) : undefined
+    return o === undefined ? well : o
   }
 }
 
@@ -207,11 +221,12 @@ test('the built review script runs every reviewer once, as eval-judge, and retur
   for (const s of sent) {
     assert.equal(s.opts.agentType, 'eval-judge')
     if (s.opts.label === lib.PREFLIGHT_LABEL) continue
-    assert.equal(nodeSha(s.prompt), built.record.reviewerPromptHashes[s.opts.label])
-    assert.equal(result.meta.promptHashes[s.opts.label], built.record.reviewerPromptHashes[s.opts.label])
     const e = built.roster.find((x) => x.label === s.opts.label)
+    const hashes = e.role === rlib.CHECK_ROLE ? built.record.checkerPromptHashes : built.record.reviewerPromptHashes
+    assert.equal(nodeSha(s.prompt), hashes[s.opts.label])
+    assert.equal(result.meta.promptHashes[s.opts.label], hashes[s.opts.label])
     assert.equal(s.opts.model, e.model)
-    assert.ok(s.opts.schema, 'each reviewer gets the answer schema')
+    assert.ok(s.opts.schema, 'each reviewer and checker gets its answer schema')
   }
 })
 
@@ -226,7 +241,7 @@ test('a malformed or missing answer voids the review run', async () => {
     (e, s) => { const a = answerFor(s.questions, s.facts); a.questions[1].n = 1; return a },
   ]
   for (const bad of cases) {
-    const { result } = await runBuilt(built.script, stub(built, (e, s) => (e.label === first.label ? bad(e, s) : answerFor(s.questions, s.facts))))
+    const { result } = await runBuilt(built.script, stub(built, (e, s) => (e.label === first.label ? bad(e, s) : undefined)))
     assert.equal(result.meta.complete, false)
     assert.ok(result.meta.problems.length >= 1)
   }
@@ -254,6 +269,17 @@ function rows3(id, make) {
   return [1, 2, 3].map((seat) => ({ scenario: id, seat: seat, model: seat === 3 ? 'opus' : 'sonnet', answer: make(seat) }))
 }
 
+// Three checks, one per seat. notFullyBySeat maps a seat to the probe numbers it finds not fully supported.
+function checks3(id, nQ, notFullyBySeat) {
+  const no = notFullyBySeat || {}
+  return [1, 2, 3].map((seat) => ({ scenario: id, seat: seat, model: seat === 3 ? 'opus' : 'sonnet', answer: checkAnswerFor(nQ, no[seat]) }))
+}
+
+// Three checkers who find every key fully supported, so rules R1 to R7 decide alone.
+function fully3(p) {
+  return checks3('t', qs(p).length)
+}
+
 test('R-11: the distractor map places each distractor as a whole fact, part of a fact, or unmatched', () => {
   const p = { 'What you know': '- A fact.\n- B fact; and a stray claim.\n- C fact.', Distractors: '> note\n\n- A fact.\n- and a stray claim.\n- Not in the brief.' }
   const m = rlib.distractorMap(p)
@@ -276,7 +302,7 @@ test('R-11: R1 removes a probe two reviewers call not settled, and keeps one onl
     if (seat === 3) a.questions[1].settled = false
     return a
   })
-  const out = rlib.applyRules(p, rows, qs(p))
+  const out = rlib.applyRules(p, rows, qs(p), fully3(p))
   assert.equal(out.probes[0].removed, 'R1')
   assert.equal(out.probes[1].removed, null)
 })
@@ -294,7 +320,7 @@ test('R-11: R2 removes a whole-fact distractor two reviewers mark include; R5 re
     a.facts[whole[0].fact - 1].verdict = seat <= 2 ? 'include' : 'exclude'
     return a
   })
-  const out = rlib.applyRules(p, rows, qs(p))
+  const out = rlib.applyRules(p, rows, qs(p), fully3(p))
   const d0 = out.distractors.find((d) => d.fact === whole[0].fact)
   assert.equal(d0.removed, 'R2')
   const listed = new Set(map.filter((d) => d.fact !== null).map((d) => d.fact))
@@ -312,7 +338,7 @@ test('R-11: R3 removes a probe two settled reviewers answer with a surviving dis
     facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: 'include', reason: 'r' }, { n: 3, verdict: 'exclude', reason: 'r' }],
     missing: '',
   }))
-  const out = rlib.applyRules(p, rows, qs(p))
+  const out = rlib.applyRules(p, rows, qs(p), fully3(p))
   assert.deepEqual(out.probes.map((x) => [x.removed, x.stands]), [['R3', false], ['R3', false], [null, true]])
   assert.deepEqual(out.distractors.map((d) => [d.place, d.removed, d.noVote]), [['whole', null, null], ['unmatched', null, 'R7']])
 })
@@ -329,7 +355,7 @@ test('R-11: R3 needs two settled reviewers, and a distractor R2 removed no longe
     facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: seat <= 2 ? 'include' : 'exclude', reason: 'r' }, { n: 3, verdict: 'exclude', reason: 'r' }],
     missing: '',
   }))
-  const out = rlib.applyRules(p, rows, qs(p))
+  const out = rlib.applyRules(p, rows, qs(p), fully3(p))
   assert.deepEqual(out.probes.map((x) => x.removed), [null, null])
   assert.deepEqual(out.distractors.map((d) => d.removed), ['R2', null])
 })
@@ -341,7 +367,7 @@ test('R-11: a part-of-fact distractor gets no vote, and cites of its fact do not
     facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: 'exclude', reason: 'r' }],
     missing: '',
   }))
-  const out = rlib.applyRules(p, rows, qs(p))
+  const out = rlib.applyRules(p, rows, qs(p), fully3(p))
   assert.deepEqual(out.distractors.map((d) => [d.place, d.removed, d.includeVotes, d.noVote]), [['part', null, null, 'R7']])
   assert.equal(out.probes[0].removed, null)
   assert.deepEqual(out.unlistedExcludes.map((u) => u.fact), [2], 'the fact holding a part distractor counts as listed for R5')
@@ -374,10 +400,10 @@ test('R-11: the rules refuse rows that are not exactly one per seat with a well-
   const nQ = lib.probeRows(p).length
   const nF = rlib.briefFacts(p).length
   const good = rows3('prd-001', () => answerFor(nQ, nF))
-  assert.throws(() => rlib.applyRules(p, good.slice(0, 2), qs(p)), /3 reviews/)
+  assert.throws(() => rlib.applyRules(p, good.slice(0, 2), qs(p), fully3(p)), /3 reviews/)
   const bad = good.map((r) => Object.assign({}, r))
   bad[0] = Object.assign({}, bad[0], { answer: { questions: [], facts: [], missing: '' } })
-  assert.throws(() => rlib.applyRules(p, bad, qs(p)), /malformed/)
+  assert.throws(() => rlib.applyRules(p, bad, qs(p), fully3(p)), /malformed/)
 })
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -393,8 +419,10 @@ function publishedReview(edit) {
   const dir = mkdtempSync(join(tmpdir(), 'review-report-test-'))
   const inputs = buildReviewInputs({})
   const rows = []
+  const checks = []
   for (const s of inputs.scenarios) {
     for (const seat of lib.JUDGE_SEATS) rows.push({ scenario: s.id, seat: seat.id, model: seat.model, answer: answerFor(s.questions, s.facts) })
+    for (const seat of lib.JUDGE_SEATS) checks.push({ scenario: s.id, seat: seat.id, model: seat.model, answer: checkAnswerFor(s.questions) })
   }
   // The build record as the review script embeds it, so it reaches the raw rows and the launch record alike.
   const build = {
@@ -406,7 +434,7 @@ function publishedReview(edit) {
     reviewLibSha256: nodeSha(read('evals/harness/review-lib.mjs')),
   }
   const files = {
-    raw: { rows: rows, meta: { kind: 'review', harnessVersion: lib.HARNESS_VERSION, complete: true, inputDigests: Object.assign({}, inputs.digests), build: build } },
+    raw: { rows: rows, checks: checks, meta: { kind: 'review', harnessVersion: lib.HARNESS_VERSION, complete: true, inputDigests: Object.assign({}, inputs.digests), build: build } },
     check: { verdict: 'pass', kind: 'review', facts: { judgedFinal: true }, rules: Object.fromEntries(RULE_NAMES.map((k) => [k, { status: 'PASS', agents: 0, details: [] }])) },
     provenance: { verdict: 'pass', kind: 'review', build: JSON.parse(JSON.stringify(build)), hashes: { inputs: Object.assign({}, inputs.digests) } },
   }
@@ -545,8 +573,8 @@ test('Codex R2: the report reads each input once and parses the text it verified
 
 test('Codex R2: the text report prints how many settled reviewers needed a surviving distractor', () => {
   const rep = { name: 'r', inputCount: 7, scenarios: { x: { probes: [
-    { n: 1, question: 'Q1?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 2 },
-    { n: 2, question: 'Q2?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 3 },
+    { n: 1, question: 'Q1?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 2, notFullyVotes: 0 },
+    { n: 2, question: 'Q2?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 3, notFullyVotes: 0 },
   ], distractors: [], unlistedExcludes: [] } } }
   const text = renderReport(rep)
   assert.match(text, /probe 1 removed by R3: 2 of 3 settled reviewers/)
@@ -659,14 +687,16 @@ test('Codex R3: admission refuses a check report whose two copies of the raw dig
   refuses((f) => { f.check.facts.rawSha256 = '0'.repeat(64) }, /the check read/)
 })
 
+// The standing label changed with the key check (plan section 3.7): a standing probe's key has now been read against
+// its brief by three checkers, so the label says what R4 still leaves undone and prints R8's count beside the rest.
 test('Codex R3: the text report prints the counts behind a standing probe', () => {
   const rep = { name: 'r', inputCount: 7, scenarios: { x: { probes: [
-    { n: 1, question: 'Q1?', removed: null, stands: true, notSettledVotes: 0, needsDistractorVotes: 0 },
-    { n: 2, question: 'Q2?', removed: null, stands: true, notSettledVotes: 1, needsDistractorVotes: 1 },
+    { n: 1, question: 'Q1?', removed: null, stands: true, notSettledVotes: 0, needsDistractorVotes: 0, notFullyVotes: 0 },
+    { n: 2, question: 'Q2?', removed: null, stands: true, notSettledVotes: 1, needsDistractorVotes: 1, notFullyVotes: 1 },
   ], distractors: [], unlistedExcludes: [] } } }
   const text = renderReport(rep)
-  assert.match(text, /probe 1 stands, not adjudicated \(R4\): 0 of 3 reviewers found it not settled, and 0 of 3 settled reviewers needed a surviving distractor/)
-  assert.match(text, /probe 2 stands, not adjudicated \(R4\): 1 of 3 reviewers found it not settled, and 1 of 3 settled reviewers/)
+  assert.match(text, /probe 1 stands, its key not compared with the reviewers' answers \(R4\): 0 of 3 reviewers found it not settled, 0 of 3 settled reviewers needed a surviving distractor, and 0 of 3 checkers found its key not fully supported/)
+  assert.match(text, /probe 2 stands, its key not compared with the reviewers' answers \(R4\): 1 of 3 reviewers found it not settled, 1 of 3 settled reviewers needed a surviving distractor, and 1 of 3 checkers/)
 })
 
 test('Codex R3: the build refuses any probe-section line the shared parser would skip', () => {
@@ -688,4 +718,299 @@ test('Codex R3: a review build records whether every input it read is the commit
   }
   assert.equal(buildReview({ readText: transient }).record.build.inputsCommitted, false)
   assert.equal(typeof buildReview({}).record.build.inputsCommitted, 'boolean')
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// The key check, plan section 3.7 and rule R8 (decision D4, 2026-12-06): R-14 to R-17
+
+// The reviewer half of a review build as it stood at aa56e748, before the key check: one digest over every reviewer
+// prompt hash, every reviewer answer schema, the reviewer row keys and the preflight prompt's hash, with keys sorted.
+// Codex read that instrument in rounds 2 and 3, and the key check must not move it. A later change to a scenario file
+// or the catalog moves this digest on purpose, and that change updates it here with a note of why.
+const REVIEWER_HALF_SHA256 = '20619176128ec33ff6261953a4d7c75351980298a781d165c457029753868329'
+
+function canon(v) {
+  return JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x))
+}
+
+test('R-14: the checker frame matches plan section 3.7 word for word', () => {
+  const plan = read('docs/internal/eval-blind-review-plan.md')
+  const m = plan.match(/The checker's frame, fixed here before any run:\n\n```text\n([\s\S]*?)\n```/)
+  assert.ok(m, 'the plan holds the checker frame in a text block after its lead line')
+  assert.equal(rlib.CHECK_FRAME, m[1])
+  for (const slot of ['{BRIEF}', '{KEYED}']) assert.equal(rlib.CHECK_FRAME.split(slot).length, 2, 'the frame holds ' + slot + ' exactly once')
+  assert.ok(!/distractor/i.test(rlib.CHECK_FRAME))
+})
+
+test('R-14: a checker prompt is the checker frame with its two slots filled, each key under its question', () => {
+  const keyed = [{ question: 'Q one?', expected: 'E one' }, { question: 'Q two?', expected: 'E two' }]
+  const filled = rlib.CHECK_FRAME
+    .replace('{BRIEF}', 'BRIEF')
+    .replace('{KEYED}', '1. Q one?\n   Scored as correct: E one\n2. Q two?\n   Scored as correct: E two')
+  assert.equal(rlib.checkPrompt({ brief: 'BRIEF', keyed: keyed }), filled)
+  // The layout is the one the plan shows in its plain block.
+  const plan = read('docs/internal/eval-blind-review-plan.md')
+  assert.ok(plan.indexOf('```\n1. <question cell>\n   Scored as correct: <Expected cell>\n```') >= 0)
+  assert.throws(() => rlib.checkPrompt({ brief: 'BRIEF', keyed: [] }), /no questions/)
+  assert.throws(() => rlib.checkPrompt({ brief: 'has {KEYED} inside', keyed: keyed }), /slot/)
+  assert.throws(() => rlib.checkPrompt({ brief: 'BRIEF', keyed: [{ question: 'Q?', expected: 'see {BRIEF}' }] }), /slot/)
+  assert.throws(() => rlib.checkPrompt({ brief: 'BRIEF', keyed: [{ question: 'Q?', expected: '' }] }), /empty/)
+})
+
+test('R-14: every checker prompt holds its brief and each of its keys, and no catalog entry, fact list or distractor', () => {
+  const inputs = buildReviewInputs({})
+  assert.equal(inputs.scenarios.length, lib.SCENARIO_BANK.length)
+  for (const s of inputs.scenarios) {
+    const p = scenario(s.id)
+    const rows = lib.probeRows(p)
+    assert.equal(s.checkPrompt, rlib.checkPrompt({ brief: lib.writerBrief(p), keyed: rows }), s.id)
+    for (const r of rows) {
+      assert.ok(s.checkPrompt.indexOf('   Scored as correct: ' + r.expected) >= 0, s.id + ' omits a key')
+      assert.ok(s.checkPrompt.indexOf(r.question) >= 0, s.id + ' omits a question')
+      assert.ok(s.prompt.indexOf(r.expected) < 0, s.id + ': the reviewer prompt still holds no key')
+    }
+    assert.ok(s.checkPrompt.indexOf(lib.writerBrief(p)) >= 0, s.id + ' does not hold the writer brief verbatim')
+    assert.ok(!/distractor/i.test(s.checkPrompt), s.id + ' names distractors')
+    assert.ok(s.checkPrompt.indexOf('Not shown to any writing arm') < 0, s.id + ' holds the distractor note')
+    assert.ok(s.checkPrompt.indexOf(rlib.catalogEntry(CATALOG, s.type).entry) < 0, s.id + ' holds the catalog entry')
+    assert.ok(s.checkPrompt.indexOf('1. ' + rlib.briefFacts(p)[0]) < 0, s.id + ' holds the numbered fact list')
+  }
+})
+
+test('R-14: the build refuses a checker prompt that misses a key or holds the distractor note or word', () => {
+  const p = scenario('prd-001')
+  const rows = lib.probeRows(p)
+  const good = rlib.checkPrompt({ brief: lib.writerBrief(p), keyed: rows })
+  assert.doesNotThrow(() => assertCheckerPrompt(good, rows, 'prd-001'))
+  assert.throws(() => assertCheckerPrompt(good.replace(rows[2].expected, 'something else'), rows, 'prd-001'), /does not hold an Expected cell/)
+  assert.throws(() => assertCheckerPrompt(good + '\nA distractor.', rows, 'prd-001'), /the word "distractor"/)
+  assert.throws(() => assertCheckerPrompt(good + '\n> Not shown to any writing arm.', rows, 'prd-001'), /distractor note/)
+  // In a scenario file: a key that names a distractor stops the build, though no reviewer would be sent it.
+  const repo = scratchRepo()
+  try {
+    const f = join(repo, 'evals', 'scenarios', 'prd-001.md')
+    const text = readFileSync(f, 'utf8')
+    assert.ok(text.indexOf(rows[0].expected) >= 0)
+    writeFileSync(f, text.replace(rows[0].expected, rows[0].expected + ' The distractor does not count'))
+    assert.throws(() => buildReviewInputs({ repo: repo }), /checker prompt holds the word "distractor"/)
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
+})
+
+test('R-14: the checker answer schema asks for one yes or no per probe, with a reason, and nothing else', () => {
+  const s = rlib.checkSchema(4)
+  assert.equal(s.type, 'object')
+  assert.equal(s.additionalProperties, false)
+  assert.deepEqual(s.required, ['answers'])
+  assert.deepEqual(Object.keys(s.properties), ['answers'])
+  const a = s.properties.answers
+  assert.equal(a.minItems, 4)
+  assert.equal(a.maxItems, 4)
+  assert.equal(a.items.additionalProperties, false)
+  assert.deepEqual(a.items.required, ['n', 'fully', 'reason'])
+  assert.deepEqual(a.items.properties.n, { type: 'integer', minimum: 1, maximum: 4 })
+  assert.equal(a.items.properties.fully.type, 'boolean')
+  assert.equal(a.items.properties.reason.type, 'string')
+  assert.equal(a.items.properties.reason.minLength, 1)
+  assert.ok(!/distractor/i.test(JSON.stringify(s)))
+})
+
+test('R-14: a checker answer that breaks its schema is malformed, and the problem names no value', () => {
+  const SECRET = 'SENTINEL-VALUE-7731'
+  assert.equal(rlib.checkProblem(checkAnswerFor(3), 3), null)
+  assert.equal(rlib.checkProblem(checkAnswerFor(3, [1, 3]), 3), null, 'a no is an answer')
+  const cases = [
+    [(x) => { x.answers.pop() }, /2 entries, not 3/],
+    [(x) => { x.answers.push({ n: 4, fully: true, reason: 'r' }) }, /4 entries, not 3/],
+    [(x) => { x.answers = SECRET }, /no entries/],
+    [(x) => { x.answers[1].n = 3 }, /entry 2 is numbered out of order/],
+    [(x) => { x.answers[1] = SECRET }, /entry 2 is not an object/],
+    [(x) => { x.answers[0][SECRET] = 1 }, /entry 1 carries other keys/],
+    [(x) => { delete x.answers[0].reason }, /entry 1 carries other keys/],
+    [(x) => { x[SECRET] = 1 }, /other top-level fields/],
+    [(x) => { x.answers[2].fully = SECRET }, /question 3 is not answered true or false/],
+    [(x) => { x.answers[2].fully = 1 }, /question 3 is not answered true or false/],
+    [(x) => { x.answers[2].fully = 'partly' }, /question 3 is not answered true or false/],
+    [(x) => { x.answers[0].reason = [SECRET] }, /question 1 has no reason/],
+    [(x) => { x.answers[0].reason = ' ' }, /question 1 has a blank reason/],
+    [(x) => { x.answers[0].reason = '​' }, /question 1 has a blank reason/],
+  ]
+  for (const [bad, why] of cases) {
+    const x = checkAnswerFor(3)
+    bad(x)
+    const problem = rlib.checkProblem(x, 3)
+    assert.match(String(problem), why)
+    assert.ok(String(problem).indexOf(SECRET) < 0, 'the problem echoes a value: ' + problem)
+  }
+  assert.match(String(rlib.checkProblem(null, 3)), /not an object/)
+  assert.match(String(rlib.checkProblem([], 3)), /not an object/)
+  assert.match(String(rlib.checkProblem(answerFor(3, 2), 3)), /other top-level fields/, 'a reviewer\'s answer is not a checker\'s')
+})
+
+test('R-15: the review build records each checker prompt hash, each scenario\'s checker schema and the expected check keys', () => {
+  const built = buildReview({})
+  const r = built.record
+  assert.equal(r.rosterSize, 37)
+  const checkers = built.roster.filter((e) => e.role === rlib.CHECK_ROLE)
+  assert.equal(checkers.length, lib.SCENARIO_BANK.length * lib.JUDGE_SEATS.length)
+  assert.deepEqual(Object.keys(r.checkerPromptHashes).sort(), checkers.map((e) => e.label).sort())
+  for (const e of checkers) {
+    assert.match(e.label, /^check\d\/(sonnet|opus):[a-z0-9-]+$/)
+    assert.equal(e.label, rlib.checkLabel(lib.JUDGE_SEATS.find((x) => x.id === e.seat), e.scenario))
+    const s = built.inputs.scenarios.find((x) => x.id === e.scenario)
+    assert.equal(r.checkerPromptHashes[e.label], nodeSha(s.checkPrompt))
+  }
+  assert.deepEqual(r.expectedCheckKeys, checkers.map(rlib.reviewRowKey).sort())
+  assert.deepEqual(r.expectedCheckKeys, r.expectedRowKeys, 'one checker for each reviewer\'s seat and scenario')
+  assert.deepEqual(Object.keys(r.checkSchemas).sort(), lib.SCENARIO_BANK.map((s) => s.id).sort())
+  for (const s of built.inputs.scenarios) assert.deepEqual(r.checkSchemas[s.id], rlib.checkSchema(s.questions))
+  // Each seat is one model across every scenario and both roles.
+  for (const seat of lib.JUDGE_SEATS) {
+    assert.deepEqual([...new Set(built.roster.filter((e) => e.seat === seat.id).map((e) => e.model))], [seat.model], 'seat ' + seat.id)
+  }
+  // The roster holds the preflight, then the reviewers in their old order, then the checkers.
+  assert.deepEqual(built.roster.map((e) => e.role), ['preflight'].concat(Array(18).fill('reviewer'), Array(18).fill(rlib.CHECK_ROLE)))
+})
+
+test('R-15: the reviewer half of the review build is unchanged from the build before the key check', () => {
+  const r = buildReview({}).record
+  const half = { reviewerPromptHashes: r.reviewerPromptHashes, reviewSchemas: r.reviewSchemas, expectedRowKeys: r.expectedRowKeys, preflightPromptSha256: r.preflightPromptSha256 }
+  assert.equal(nodeSha(canon(half)), REVIEWER_HALF_SHA256)
+})
+
+test('R-14: the built review script runs 37 agents, each checker once, as eval-judge, on its own prompt and schema', async () => {
+  const built = buildReview({})
+  const { result, sent } = await runBuilt(built.script, stub(built))
+  assert.equal(sent.length, 37)
+  assert.equal(result.meta.complete, true, JSON.stringify(result.meta.problems))
+  assert.equal(result.meta.rosterSize, 37)
+  assert.equal(result.meta.reviewRows, 18)
+  assert.equal(result.meta.checkRows, 18)
+  assert.deepEqual(result.rows.map(rlib.reviewRowKey).sort(), built.record.expectedRowKeys)
+  assert.deepEqual(result.checks.map(rlib.reviewRowKey).sort(), built.record.expectedCheckKeys)
+  const checkerSends = sent.filter((x) => built.roster.some((e) => e.label === x.opts.label && e.role === rlib.CHECK_ROLE))
+  assert.equal(checkerSends.length, 18)
+  assert.equal(new Set(checkerSends.map((x) => x.opts.label)).size, 18, 'each checker runs once')
+  for (const x of checkerSends) {
+    const e = built.roster.find((y) => y.label === x.opts.label)
+    assert.equal(x.opts.agentType, 'eval-judge')
+    assert.equal(x.opts.model, e.model)
+    assert.equal(nodeSha(x.prompt), built.record.checkerPromptHashes[x.opts.label])
+    assert.equal(result.meta.promptHashes[x.opts.label], built.record.checkerPromptHashes[x.opts.label])
+    assert.deepEqual(x.opts.schema, built.record.checkSchemas[e.scenario])
+  }
+  for (const row of result.checks) assert.deepEqual(Object.keys(row).sort(), ['answer', 'model', 'scenario', 'seat'])
+  const reviewerHashes = new Set(Object.values(built.record.reviewerPromptHashes))
+  for (const h of Object.values(built.record.checkerPromptHashes)) assert.ok(!reviewerHashes.has(h), 'no checker is sent a reviewer\'s prompt')
+})
+
+test('R-14: a malformed or missing checker answer voids the review run', async () => {
+  const built = buildReview({})
+  const first = built.roster.find((e) => e.role === rlib.CHECK_ROLE)
+  const cases = [
+    () => null,
+    () => ({ answers: [] }),
+    (e, s) => { const a = checkAnswerFor(s.questions); a.answers[0].fully = 'partly'; return a },
+    (e, s) => { const a = checkAnswerFor(s.questions); a.answers[1].n = 1; return a },
+    (e, s) => { const a = checkAnswerFor(s.questions); a.answers[0].reason = ' '; return a },
+    (e, s) => answerFor(s.questions, s.facts),
+  ]
+  for (const bad of cases) {
+    const { result } = await runBuilt(built.script, stub(built, (e, s) => (e.label === first.label ? bad(e, s) : undefined)))
+    assert.equal(result.meta.complete, false)
+    assert.ok(result.meta.problems.some((x) => x.indexOf(first.label + ': ') === 0 || /17 of 18 checkers/.test(x)), JSON.stringify(result.meta.problems))
+    assert.equal(result.meta.checkRows, 17)
+  }
+})
+
+test('R-17: R8 removes a probe two checkers find not fully supported, and keeps one only one checker does', () => {
+  const p = scenario('prd-001')
+  const nQ = lib.probeRows(p).length
+  const nF = rlib.briefFacts(p).length
+  const rows = rows3('prd-001', () => answerFor(nQ, nF))
+  // Probe 2: seats 1 and 2. Probe 3: seats 1 and 3. Probe 4: seat 3 alone.
+  const checks = checks3('prd-001', nQ, { 1: [2, 3], 2: [2], 3: [3, 4] })
+  const out = rlib.applyRules(p, rows, qs(p), checks)
+  assert.deepEqual(out.probes.map((x) => [x.removed, x.notFullyVotes, x.stands]), [[null, 0, true], ['R8', 2, false], ['R8', 2, false], [null, 1, true], [null, 0, true]])
+  assert.deepEqual(out.probes[1].checks.map((c) => c.fully), [false, false, true])
+  assert.deepEqual(out.probes[1].checks.map((c) => typeof c.reason), ['string', 'string', 'string'])
+})
+
+test('R-17: a probe R1 or R3 removes is reported under that rule, with R8\'s count beside it', () => {
+  const p = { 'What you know': '- A fact.\n- B fact.\n- C fact.', Distractors: '- C fact.', 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? | x |\n| Q2? | y |\n| Q3? | z |' }
+  const rows = rows3('t', (seat) => ({
+    questions: [
+      { n: 1, settled: seat === 3, answer: 'a', cites: [1] },
+      { n: 2, settled: true, answer: 'C', cites: [3] },
+      { n: 3, settled: true, answer: 'A', cites: [1] },
+    ],
+    facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: 'include', reason: 'r' }, { n: 3, verdict: 'exclude', reason: 'r' }],
+    missing: '',
+  }))
+  const checks = checks3('t', 3, { 1: [1, 2, 3], 2: [1, 2, 3], 3: [1] })
+  const out = rlib.applyRules(p, rows, qs(p), checks)
+  assert.deepEqual(out.probes.map((x) => [x.removed, x.notFullyVotes]), [['R1', 3], ['R3', 2], ['R8', 2]])
+})
+
+test('R-17: the rules refuse checks that are not exactly one per seat with a well-formed answer', () => {
+  const p = scenario('prd-001')
+  const nQ = lib.probeRows(p).length
+  const nF = rlib.briefFacts(p).length
+  const rows = rows3('prd-001', () => answerFor(nQ, nF))
+  const good = checks3('prd-001', nQ)
+  assert.throws(() => rlib.applyRules(p, rows, qs(p)), /3 checks/)
+  assert.throws(() => rlib.applyRules(p, rows, qs(p), good.slice(0, 2)), /3 checks/)
+  assert.throws(() => rlib.applyRules(p, rows, qs(p), [good[0], good[0], good[2]]), /distinct seats/)
+  const bad = good.map((c) => Object.assign({}, c))
+  bad[1] = Object.assign({}, bad[1], { answer: { answers: [] } })
+  assert.throws(() => rlib.applyRules(p, rows, qs(p), bad), /a check is malformed/)
+})
+
+test('R-17: the review report applies R8 to the published checks and prints R8\'s count for every probe', () => {
+  const dir = publishedReview((f) => {
+    for (const c of f.raw.checks) {
+      if (c.scenario === 'prd-002' && c.seat !== 3) c.answer.answers[2].fully = false
+      if (c.scenario === 'prd-002' && c.seat === 3) c.answer.answers[4].fully = false
+    }
+  })
+  try {
+    const rep = reviewReport('r', { dir: dir })
+    assert.deepEqual(rep.scenarios['prd-002'].probes.map((x) => [x.removed, x.notFullyVotes]), [[null, 0], [null, 0], ['R8', 2], [null, 0], [null, 1]])
+    const text = renderReport(rep)
+    assert.match(text, /probe 3 removed by R8: 2 of 3 checkers found its key not fully supported by the brief, 0 of 3 reviewers found it not settled, and 0 of 3 settled reviewers needed a surviving distractor/)
+    const lines = text.split('\n').filter((l) => /^ {2}probe /.test(l))
+    assert.equal(lines.length, 30)
+    for (const l of lines) assert.match(l, /\d of 3 checkers found its key not fully supported/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('R-17: the text report prints R8\'s count beside a removal by R1 or R3', () => {
+  const rep = { name: 'r', inputCount: 7, scenarios: { x: { probes: [
+    { n: 1, question: 'Q1?', removed: 'R1', notSettledVotes: 2, needsDistractorVotes: 0, notFullyVotes: 3 },
+    { n: 2, question: 'Q2?', removed: 'R3', notSettledVotes: 0, needsDistractorVotes: 2, notFullyVotes: 1 },
+  ], distractors: [], unlistedExcludes: [] } } }
+  const text = renderReport(rep)
+  assert.match(text, /probe 1 removed by R1: 2 of 3 reviewers found it not settled, and 3 of 3 checkers found its key not fully supported/)
+  assert.match(text, /probe 2 removed by R3: 2 of 3 settled reviewers needed a surviving distractor to answer it, and 1 of 3 checkers found its key not fully supported/)
+})
+
+test('R-17: the review report refuses a run whose checks are missing or malformed', () => {
+  refuses((f) => { delete f.raw.checks }, /list of checks/)
+  refuses((f) => { f.raw.checks = {} }, /list of checks/)
+  const cases = [
+    [(f) => { f.raw.checks[0].answer.answers.pop() }, /a check is malformed/],
+    [(f) => { f.raw.checks[0].answer.answers[0].fully = 1 }, /a check is malformed/],
+    [(f) => { f.raw.checks = f.raw.checks.slice(1) }, /3 checks/],
+  ]
+  for (const [edit, why] of cases) {
+    const dir = publishedReview(edit)
+    try {
+      assert.throws(() => reviewReport('r', { dir: dir }), why)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
 })

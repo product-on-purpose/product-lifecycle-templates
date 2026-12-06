@@ -519,10 +519,12 @@ function provenanceOf(o, p, deps, state, problems, verdict) {
     session: sessionSummary(state.out),
     finishedAt: deps.now(),
   }
-  // A review run says so, and names its second library. An eval run's record keeps its shape.
+  // A review run says so, names its second library, and counts the checkers' rows, which it returns in a list of
+  // their own (docs/internal/eval-blind-review-plan.md section 3.7). An eval run's record keeps its shape.
   if (built && built.record.kind) {
     record.kind = built.record.kind
     record.hashes.reviewLib = built.record.reviewLibSha256
+    record.checks = state.record && state.record.result && Array.isArray(state.record.result.checks) ? state.record.result.checks.length : null
   }
   return record
 }

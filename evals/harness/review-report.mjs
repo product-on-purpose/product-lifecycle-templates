@@ -2,8 +2,8 @@
 // what-it-is:   the report of a blind review run, harness version 2
 // what-it-does: admits a review run only when its launch record, its transcript check and its raw rows agree that it
 //               passed, holds every scenario file to the digest its ballot was built from, then applies the rules of
-//               docs/internal/eval-blind-review-plan.md section 5 to each scenario's three reviews and prints what
-//               they call for
+//               docs/internal/eval-blind-review-plan.md section 5 to each scenario's three reviews and three checks
+//               and prints what they call for
 // why:          the rules turn reviews into key changes mechanically, so nobody who has read the templates decides a
 //               key. A run the check failed is void, and rule R6 forbids reading its rows, so admission comes first.
 // used-by:      node evals/harness/review-report.mjs NAME [--json]. It reads evals/reviews/NAME_raw.json,
@@ -94,6 +94,7 @@ export function admit(name, opts) {
   if (!isObject(raw) || !isObject(raw.meta) || raw.meta.kind !== rlib.REVIEW_KIND) throw new Error('the raw rows are not a review run\'s')
   if (raw.meta.complete !== true || raw.meta.harnessVersion !== lib.HARNESS_VERSION) throw new Error('the raw rows are not a complete version-' + lib.HARNESS_VERSION + ' run')
   if (!Array.isArray(raw.rows)) throw new Error('the raw rows hold no row list')
+  if (!Array.isArray(raw.checks)) throw new Error('the raw rows hold no list of checks')
 
   // The ballot numbered the facts and questions as the scenario files stood when it was built. A file changed since
   // could renumber them, and a vote would then land on another fact. The raw rows are the one file both the launch
@@ -137,7 +138,8 @@ export function reviewReport(name, opts) {
   for (const id of a.scenarioIds) {
     const parsed = lib.parseScenario(a.texts['evals/scenarios/' + id + '.md'], id)
     const rows = a.raw.rows.filter((r) => isObject(r) && r.scenario === id)
-    scenarios[id] = rlib.applyRules(parsed, rows, lib.probeRows(parsed).map((r) => r.question))
+    const checks = a.raw.checks.filter((c) => isObject(c) && c.scenario === id)
+    scenarios[id] = rlib.applyRules(parsed, rows, lib.probeRows(parsed).map((r) => r.question), checks)
   }
   return { name: name, admitted: true, inputCount: a.inputCount, scenarios: scenarios }
 }
@@ -148,12 +150,17 @@ export function renderReport(rep) {
   for (const [id, s] of Object.entries(rep.scenarios)) {
     out.push('', id)
     for (const p of s.probes) {
+      const of3 = (n) => n + ' of ' + rlib.REVIEW_VOTES
+      const r8 = of3(p.notFullyVotes) + ' checkers found its key not fully supported'
       const what = p.removed === 'R1'
-        ? 'removed by R1: ' + p.notSettledVotes + ' of ' + rlib.REVIEW_VOTES + ' reviewers found it not settled'
+        ? 'removed by R1: ' + of3(p.notSettledVotes) + ' reviewers found it not settled, and ' + r8
         : p.removed === 'R3'
-          ? 'removed by R3: ' + p.needsDistractorVotes + ' of ' + rlib.REVIEW_VOTES + ' settled reviewers needed a surviving distractor to answer it'
-          : 'stands, not adjudicated (R4): ' + p.notSettledVotes + ' of ' + rlib.REVIEW_VOTES + ' reviewers found it not settled, and ' +
-            p.needsDistractorVotes + ' of ' + rlib.REVIEW_VOTES + ' settled reviewers needed a surviving distractor'
+          ? 'removed by R3: ' + of3(p.needsDistractorVotes) + ' settled reviewers needed a surviving distractor to answer it, and ' + r8
+          : p.removed === 'R8'
+            ? 'removed by R8: ' + r8 + ' by the brief, ' + of3(p.notSettledVotes) + ' reviewers found it not settled, and ' +
+              of3(p.needsDistractorVotes) + ' settled reviewers needed a surviving distractor'
+            : 'stands, its key not compared with the reviewers\' answers (R4): ' + of3(p.notSettledVotes) + ' reviewers found it not settled, ' +
+              of3(p.needsDistractorVotes) + ' settled reviewers needed a surviving distractor, and ' + r8
       out.push('  probe ' + p.n + ' ' + what + '. ' + p.question)
     }
     for (const d of s.distractors) {

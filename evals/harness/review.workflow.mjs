@@ -1,6 +1,7 @@
 // what-it-is:   the blind review run, harness version 2
 // what-it-does: sends each scenario to three isolated reviewers, one per judge seat, who answer its probe questions
-//               from the brief alone and say which of its facts a good document should include
+//               from the brief alone and say which of its facts a good document should include, and to three
+//               isolated checkers, one per seat, who say whether the brief fully supports each probe's key
 // why:          K1 (three scenario keys reward answers their briefs do not support) needs readers who have not
 //               seen the templates, the rubrics or the keys. See docs/internal/eval-blind-review-plan.md
 // used-by:      NOT run directly. evals/harness/build-run.mjs (buildReview) inserts both libraries and the inputs
@@ -8,14 +9,14 @@
 //
 // This script measures nothing. Its rows go to evals/harness/review-report.mjs, which applies the plan's fixed rules.
 // A reviewer runs as the eval-judge agent type, so it has no tools but the structured return and no instruction
-// files. A run with any missing or malformed answer is void.
+// files, and so does a checker. A run with any missing or malformed answer is void.
 
 export const meta = {
   name: 'ev1-blind-review',
-  description: 'Blind review of the eval scenarios: isolated reviewers answer each probe from the brief alone, harness version 2',
+  description: 'Blind review of the eval scenarios: isolated reviewers answer each probe from the brief alone, and isolated checkers read each key against the brief, harness version 2',
   phases: [
     { title: 'Preflight', detail: 'one tool-less agent confirms it has no tools and no instruction files' },
-    { title: 'Review', detail: 'three seats per scenario answer the probes and classify the facts' },
+    { title: 'Review', detail: 'three seats per scenario answer the probes and classify the facts, and three more check each key' },
   ],
 }
 
@@ -73,35 +74,53 @@ if (preflight.tools.length || preflight.instructionFiles || relayedChars) {
 }
 log('preflight clean: no tools, no instruction files, no relayed request')
 
-// Every reviewer at once: no reviewer's answer reaches another, so there is nothing to order.
+// Every reviewer and every checker at once: no agent's answer reaches another, so there is nothing to order. A checker
+// is sent the keys and a reviewer is not, and neither sees the other's answer (plan section 3.7).
 phase('Review')
 const reviewers = ROSTER.filter((e) => e.role === REVIEW_ROLE)
-const answered = await parallel(
-  reviewers.map((e) => async () => {
-    const s = SCENARIOS.find((x) => x.id === e.scenario)
-    const answer = await send(s.prompt, {
+const checkers = ROSTER.filter((e) => e.role === CHECK_ROLE)
+
+function ask(e, prompt, schema, problemOf) {
+  return async () => {
+    const answer = await send(prompt, {
       label: e.label,
       phase: 'Review',
-      schema: reviewSchema(s.questions, s.facts),
+      schema: schema,
       model: e.model,
       effort: 'high',
       agentType: 'eval-judge',
     })
-    const problem = answerProblem(answer, s.questions, s.facts)
+    const problem = problemOf(answer)
     if (problem) {
       problems.push(e.label + ': ' + problem)
       return null
     }
-    return { scenario: e.scenario, seat: e.seat, model: e.model, answer: answer }
-  }),
+    return { role: e.role, row: { scenario: e.scenario, seat: e.seat, model: e.model, answer: answer } }
+  }
+}
+
+const answered = await parallel(
+  reviewers.map((e) => {
+    const s = SCENARIOS.find((x) => x.id === e.scenario)
+    return ask(e, s.prompt, reviewSchema(s.questions, s.facts), (a) => answerProblem(a, s.questions, s.facts))
+  }).concat(checkers.map((e) => {
+    const s = SCENARIOS.find((x) => x.id === e.scenario)
+    return ask(e, s.checkPrompt, checkSchema(s.questions), (a) => checkProblem(a, s.questions))
+  })),
 )
 
-const rows = (answered || []).filter(Boolean)
+const usable = (answered || []).filter(Boolean)
+const rows = usable.filter((x) => x.role === REVIEW_ROLE).map((x) => x.row)
+const checks = usable.filter((x) => x.role === CHECK_ROLE).map((x) => x.row)
 if (rows.length !== reviewers.length) {
   problems.push(rows.length + ' of ' + reviewers.length + ' reviewers returned a usable answer')
 }
+if (checks.length !== checkers.length) {
+  problems.push(checks.length + ' of ' + checkers.length + ' checkers returned a usable answer')
+}
 const complete = problems.length === 0
-log('review ' + (complete ? 'complete' : 'VOID') + ': ' + rows.length + ' of ' + reviewers.length + ' answers')
+log('review ' + (complete ? 'complete' : 'VOID') + ': ' + rows.length + ' of ' + reviewers.length + ' reviews and ' +
+  checks.length + ' of ' + checkers.length + ' checks')
 
 const spend = (typeof budget !== 'undefined' && budget)
   ? {
@@ -113,6 +132,7 @@ const spend = (typeof budget !== 'undefined' && budget)
 
 return {
   rows,
+  checks,
   meta: {
     kind: REVIEW_KIND,
     harnessVersion: HARNESS_VERSION,
@@ -121,6 +141,7 @@ return {
     scenarios: SCENARIOS.map((s) => s.id),
     rosterSize: ROSTER.length,
     reviewRows: rows.length,
+    checkRows: checks.length,
     inputDigests: INPUTS.digests,
     build: INPUTS.build,
     preflight: {

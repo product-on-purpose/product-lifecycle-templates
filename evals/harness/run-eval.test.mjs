@@ -65,6 +65,7 @@ function fakeSession(root, opts) {
       const record = { runId: 'wf_fake', args: null, script: 'x' }
       const note = opts.note !== undefined ? opts.note(o) : opts.leakyNote ? 'see ' + o.cwd : 'fine'
       if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C', notes: note }], meta: { harnessVersion: 2, complete: true } }
+      if (!opts.unfinished && opts.checks) record.result.checks = opts.checks
       writeFileSync(join(dir, 'wf_fake.json'), opts.recordText !== undefined ? opts.recordText : opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
     }
     if (opts.stdout !== undefined) return { status: 0, stdout: opts.stdout }
@@ -200,6 +201,7 @@ test('a smoke run starts one clean session and writes its three files and the lo
     assert.equal(prov.reportedCostUsd, 1.25)
     assert.equal(prov.build.smoke, true)
     assert.equal(prov.policyProvisional, true)
+    assert.ok(!('kind' in prov) && !('checks' in prov), 'an eval run\'s provenance keeps its shape')
     assert.ok(prov.envRemoved.includes('CLAUDE_CODE_USER_EMAIL'))
     // Nothing that identifies this machine or this session goes into the provenance record.
     for (const secret of [sessionId, 'wf_fake', 'someone@example.com', 'C--somewhere'].concat(forms(root))) {
@@ -611,7 +613,7 @@ test('R-7: a review run may launch while the policy is provisional, and refuses 
 test('R-7: a review run launches the review script and publishes its three files to the reviews folder', () => {
   const root = tempRoot()
   try {
-    const s = fakeSession(root, {})
+    const s = fakeSession(root, { checks: [{ scenario: 's', seat: 1 }, { scenario: 's', seat: 2 }] })
     const c = fakeCheck(true)
     const r = runEval({ name: '2027-01-15_review', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: cleanReviewBuild, spawnClaude: s.spawnClaude, runCheck: c.runCheck }))
     assert.equal(r.verdict, 'pass', r.problems.join('; '))
@@ -627,6 +629,7 @@ test('R-7: a review run launches the review script and publishes its three files
     assert.equal(prov.build.kind, 'review')
     assert.equal(prov.policyProvisional, true)
     assert.match(prov.hashes.reviewLib, /^[0-9a-f]{64}$/)
+    assert.equal(prov.checks, 2, 'a review run counts its checkers\' rows, which sit in a list of their own')
     const buildRecord = JSON.parse(readFileSync(join(root, 'build', '2027-01-15_review', 'build.json'), 'utf8'))
     assert.equal(buildRecord.kind, 'review')
     const argv = c.calls[0]

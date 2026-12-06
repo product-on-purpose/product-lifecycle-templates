@@ -1,7 +1,7 @@
 // what-it-is:   the shared functions of the blind review run, harness version 2
-// what-it-does: assembles each reviewer's prompt from the catalog, the writer brief and the probe questions; fixes
-//               the roster, the answer schema and the row keys; and applies the rules that turn reviews into key
-//               changes
+// what-it-does: assembles each reviewer's prompt from the catalog, the writer brief and the probe questions, and each
+//               checker's from the writer brief and the keys; fixes the roster, the answer schemas and the row keys;
+//               and applies the rules that turn reviews and checks into key changes
 // why:          K1 (three scenario keys reward unsupported answers) needs reviewers who have not read the templates,
 //               and the author of this code has. So every reviewer input is assembled here by code, from files, and
 //               the rules are fixed before any run. See docs/internal/eval-blind-review-plan.md
@@ -12,6 +12,8 @@
 export const REVIEW_KIND = 'review'
 export const REVIEW_SCRIPT = 'review.run.workflow.mjs'
 export const REVIEW_ROLE = 'reviewer'
+// The key check's role, plan section 3.7 (decision D4, 2026-12-06). A checker reads each key against its brief.
+export const CHECK_ROLE = 'checker'
 
 // The files a review ballot reads: the catalog and every scenario in the bank. The build digests exactly these, and
 // the report admits a run only when its raw rows hold a digest for each.
@@ -127,16 +129,81 @@ export function reviewPrompt(ctx) {
   return out
 }
 
+// The frame every checker receives, word for word as docs/internal/eval-blind-review-plan.md section 3.7 fixes it. A
+// test holds the two equal. Like the reviewers' frame, it describes no scenario, no key and no dispute.
+export const CHECK_FRAME = [
+  'You are checking one scenario used to evaluate documents. A scenario is a situation in which someone is',
+  'asked to write a document. A writer receives the brief below and nothing else. Each question after it is',
+  'later answered from the finished document, and each comes with the answer that is scored as correct.',
+  '',
+  '# The brief',
+  '',
+  '{BRIEF}',
+  '',
+  '# Questions and the answers scored as correct',
+  '',
+  '{KEYED}',
+  '',
+  'For each question, say whether the brief fully supports the answer scored as correct. It is fully supported',
+  'only when everything that answer states can be taken from the brief, its ask or its facts. When the brief',
+  'says something is not yet known or not yet decided, an answer that says so is supported. Some answers say',
+  'what a document should state rather than stating it, or add a note on how they are scored: judge whether the',
+  'brief supports what they require a document to state. An answer may be worded differently from the brief, so',
+  'judge what it says, not its wording. Give a reason of one sentence, and when the answer is not fully',
+  'supported, name what goes beyond the brief. Judge each answer on its own, and do not judge from what',
+  'documents usually contain.',
+  '',
+  'Return your answers with the structured return, one entry per question, in the order given.',
+].join('\n')
+
+const CHECK_SLOTS = ['{BRIEF}', '{KEYED}']
+
+// Each probe's question cell, then its Expected cell on the next line, as plan section 3.7 lays them out.
+function keyedList(keyed) {
+  return keyed.map((k, i) => (i + 1) + '. ' + k.question + '\n   Scored as correct: ' + k.expected).join('\n')
+}
+
+// One checker's prompt: the checker frame with its two slots filled, and nothing else. ctx.keyed holds each probe's
+// question and expected cells, in order. A slot marker inside an input is refused, as in a reviewer's prompt.
+export function checkPrompt(ctx) {
+  if (!ctx.keyed || !ctx.keyed.length) throw new Error('a key check needs questions, and this one has no questions')
+  for (const k of ctx.keyed) {
+    if (!String(k.question || '').trim() || !String(k.expected || '').trim()) throw new Error('a key check holds an empty question or answer')
+  }
+  const values = { '{BRIEF}': ctx.brief, '{KEYED}': keyedList(ctx.keyed) }
+  for (const slot of CHECK_SLOTS) {
+    for (const other of SLOTS.concat(CHECK_SLOTS)) {
+      if (String(values[slot]).indexOf(other) >= 0) throw new Error('an input holds the slot marker ' + other)
+    }
+  }
+  let out = CHECK_FRAME
+  for (const slot of CHECK_SLOTS) {
+    const i = out.indexOf(slot)
+    out = out.slice(0, i) + values[slot] + out.slice(i + slot.length)
+  }
+  return out
+}
+
 export function reviewLabel(seat, scenarioId) {
   return 'review' + seat.id + '/' + seat.model + ':' + scenarioId
 }
 
-// The preflight, then one reviewer per seat per scenario. The seats are the judge seats, passed in.
+export function checkLabel(seat, scenarioId) {
+  return 'check' + seat.id + '/' + seat.model + ':' + scenarioId
+}
+
+// The preflight, then one reviewer per seat per scenario, then one checker per seat per scenario (plan section 3.7).
+// The seats are the judge seats, passed in. The reviewers keep the places they held before the key check.
 export function reviewRoster(scenarioIds, seats, preflight) {
   const roster = [{ label: preflight.label, role: 'preflight', model: preflight.model }]
   for (const id of scenarioIds) {
     for (const seat of seats) {
       roster.push({ label: reviewLabel(seat, id), role: REVIEW_ROLE, seat: seat.id, scenario: id, model: seat.model })
+    }
+  }
+  for (const id of scenarioIds) {
+    for (const seat of seats) {
+      roster.push({ label: checkLabel(seat, id), role: CHECK_ROLE, seat: seat.id, scenario: id, model: seat.model })
     }
   }
   return roster
@@ -238,6 +305,53 @@ export function answerProblem(answer, nQ, nF) {
   return null
 }
 
+// The structured return a checker must make (plan section 3.7): one entry per probe, numbered in order, each a yes or
+// a no with a reason. There is no middle value, because one would count as a removal anyway and give a hedge a place.
+export function checkSchema(nQ) {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    required: ['answers'],
+    properties: {
+      answers: {
+        type: 'array',
+        minItems: nQ,
+        maxItems: nQ,
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['n', 'fully', 'reason'],
+          properties: {
+            n: { type: 'integer', minimum: 1, maximum: nQ },
+            fully: { type: 'boolean', description: 'true only when everything the answer scored as correct states can be taken from the brief' },
+            reason: { type: 'string', minLength: 1, description: 'one sentence; when the answer is not fully supported, what goes beyond the brief' },
+          },
+        },
+      },
+    },
+  }
+}
+
+// What is wrong with one checker's answer, or null. As with a reviewer's, a problem voids the run, and it names the
+// entry and the field, never the value.
+export function checkProblem(answer, nQ) {
+  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return 'the answer is not an object'
+  if (Object.keys(answer).join(',') !== 'answers') return 'the answer carries other top-level fields'
+  const as = answer.answers
+  if (!Array.isArray(as)) return 'the answer gives no entries'
+  if (as.length !== nQ) return 'the answer gives ' + as.length + ' entries, not ' + nQ
+  for (let i = 0; i < as.length; i++) {
+    const a = as[i]
+    if (!a || typeof a !== 'object' || Array.isArray(a)) return 'entry ' + (i + 1) + ' is not an object'
+    if (Object.keys(a).sort().join(',') !== 'fully,n,reason') return 'entry ' + (i + 1) + ' carries other keys'
+    if (a.n !== i + 1) return 'entry ' + (i + 1) + ' is numbered out of order'
+    if (typeof a.fully !== 'boolean') return 'question ' + (i + 1) + ' is not answered true or false'
+    if (typeof a.reason !== 'string') return 'question ' + (i + 1) + ' has no reason'
+    if (isBlank(a.reason)) return 'question ' + (i + 1) + ' has a blank reason'
+  }
+  return null
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The rules, docs/internal/eval-blind-review-plan.md section 5. Nothing here is a judgment: each outcome is a count.
 
@@ -265,10 +379,11 @@ export function distractorMap(parsed) {
   })
 }
 
-// Apply R1, R2, R3, R5 and R7 to one scenario's three reviews. questions: the probe questions, in order, which the
-// caller reads with eval-lib's probeRows. Returns what the rules call for; it changes no file. A probe no rule removes
-// stands as it is and is marked not adjudicated (R4): nobody compares its key with the reviewers' answers.
-export function applyRules(parsed, rows, questions) {
+// Apply R1, R2, R3, R5, R7 and R8 to one scenario's three reviews and three checks. questions: the probe questions, in
+// order, which the caller reads with eval-lib's probeRows. Returns what the rules call for; it changes no file. A probe
+// no rule removes stands as it is (R4): nobody compares its key with the reviewers' answers. R8 reads the checks, so a
+// probe that stands has had its key read against its brief, and at least two checkers found it fully supported.
+export function applyRules(parsed, rows, questions, checks) {
   const facts = briefFacts(parsed)
   const nQ = questions.length
   const nF = facts.length
@@ -278,6 +393,12 @@ export function applyRules(parsed, rows, questions) {
   for (const r of rows) {
     const problem = answerProblem(r.answer, nQ, nF)
     if (problem) throw new Error('a review is malformed: ' + problem)
+  }
+  if (!Array.isArray(checks) || checks.length !== REVIEW_VOTES) throw new Error('the rules need ' + REVIEW_VOTES + ' checks, one per seat, and got ' + (Array.isArray(checks) ? checks.length : 0))
+  if (new Set(checks.map((c) => c.seat)).size !== REVIEW_VOTES) throw new Error('the rules need ' + REVIEW_VOTES + ' checks from distinct seats')
+  for (const c of checks) {
+    const problem = checkProblem(c.answer, nQ)
+    if (problem) throw new Error('a check is malformed: ' + problem)
   }
   const dmap = distractorMap(parsed)
   if (dmap.some((d) => d.place === 'shared')) throw new Error('a distractor is held by more than one fact, which the review build refuses')
@@ -298,17 +419,24 @@ export function applyRules(parsed, rows, questions) {
     // R3: a reviewer cites only the facts its answer cannot be given without. When two settled reviewers each name a
     // surviving distractor among those, a document cannot answer the probe without the distractor.
     const needsDistractor = entries.filter((e) => e.settled && e.cites.some((c) => kept.has(c))).length
+    // R8: a checker says whether the brief fully supports the key. Two noes remove the probe. A probe R1 or R3
+    // removes is reported under that rule, with R8's count beside it.
+    const verdicts = checks.map((c) => c.answer.answers[i])
+    const notFully = verdicts.filter((v) => !v.fully).length
     let removed = null
     if (notSettled >= MAJORITY) removed = 'R1'
     else if (needsDistractor >= MAJORITY) removed = 'R3'
+    else if (notFully >= MAJORITY) removed = 'R8'
     return {
       n: i + 1,
       question: q,
       notSettledVotes: notSettled,
       needsDistractorVotes: needsDistractor,
+      notFullyVotes: notFully,
       removed: removed,
       stands: removed === null,
       answers: entries.map((e) => ({ settled: e.settled, answer: e.answer, cites: e.cites })),
+      checks: verdicts.map((v) => ({ fully: v.fully, reason: v.reason })),
     }
   })
 

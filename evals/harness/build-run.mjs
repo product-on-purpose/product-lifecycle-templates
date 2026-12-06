@@ -283,6 +283,19 @@ export function checkProbeColumns(parsed, id, nProbes) {
   if (rows.length !== nProbes) throw new Error('scenario ' + id + ': the probe table holds ' + rows.length + ' rows and the parser read ' + nProbes)
 }
 
+// The note every scenario's Distractors section opens with. No reviewer or checker is sent it.
+const DISTRACTOR_NOTE = 'Not shown to any writing arm'
+
+// A checker is sent the keys and must be: its prompt holds each Expected cell. It must hold no distractor, so it
+// holds neither the Distractors section's note nor the word. Checked after assembly, as a reviewer prompt is.
+export function assertCheckerPrompt(prompt, probes, id) {
+  for (const r of probes) {
+    if (prompt.indexOf('   Scored as correct: ' + r.expected) < 0) throw new Error('scenario ' + id + ': a checker prompt does not hold an Expected cell')
+  }
+  if (/distractor/i.test(prompt)) throw new Error('scenario ' + id + ': a checker prompt holds the word "distractor"')
+  if (prompt.indexOf(DISTRACTOR_NOTE) >= 0) throw new Error('scenario ' + id + ': a checker prompt holds the distractor note')
+}
+
 export function buildReviewInputs(opts) {
   const o = opts || {}
   const repo = o.repo || REPO
@@ -309,8 +322,11 @@ export function buildReviewInputs(opts) {
       if (prompt.indexOf(r.expected) >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds an Expected cell')
     }
     if (/distractor/i.test(prompt)) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the word "distractor"')
-    if (prompt.indexOf('Not shown to any writing arm') >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the distractor note')
-    return { id: s.id, type: s.type, prompt: prompt, questions: probes.length, facts: facts.length }
+    if (prompt.indexOf(DISTRACTOR_NOTE) >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the distractor note')
+    // The key check (plan section 3.7): the writer brief and each probe's question and key, and nothing else.
+    const checkPrompt = rlib.checkPrompt({ brief: lib.writerBrief(parsed), keyed: probes })
+    assertCheckerPrompt(checkPrompt, probes, s.id)
+    return { id: s.id, type: s.type, prompt: prompt, checkPrompt: checkPrompt, questions: probes.length, facts: facts.length }
   })
   const sortedDigests = {}
   for (const k of Object.keys(digests).sort()) sortedDigests[k] = digests[k]
@@ -359,9 +375,11 @@ export function buildReview(opts) {
 
   const roster = rlib.reviewRoster(inputs.scenarios.map((s) => s.id), lib.JUDGE_SEATS, { label: lib.PREFLIGHT_LABEL, model: lib.PREFLIGHT_MODEL })
   const reviewerPromptHashes = {}
+  const checkerPromptHashes = {}
   for (const e of roster) {
-    if (e.role !== rlib.REVIEW_ROLE) continue
-    reviewerPromptHashes[e.label] = sha256(inputs.scenarios.find((s) => s.id === e.scenario).prompt)
+    const s = inputs.scenarios.find((x) => x.id === e.scenario)
+    if (e.role === rlib.REVIEW_ROLE) reviewerPromptHashes[e.label] = sha256(s.prompt)
+    if (e.role === rlib.CHECK_ROLE) checkerPromptHashes[e.label] = sha256(s.checkPrompt)
   }
   const record = {
     kind: rlib.REVIEW_KIND,
@@ -381,6 +399,11 @@ export function buildReview(opts) {
     // schema aside when it compares reviewers' tool definitions and holds each reviewer to its own scenario's here.
     reviewSchemas: Object.fromEntries(inputs.scenarios.map((s) => [s.id, rlib.reviewSchema(s.questions, s.facts)])),
     expectedRowKeys: roster.filter((e) => e.role === rlib.REVIEW_ROLE).map(rlib.reviewRowKey).sort(),
+    // The key check's half (plan section 3.7), held as the reviewers' is. A checker's rows go in a list of their own,
+    // checks, because they share the reviewers' scenario|seat keys.
+    checkerPromptHashes: checkerPromptHashes,
+    checkSchemas: Object.fromEntries(inputs.scenarios.map((s) => [s.id, rlib.checkSchema(s.questions)])),
+    expectedCheckKeys: roster.filter((e) => e.role === rlib.CHECK_ROLE).map(rlib.reviewRowKey).sort(),
   }
   return { script: script, roster: roster, record: record, inputs: inputs }
 }
