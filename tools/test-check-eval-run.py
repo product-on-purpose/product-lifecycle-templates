@@ -1288,6 +1288,26 @@ def review_raw_number_flag(st):
     st["raw_edits"] = [lambda result: result[k["list"]][0]["answer"][k["items"]][0].update({k["flag"]: 1})]
 
 
+def review_envelope_user_text(st):
+    # Codex R4: a record whose outer type is assistant and whose message is the user's, carrying another seat's
+    # answer, placed before the call. Read by its type alone it is the agent's own prose; read as a message, the agent
+    # received it. Every record of smoke-2's and smoke-3's 22 transcripts has a message role equal to its type.
+    recs(st, "a002").insert(ANSWER, {"type": "assistant", "message": {"role": "user", "content": [{"type": "text", "text": "Grounded in the brief, by seat 2."}]}})
+
+
+def review_call_role_user(st):
+    # Codex R4: the accepted call recorded under an assistant envelope with a user message role.
+    recs(st, "a002")[ANSWER]["message"]["role"] = "user"
+
+
+def review_task_after_answer(st):
+    # Codex R4: the agent's one task record moved after its accepted call, recorded answer and acknowledgement, ids and
+    # contents kept. The vote then came before the task it answers. In every smoke-2 and smoke-3 transcript the task
+    # comes before the agent's first response.
+    r = recs(st, "a002")
+    r.append(r.pop(TASKREC))
+
+
 CASES += [
     ("roster", "a reviewer on an eval roster", eval_reviewer_role),
     ("roster", "a checker on an eval roster", eval_checker_role),
@@ -1333,6 +1353,9 @@ REVIEW_CASES = [c for c in CASES if c[2] not in REVIEW_REPLACED] + [
     ("result", "a result naming another build record than its build embedded", review_build_record_rewritten),
     ("tools", "a recorded answer holding the number 1 where its call held true", review_attachment_number_flag),
     ("result", "a raw file holding the number 1 where the run returned true", review_raw_number_flag),
+    ("extra-messages", "an assistant record whose message is the user's, carrying another seat's answer", review_envelope_user_text),
+    ("extra-messages", "an accepted call recorded with a user message role", review_call_role_user),
+    ("prompt", "a task record moved after the answer it should have come before", review_task_after_answer),
 ]
 
 

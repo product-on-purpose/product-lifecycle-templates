@@ -270,6 +270,11 @@ export function checkProbeColumns(parsed, id, nProbes) {
   // The shared parser reads only lines that open with a pipe at the margin, so an indented row, or one written
   // without its opening pipe, would leave the ballot. The section holds only its note, blank lines and the table.
   for (const l of parsed['Retrieval probes'].split('\n')) {
+    // A quoted table row is a note to both parsers, so a blockquoted table's probes would leave the ballot with the
+    // two counts still agreeing (Codex R4). No scenario in the bank quotes a table.
+    if (/^>\s*\|/.test(l)) {
+      throw new Error('scenario ' + id + ': the probe section holds a note line that opens a table row, so the shared parser would skip its probe')
+    }
     if (l.trim() !== '' && !/^>/.test(l) && !/^\|/.test(l)) {
       throw new Error('scenario ' + id + ': a line of the probe section is neither its note nor a flush-left table row, so the shared parser would skip it')
     }

@@ -95,6 +95,11 @@ export function admit(name, opts) {
   if (raw.meta.complete !== true || raw.meta.harnessVersion !== lib.HARNESS_VERSION) throw new Error('the raw rows are not a complete version-' + lib.HARNESS_VERSION + ' run')
   if (!Array.isArray(raw.rows)) throw new Error('the raw rows hold no row list')
   if (!Array.isArray(raw.checks)) throw new Error('the raw rows hold no list of checks')
+  // The launch record counts the two lists the run returned. One that counts otherwise does not describe these rows,
+  // whatever its digest says (Codex R4).
+  const counted = (n) => (typeof n === 'number' ? String(n) : 'no')
+  if (provenance.rows !== raw.rows.length) throw new Error('the launch record counts ' + counted(provenance.rows) + ' rows, and the raw rows hold ' + raw.rows.length)
+  if (provenance.checks !== raw.checks.length) throw new Error('the launch record counts ' + counted(provenance.checks) + ' checks, and the raw rows hold ' + raw.checks.length)
 
   // The ballot numbered the facts and questions as the scenario files stood when it was built. A file changed since
   // could renumber them, and a vote would then land on another fact. The raw rows are the one file both the launch

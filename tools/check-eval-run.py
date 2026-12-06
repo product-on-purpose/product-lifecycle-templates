@@ -1115,6 +1115,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         response_models = set()
         foreign, unnamed = 0, 0
         descriptions = {}
+        task_at, first_response = None, None
         if review and agent_meta.get("description") != label_of.get(agent_id):
             # The journal names the agent and the transcript's own description must agree, or one seat's records could
             # stand under another seat's label. All eleven of smoke-3's agents agree.
@@ -1135,6 +1136,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     # Every smoke-3 record but a wire request's carries an id, so a record without one was not written
                     # by the runtime as it stands.
                     unnamed += 1
+                if rtype in ("user", "assistant") and message_of(rec).get("role") != rtype:
+                    # Records are read by their type, so an assistant record whose message is the user's would carry a
+                    # message the agent received past every rule that reads messages (Codex R4). Every record of
+                    # smoke-2's and smoke-3's 22 transcripts has a message role equal to its type.
+                    rep.fail("extra-messages", "%s holds a %s record whose message has the role %s" % (label, rtype, shown_word(message_of(rec).get("role"))))
             if rtype not in record_types:
                 rep.fail("extra-messages", "%s has a record of type %s" % (label, shown_word(rtype)))
             if has_key(rec, "advisorModel"):
@@ -1170,6 +1176,8 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     if not ok:
                         rep.fail(rule, "%s's %s frame has a line not indented by the runtime" % (label, kind))
                     (relays if kind == RELAY else tasks).append(inner)
+                    if kind == TASK and task_at is None:
+                        task_at = i
             elif rtype == "attachment":
                 att = rec.get("attachment")
                 if not isinstance(att, dict) or not isinstance(att.get("type"), str):
@@ -1251,6 +1259,8 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 else:
                     system_prompts.append(("wire", wire_text))
             elif rtype == "assistant":
+                if first_response is None:
+                    first_response = i
                 model = message_of(rec).get("model")
                 if model is not None and model != "<synthetic>":
                     response_models.add(model if isinstance(model, str) else json.dumps(model, sort_keys=True))
@@ -1295,6 +1305,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 rep.fail("launch-message", "%s was relayed a different request (%s)" % (label, d))
 
         # Prompt
+        if review and task_at is not None and first_response is not None and first_response < task_at:
+            # The task hash says what the agent was given, not when. A task recorded after the agent's first response
+            # was not what that response answered (Codex R4). In every smoke-2 and smoke-3 transcript the task comes
+            # first.
+            rep.fail("prompt", "%s responded before it received its task" % label)
         if len(tasks) != 1:
             rep.fail("prompt", "%s has %d computed tasks, not 1" % (label, len(tasks)))
         else:

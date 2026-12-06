@@ -445,6 +445,9 @@ function publishedReview(edit) {
   // The check publishes the raw digest twice, at the top and among its facts, as smoke-3's report does.
   if (isObj(files.check.facts) && files.check.facts.rawSha256 === undefined) files.check.facts.rawSha256 = digest
   if (files.provenance.rawSha256 === undefined) files.provenance.rawSha256 = digest
+  // The launcher counts the lists the run returned, as run-eval.mjs's launch record does.
+  if (files.provenance.rows === undefined) files.provenance.rows = Array.isArray(files.raw.rows) ? files.raw.rows.length : null
+  if (files.provenance.checks === undefined) files.provenance.checks = Array.isArray(files.raw.checks) ? files.raw.checks.length : null
   writeFileSync(join(dir, 'r_raw.json'), (files.rawPrefix || '') + rawText)
   writeFileSync(join(dir, 'r_check.json'), JSON.stringify(files.check))
   writeFileSync(join(dir, 'r_provenance.json'), JSON.stringify(files.provenance))
@@ -638,7 +641,8 @@ test('Codex R2: a run of the built review script, published as the launcher woul
     writeFileSync(join(dir, 'e_check.json'), JSON.stringify({ verdict: 'pass', kind: 'review', facts: { judgedFinal: true, rawSha256: digest }, rawSha256: digest,
       rules: Object.fromEntries(RULE_NAMES.map((k) => [k, { status: 'PASS', agents: 0, details: [] }])) }))
     writeFileSync(join(dir, 'e_provenance.json'), JSON.stringify({ verdict: 'pass', kind: 'review', build: built.record.build, rawSha256: digest,
-      hashes: { inputs: built.record.inputDigests, lib: built.record.libSha256, reviewLib: built.record.reviewLibSha256 } }))
+      hashes: { inputs: built.record.inputDigests, lib: built.record.libSha256, reviewLib: built.record.reviewLibSha256 },
+      rows: result.rows.length, checks: result.checks.length }))
     const rep = reviewReport('e', { dir: dir })
     assert.equal(rep.inputCount, 7)
     assert.deepEqual(Object.keys(rep.scenarios).sort(), lib.SCENARIO_BANK.map((s) => s.id).sort())
@@ -1013,4 +1017,46 @@ test('R-17: the review report refuses a run whose checks are missing or malforme
       rmSync(dir, { recursive: true, force: true })
     }
   }
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// Codex's fourth review, on the key check at 88a34393. Each test below failed there.
+
+test('Codex R4: an answer or a reason that holds no letter or digit is blank', () => {
+  // A variation selector, a combining mark and an enclosing keycap are not format characters, so the R3 rule let
+  // each through as an answer, and a lone U+FE0F cast a deciding checker vote with no visible reason.
+  for (const blank of ['\uFE0F', '\u0301', '\u20E3', '\uFE0F \u200B', '?', '...']) {
+    assert.equal(rlib.isBlank(blank), true, JSON.stringify(blank))
+    const a = answerFor(2, 3)
+    a.questions[0].answer = blank
+    assert.match(String(rlib.answerProblem(a, 2, 3)), /question 1 has blank answer text/)
+    const b = answerFor(2, 3)
+    b.facts[1].reason = blank
+    assert.match(String(rlib.answerProblem(b, 2, 3)), /fact 2 has a blank reason/)
+    const c = checkAnswerFor(2, [])
+    c.answers[1].reason = blank
+    assert.match(String(rlib.checkProblem(c, 2)), /question 2 has a blank reason/)
+  }
+  // A letter or a digit in any script is text.
+  for (const text of ['a', '3', '\u6587', '\u00DC', 'No\uFE0F']) assert.equal(rlib.isBlank(text), false, JSON.stringify(text))
+})
+
+test('Codex R4: admission refuses a launch record whose counts differ from the raw rows', () => {
+  refuses((f) => { f.provenance.checks = 0 }, /launch record counts 0 checks/)
+  refuses((f) => { f.provenance.rows = 17 }, /launch record counts 17 rows/)
+  refuses((f) => { f.provenance.checks = null }, /launch record counts no checks/)
+  // The counts the launcher writes are the lengths of the lists it returned, so a clean run is admitted.
+  const dir = publishedReview()
+  try {
+    assert.doesNotThrow(() => admit('r', { dir: dir }))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('Codex R4: the build refuses a note line in the probe section that opens a table row', () => {
+  // A blockquoted table is a note to both parsers, so its probe left the ballot with both counts still agreeing.
+  const quoted = { 'Retrieval probes': '> Not shown to any writing arm.\n\n| Question | Expected |\n|---|---|\n| What day? | Monday |\n\n> | Question | Expected |\n> |---|---|\n> | -5 C or lower triggers which action? | Stop |' }
+  assert.equal(lib.probeRows(quoted).length, 1, 'the shared parser skips the quoted table')
+  assert.throws(() => checkProbeColumns(quoted, 't', 1), /note line that opens a table row/)
 })

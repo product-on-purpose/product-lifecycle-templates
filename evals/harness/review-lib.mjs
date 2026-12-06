@@ -260,10 +260,11 @@ function isInt(v) {
   return typeof v === 'number' && Number.isInteger(v)
 }
 
-// Text a reader cannot see: whitespace, separators, and format or control characters such as a zero-width space.
-// trim() keeps a zero-width space, so an answer of one would pass as text.
+// Text with no letter and no digit, in any script, says nothing: whitespace, a zero-width space, and marks such as a
+// variation selector. trim() keeps a zero-width space, and the round-3 rule, which listed the invisible classes, let a
+// lone variation selector through as a deciding checker's reason (Codex R4). So the test asks for something to read.
 export function isBlank(s) {
-  return /^[\s\p{Z}\p{Cf}\p{Cc}]*$/u.test(s)
+  return !/[\p{L}\p{N}]/u.test(s)
 }
 
 // What is wrong with one answer, or null. The schema is enforced at the tool call too; this holds the run to it
