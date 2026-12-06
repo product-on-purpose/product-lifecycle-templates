@@ -1,0 +1,446 @@
+// what-it-is:   unit tests for the blind review run, harness version 2
+// what-it-does: proves what each reviewer is sent and that no answer key reaches it, that the review build is
+//               deterministic and leaves an eval build's bytes alone, that the built review script runs end to end
+//               against stubbed agents, and that the rules turn reviews into key changes exactly as written
+// why:          the acceptance criteria in docs/internal/eval-blind-review-plan.md section 7, R-5 to R-11
+// used-by:      CI step "Eval harness self-tests"
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import * as lib from './eval-lib.mjs'
+import * as rlib from './review-lib.mjs'
+import { buildReview, buildReviewInputs, buildRun, checkProbeColumns, REPO } from './build-run.mjs'
+import { admit, renderReport, reviewReport } from './review-report.mjs'
+
+const read = (p) => lib.normalizeEol(readFileSync(join(REPO, p), 'utf8'))
+const nodeSha = (s) => createHash('sha256').update(s, 'utf8').digest('hex')
+const AsyncFunction = (async () => {}).constructor
+const RUNTIME_GLOBALS = ['agent', 'parallel', 'pipeline', 'phase', 'log', 'args', 'budget']
+const CATALOG = read('docs/internal/catalog.md')
+
+function scenario(id) {
+  return lib.parseScenario(read('evals/scenarios/' + id + '.md'), id)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// R-5: what each reviewer is sent
+
+test('R-5: the catalog lookup returns the schema line and exactly one entry per document type', () => {
+  for (const type of Object.keys(rlib.CATALOG_NAMES)) {
+    const c = rlib.catalogEntry(CATALOG, type)
+    assert.ok(c.schema.startsWith('Schema per item: '), type)
+    assert.match(c.entry, new RegExp('^\\d+\\. \\*\\*' + rlib.CATALOG_NAMES[type] + '\\*\\* \\| '), type)
+    assert.ok(CATALOG.split('\n').indexOf(c.entry) >= 0, 'the entry is a whole catalog line, verbatim: ' + type)
+  }
+  assert.throws(() => rlib.catalogEntry(CATALOG, 'no-such-type'), /no catalog name/)
+  assert.throws(() => rlib.catalogEntry('nothing here', 'prd'), /schema line/)
+  const twice = CATALOG + '\n' + rlib.catalogEntry(CATALOG, 'prd').entry + '\n'
+  assert.throws(() => rlib.catalogEntry(twice, 'prd'), /2 catalog lines/)
+})
+
+test('R-5: the brief facts are the "What you know" bullets, verbatim and in order', () => {
+  const p = scenario('prd-001')
+  const facts = rlib.briefFacts(p)
+  const bullets = p['What you know'].split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2))
+  assert.deepEqual(facts, bullets)
+  assert.equal(facts.length, 12)
+  assert.throws(() => rlib.briefFacts({ 'What you know': '- one\nloose text\n- two' }), /not a bullet/)
+  assert.throws(() => rlib.briefFacts({ 'What you know': '' }), /no facts/)
+})
+
+test('R-5: a reviewer prompt is the fixed frame with its slots filled, and nothing else', () => {
+  const ctx = { schema: 'SCHEMA', entry: 'ENTRY', brief: 'BRIEF', questions: ['Q one?', 'Q two?'], facts: ['F one', 'F two', 'F three'] }
+  const prompt = rlib.reviewPrompt(ctx)
+  const filled = rlib.REVIEW_FRAME
+    .replace('{TYPE_SCHEMA}', 'SCHEMA')
+    .replace('{TYPE_ENTRY}', 'ENTRY')
+    .replace('{BRIEF}', 'BRIEF')
+    .replace('{QUESTIONS}', '1. Q one?\n2. Q two?')
+    .replace('{FACTS}', '1. F one\n2. F two\n3. F three')
+  assert.equal(prompt, filled)
+  for (const slot of ['{TYPE_SCHEMA}', '{TYPE_ENTRY}', '{BRIEF}', '{QUESTIONS}', '{FACTS}']) {
+    assert.equal(rlib.REVIEW_FRAME.split(slot).length, 2, 'the frame holds ' + slot + ' exactly once')
+  }
+  assert.throws(() => rlib.reviewPrompt(Object.assign({}, ctx, { questions: [] })), /no questions/)
+  assert.throws(() => rlib.reviewPrompt(Object.assign({}, ctx, { brief: 'has {FACTS} inside' })), /slot/)
+})
+
+test('R-5: the frame matches the plan word for word', () => {
+  const plan = read('docs/internal/eval-blind-review-plan.md')
+  const m = plan.match(/```text\n([\s\S]*?)\n```/)
+  assert.ok(m, 'the plan holds the frame in a text block')
+  assert.equal(rlib.REVIEW_FRAME, m[1])
+})
+
+test('R-5: no reviewer prompt holds an expected answer, the distractor note or the word "distractor"', () => {
+  const inputs = buildReviewInputs({})
+  assert.equal(inputs.scenarios.length, lib.SCENARIO_BANK.length)
+  for (const s of inputs.scenarios) {
+    const p = scenario(s.id)
+    for (const row of lib.probeRows(p)) {
+      assert.ok(s.prompt.indexOf(row.expected) < 0, s.id + ' leaks an expected answer')
+      assert.ok(s.prompt.indexOf(row.question) >= 0, s.id + ' omits a question')
+    }
+    assert.ok(!/distractor/i.test(s.prompt), s.id + ' names distractors')
+    assert.ok(s.prompt.indexOf('Not shown to any writing arm') < 0, s.id + ' holds the distractor note')
+    assert.ok(s.prompt.indexOf(lib.writerBrief(p)) >= 0, s.id + ' does not hold the writer brief verbatim')
+    assert.equal(s.questions, lib.probeRows(p).length)
+    assert.equal(s.facts, rlib.briefFacts(p).length)
+  }
+  const embedded = JSON.stringify(inputs)
+  assert.ok(!/distractor/i.test(embedded))
+  assert.ok(!/Expected/.test(embedded.replace(/Schema per item[^"]*/g, '')), 'no Expected column reaches the inputs')
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// R-6: the review build, and that an eval build does not move
+
+test('R-6: the review build records its kind, roster, prompt hashes, row keys and policy', () => {
+  const built = buildReview({})
+  const r = built.record
+  assert.equal(r.kind, rlib.REVIEW_KIND)
+  assert.equal(r.harnessVersion, lib.HARNESS_VERSION)
+  assert.equal(r.script, rlib.REVIEW_SCRIPT)
+  assert.equal(r.scriptSha256, nodeSha(built.script))
+  assert.equal(r.policySha256, nodeSha(read('evals/harness/launch.json')))
+  assert.equal(r.preflightPromptSha256, nodeSha(lib.PREFLIGHT_PROMPT))
+  assert.equal(built.roster.length, 1 + lib.SCENARIO_BANK.length * lib.JUDGE_SEATS.length)
+  assert.equal(r.rosterSize, built.roster.length)
+  const reviewers = built.roster.filter((e) => e.role === 'reviewer')
+  assert.equal(Object.keys(r.reviewerPromptHashes).length, reviewers.length)
+  for (const e of reviewers) {
+    assert.match(e.label, /^review\d\/(sonnet|opus):[a-z0-9-]+$/)
+    const s = built.inputs.scenarios.find((x) => x.id === e.scenario)
+    assert.equal(r.reviewerPromptHashes[e.label], nodeSha(s.prompt))
+  }
+  assert.deepEqual(r.expectedRowKeys, reviewers.map((e) => e.scenario + '|' + e.seat).sort())
+  assert.equal(buildReview({}).script, built.script, 'the review build is deterministic')
+  assert.deepEqual(Object.keys(r.reviewSchemas).sort(), lib.SCENARIO_BANK.map((s) => s.id).sort())
+  for (const s of built.inputs.scenarios) assert.deepEqual(r.reviewSchemas[s.id], rlib.reviewSchema(s.questions, s.facts))
+  const lengths = new Set(Object.values(r.reviewSchemas).map((x) => x.properties.facts.maxItems))
+  assert.ok(lengths.size > 1, 'the bank holds scenarios with different fact counts, so their schemas differ')
+})
+
+test('R-5: the build refuses a probe table whose columns are not exactly Question then Expected', () => {
+  const good = { 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? | x |' }
+  assert.doesNotThrow(() => checkProbeColumns(good, 't', 1))
+  const swapped = { 'Retrieval probes': '| Expected | Question |\n|---|---|\n| x | Q1? |' }
+  assert.throws(() => checkProbeColumns(swapped, 't', 1), /header/)
+  const three = { 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? | x | extra |' }
+  assert.throws(() => checkProbeColumns(three, 't', 1), /exactly a question/)
+  const empty = { 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? |  |' }
+  assert.throws(() => checkProbeColumns(empty, 't', 1), /exactly a question/)
+  for (const s of lib.SCENARIO_BANK) {
+    const p = scenario(s.id)
+    assert.doesNotThrow(() => checkProbeColumns(p, s.id, lib.probeRows(p).length), s.id)
+  }
+})
+
+test('R-6: the review build leaves an eval build byte for byte unchanged', () => {
+  const a = buildRun({ smoke: true })
+  for (const name of ['REVIEW_FRAME', 'reviewPrompt', 'applyRules', 'BUILD-INSERTED: REVIEW LIB']) {
+    assert.ok(a.script.indexOf(name) < 0, 'no review code reaches an eval script: ' + name)
+  }
+  assert.equal(a.record.kind, undefined, 'an eval record carries no kind, so existing reports keep their bytes')
+  assert.equal(a.record.reviewerPromptHashes, undefined)
+  assert.equal(a.record.build.kind, undefined)
+})
+
+test('R-6: the two inlined libraries declare no top-level name twice', () => {
+  const names = (src) => (src.match(/^(?:export )?(?:const|function|let|class) ([A-Za-z_0-9]+)/gm) || []).map((l) => l.split(' ').pop())
+  const evalNames = new Set(names(read('evals/harness/eval-lib.mjs')))
+  const clash = names(read('evals/harness/review-lib.mjs')).filter((n) => evalNames.has(n))
+  assert.deepEqual(clash, [], 'a name declared in both libraries would stop the built script')
+})
+
+test('R-6: a review build refuses every eval-only option', () => {
+  for (const o of [{ smoke: true }, { scenarios: ['prd-001'] }, { generations: 2 }, { wordCap: 900 }]) {
+    assert.throws(() => buildReview(o), /takes no/)
+  }
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// The built review script runs end to end against stubbed agents
+
+function answerFor(nQ, nF, opts) {
+  const o = opts || {}
+  return {
+    questions: Array.from({ length: nQ }, (_, i) => ({ n: i + 1, settled: o.settled !== false, answer: 'from the brief', cites: [1] })),
+    facts: Array.from({ length: nF }, (_, i) => ({ n: i + 1, verdict: 'include', reason: 'it helps the reader' })),
+    missing: '',
+  }
+}
+
+async function runBuilt(script, agentImpl) {
+  const body = script.replace(/^export const meta/m, 'const meta')
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, body)
+  const sent = []
+  const agent = async (prompt, opts) => {
+    sent.push({ prompt: prompt, opts: opts })
+    return agentImpl(prompt, opts)
+  }
+  const parallel = async (thunks) => Promise.all(thunks.map((t) => t().catch(() => null)))
+  const result = await fn(agent, parallel, null, () => {}, () => {}, {}, null)
+  return { result: result, sent: sent }
+}
+
+function stub(built, override) {
+  return (prompt, opts) => {
+    if (opts.label === lib.PREFLIGHT_LABEL) return { tools: [], instructionFiles: false, relayedRequest: '' }
+    const e = built.roster.find((x) => x.label === opts.label)
+    const s = built.inputs.scenarios.find((x) => x.id === e.scenario)
+    return override ? override(e, s) : answerFor(s.questions, s.facts)
+  }
+}
+
+test('the built review script runs every reviewer once, as eval-judge, and returns complete rows', async () => {
+  const built = buildReview({})
+  const { result, sent } = await runBuilt(built.script, stub(built))
+  assert.equal(result.meta.kind, rlib.REVIEW_KIND)
+  assert.equal(result.meta.complete, true, JSON.stringify(result.meta.problems))
+  assert.deepEqual(result.rows.map(rlib.reviewRowKey).sort(), built.record.expectedRowKeys)
+  assert.equal(sent.length, built.roster.length)
+  for (const s of sent) {
+    assert.equal(s.opts.agentType, 'eval-judge')
+    if (s.opts.label === lib.PREFLIGHT_LABEL) continue
+    assert.equal(nodeSha(s.prompt), built.record.reviewerPromptHashes[s.opts.label])
+    assert.equal(result.meta.promptHashes[s.opts.label], built.record.reviewerPromptHashes[s.opts.label])
+    const e = built.roster.find((x) => x.label === s.opts.label)
+    assert.equal(s.opts.model, e.model)
+    assert.ok(s.opts.schema, 'each reviewer gets the answer schema')
+  }
+})
+
+test('a malformed or missing answer voids the review run', async () => {
+  const built = buildReview({})
+  const first = built.roster.find((e) => e.role === 'reviewer')
+  const cases = [
+    () => null,
+    (e, s) => Object.assign(answerFor(s.questions, s.facts), { questions: [] }),
+    (e, s) => { const a = answerFor(s.questions, s.facts); a.facts[0].verdict = 'maybe'; return a },
+    (e, s) => { const a = answerFor(s.questions, s.facts); a.questions[0].cites = [s.facts + 1]; return a },
+    (e, s) => { const a = answerFor(s.questions, s.facts); a.questions[1].n = 1; return a },
+  ]
+  for (const bad of cases) {
+    const { result } = await runBuilt(built.script, stub(built, (e, s) => (e.label === first.label ? bad(e, s) : answerFor(s.questions, s.facts))))
+    assert.equal(result.meta.complete, false)
+    assert.ok(result.meta.problems.length >= 1)
+  }
+})
+
+test('the review script refuses args, a missing build and an eval build', async () => {
+  const built = buildReview({})
+  const body = built.script.replace(/^export const meta/m, 'const meta')
+  const fn = new AsyncFunction(...RUNTIME_GLOBALS, body)
+  await assert.rejects(fn(async () => null, async () => [], null, () => {}, () => {}, { x: 1 }, null), /no args/)
+  const source = read('evals/harness/review.workflow.mjs').replace(/^export const meta/m, 'const meta')
+  await assert.rejects(new AsyncFunction(...RUNTIME_GLOBALS, source)(async () => null, async () => [], null, () => {}, () => {}, {}, null), /holds no inputs/)
+  const marker = 'const INPUTS = {"kind":"review"'
+  assert.equal(body.split(marker).length, 2, 'the inputs open with their kind')
+  const evalBody = body.replace(marker, 'const INPUTS = {"kind":"eval"')
+  await assert.rejects(new AsyncFunction(...RUNTIME_GLOBALS, evalBody)(async () => null, async () => [], null, () => {}, () => {}, {}, null), /not a review build/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// R-11: the rules in plan section 5
+
+const qs = (p) => lib.probeRows(p).map((r) => r.question)
+
+function rows3(id, make) {
+  return [1, 2, 3].map((seat) => ({ scenario: id, seat: seat, model: seat === 3 ? 'opus' : 'sonnet', answer: make(seat) }))
+}
+
+test('R-11: the distractor map places each distractor as a whole fact, part of a fact, or unmatched', () => {
+  const p = { 'What you know': '- A fact.\n- B fact; and a stray claim.\n- C fact.', Distractors: '> note\n\n- A fact.\n- and a stray claim.\n- Not in the brief.' }
+  const m = rlib.distractorMap(p)
+  assert.deepEqual(m.map((d) => [d.place, d.fact]), [['whole', 1], ['part', 2], ['unmatched', null]])
+})
+
+test('R-11: the scenario bank places 12 of its 17 distractors as whole facts', () => {
+  const places = lib.SCENARIO_BANK.flatMap((s) => rlib.distractorMap(scenario(s.id)).map((d) => d.place))
+  assert.equal(places.length, 17)
+  assert.equal(places.filter((x) => x === 'whole').length, 12)
+})
+
+test('R-11: R1 removes a probe two reviewers call not settled, and keeps one only one does', () => {
+  const p = scenario('prd-001')
+  const nQ = lib.probeRows(p).length
+  const nF = rlib.briefFacts(p).length
+  const rows = rows3('prd-001', (seat) => {
+    const a = answerFor(nQ, nF)
+    if (seat <= 2) a.questions[0].settled = false
+    if (seat === 3) a.questions[1].settled = false
+    return a
+  })
+  const out = rlib.applyRules(p, rows, qs(p))
+  assert.equal(out.probes[0].removed, 'R1')
+  assert.equal(out.probes[1].removed, null)
+})
+
+test('R-11: R2 removes a whole-fact distractor two reviewers mark include; R5 reports unlisted excludes', () => {
+  const p = scenario('prd-001')
+  const nQ = lib.probeRows(p).length
+  const nF = rlib.briefFacts(p).length
+  const map = rlib.distractorMap(p)
+  const whole = map.filter((d) => d.place === 'whole')
+  assert.ok(whole.length >= 1)
+  const rows = rows3('prd-001', (seat) => {
+    const a = answerFor(nQ, nF)
+    for (const f of a.facts) f.verdict = 'exclude'
+    a.facts[whole[0].fact - 1].verdict = seat <= 2 ? 'include' : 'exclude'
+    return a
+  })
+  const out = rlib.applyRules(p, rows, qs(p))
+  const d0 = out.distractors.find((d) => d.fact === whole[0].fact)
+  assert.equal(d0.removed, 'R2')
+  const listed = new Set(map.filter((d) => d.fact !== null).map((d) => d.fact))
+  assert.deepEqual(out.unlistedExcludes.map((u) => u.fact), Array.from({ length: nF }, (_, i) => i + 1).filter((n) => !listed.has(n)))
+})
+
+test('R-11: R3 removes a probe two settled reviewers answer with a surviving distractor; R7 gives an unmatched one no vote', () => {
+  const p = { 'What you know': '- A fact.\n- B fact.\n- C fact.', Distractors: '- C fact.\n- Never told.', 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? | x |\n| Q2? | y |\n| Q3? | z |' }
+  const rows = rows3('t', (seat) => ({
+    questions: [
+      { n: 1, settled: true, answer: 'C', cites: [3] },
+      { n: 2, settled: true, answer: 'A and C', cites: [1, 3] },
+      { n: 3, settled: true, answer: 'A', cites: [1] },
+    ],
+    facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: 'include', reason: 'r' }, { n: 3, verdict: 'exclude', reason: 'r' }],
+    missing: '',
+  }))
+  const out = rlib.applyRules(p, rows, qs(p))
+  assert.deepEqual(out.probes.map((x) => [x.removed, x.stands]), [['R3', false], ['R3', false], [null, true]])
+  assert.deepEqual(out.distractors.map((d) => [d.place, d.removed, d.noVote]), [['whole', null, null], ['unmatched', null, 'R7']])
+})
+
+test('R-11: R3 needs two settled reviewers, and a distractor R2 removed no longer counts', () => {
+  const p = { 'What you know': '- A fact.\n- B fact.\n- C fact.', Distractors: '- B fact.\n- C fact.', 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? | x |\n| Q2? | y |' }
+  const rows = rows3('t', (seat) => ({
+    questions: [
+      // Q1: one settled reviewer cites C, one cites C but is not settled, one cites A. Not removed.
+      { n: 1, settled: seat !== 2, answer: 'a', cites: seat === 3 ? [1] : [3] },
+      // Q2: every reviewer cites B, which two reviewers include, so R2 removes B as a distractor first.
+      { n: 2, settled: true, answer: 'b', cites: [2] },
+    ],
+    facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: seat <= 2 ? 'include' : 'exclude', reason: 'r' }, { n: 3, verdict: 'exclude', reason: 'r' }],
+    missing: '',
+  }))
+  const out = rlib.applyRules(p, rows, qs(p))
+  assert.deepEqual(out.probes.map((x) => x.removed), [null, null])
+  assert.deepEqual(out.distractors.map((d) => d.removed), ['R2', null])
+})
+
+test('R-11: a part-of-fact distractor gets no vote, and cites of its fact do not count for R3', () => {
+  const p = { 'What you know': '- A fact; a stray claim.\n- B fact.', Distractors: '- a stray claim.', 'Retrieval probes': '| Question | Expected |\n|---|---|\n| Q1? | x |' }
+  const rows = rows3('t', () => ({
+    questions: [{ n: 1, settled: true, answer: 'A', cites: [1] }],
+    facts: [{ n: 1, verdict: 'include', reason: 'r' }, { n: 2, verdict: 'exclude', reason: 'r' }],
+    missing: '',
+  }))
+  const out = rlib.applyRules(p, rows, qs(p))
+  assert.deepEqual(out.distractors.map((d) => [d.place, d.removed, d.includeVotes, d.noVote]), [['part', null, null, 'R7']])
+  assert.equal(out.probes[0].removed, null)
+  assert.deepEqual(out.unlistedExcludes.map((u) => u.fact), [2], 'the fact holding a part distractor counts as listed for R5')
+})
+
+test('R-6 rule: a malformed answer is described by entry and field, never by the value it carries', () => {
+  const SECRET = 'SENTINEL-VALUE-7731'
+  const a = () => answerFor(2, 3)
+  const cases = [
+    (x) => { x.facts[0].verdict = SECRET },
+    (x) => { x[SECRET] = 1 },
+    (x) => { x.questions[0][SECRET] = 1 },
+    (x) => { x.facts[1][SECRET] = 1 },
+    (x) => { x.questions[1].n = SECRET },
+    (x) => { x.facts[2].n = SECRET },
+    (x) => { x.questions[0].cites = [SECRET] },
+    (x) => { x.missing = [SECRET] },
+  ]
+  for (const bad of cases) {
+    const x = a()
+    bad(x)
+    const problem = rlib.answerProblem(x, 2, 3)
+    assert.ok(problem, 'the case is caught')
+    assert.ok(problem.indexOf(SECRET) < 0, 'the problem echoes a value: ' + problem)
+  }
+})
+
+test('R-11: the rules refuse rows that are not exactly one per seat with a well-formed answer', () => {
+  const p = scenario('prd-001')
+  const nQ = lib.probeRows(p).length
+  const nF = rlib.briefFacts(p).length
+  const good = rows3('prd-001', () => answerFor(nQ, nF))
+  assert.throws(() => rlib.applyRules(p, good.slice(0, 2), qs(p)), /3 reviews/)
+  const bad = good.map((r) => Object.assign({}, r))
+  bad[0] = Object.assign({}, bad[0], { answer: { questions: [], facts: [], missing: '' } })
+  assert.throws(() => rlib.applyRules(p, bad, qs(p)), /malformed/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// R-11: the review report admits only a run that passed, and only against the files its ballot was built from
+
+function publishedReview(edit) {
+  const dir = mkdtempSync(join(tmpdir(), 'review-report-test-'))
+  const inputs = buildReviewInputs({})
+  const rows = []
+  for (const s of inputs.scenarios) {
+    for (const seat of lib.JUDGE_SEATS) rows.push({ scenario: s.id, seat: seat.id, model: seat.model, answer: answerFor(s.questions, s.facts) })
+  }
+  const files = {
+    raw: { rows: rows, meta: { kind: 'review', harnessVersion: lib.HARNESS_VERSION, complete: true } },
+    check: { verdict: 'pass', kind: 'review', facts: { judgedFinal: true } },
+    provenance: { verdict: 'pass', kind: 'review', build: { kind: 'review', scenarios: inputs.scenarios.map((s) => s.id) }, hashes: { inputs: inputs.digests } },
+  }
+  if (edit) edit(files)
+  const rawText = JSON.stringify(files.raw, null, 2) + '\n'
+  const digest = nodeSha(rawText)
+  if (files.check.rawSha256 === undefined) files.check.rawSha256 = digest
+  if (files.provenance.rawSha256 === undefined) files.provenance.rawSha256 = digest
+  writeFileSync(join(dir, 'r_raw.json'), rawText)
+  writeFileSync(join(dir, 'r_check.json'), JSON.stringify(files.check))
+  writeFileSync(join(dir, 'r_provenance.json'), JSON.stringify(files.provenance))
+  return dir
+}
+
+test('R-11: the review report admits a passed review run and applies the rules to every scenario', () => {
+  const dir = publishedReview()
+  try {
+    const rep = reviewReport('r', { dir: dir })
+    assert.deepEqual(Object.keys(rep.scenarios).sort(), lib.SCENARIO_BANK.map((s) => s.id).sort())
+    for (const s of Object.values(rep.scenarios)) assert.ok(s.probes.every((p) => p.stands), 'every probe answered and settled stands')
+    const text = renderReport(rep)
+    assert.match(text, /admitted/)
+    assert.match(text, /no vote \(R7\)/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('R-11: the review report refuses a run any of its three records does not pass, and a ballot whose files changed', () => {
+  const refusals = [
+    [(f) => { f.provenance.verdict = 'void' }, /launch record says/],
+    [(f) => { delete f.provenance.kind }, /launch record is not/],
+    [(f) => { f.check.verdict = 'fail' }, /check report says/],
+    [(f) => { delete f.check.kind }, /check report is not/],
+    [(f) => { f.check.facts.judgedFinal = false }, /judged the run as final/],
+    [(f) => { f.check.rawSha256 = 'x' }, /the check read/],
+    [(f) => { f.provenance.rawSha256 = 'x' }, /the launch record names/],
+    [(f) => { delete f.raw.meta.kind }, /raw rows are not a review/],
+    [(f) => { f.raw.meta.complete = false }, /complete version/],
+    [(f) => { f.provenance.hashes.inputs['evals/scenarios/prd-001.md'] = 'x' }, /prd-001\.md has changed/],
+    [(f) => { delete f.provenance.hashes.inputs['evals/scenarios/prd-002.md'] }, /no digest for scenario prd-002/],
+    [(f) => { f.provenance.build.scenarios = ['prd-001'] }, /scenario bank/],
+  ]
+  for (const [edit, why] of refusals) {
+    const dir = publishedReview(edit)
+    try {
+      assert.throws(() => admit('r', { dir: dir }), why)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+})

@@ -190,11 +190,13 @@ def role_of_label(label):
         return "judge"
     if label.startswith("gen"):
         return "writer"
+    if label.startswith("review"):
+        return "reviewer"
     return None
 
 
 def seat_model_of_label(label):
-    m = re.match(r"^judge\d+/([a-z]+):", label)
+    m = re.match(r"^(?:judge|review)\d+/([a-z]+):", label)
     return m.group(1) if m else None
 
 
@@ -227,15 +229,47 @@ def row_key(row):
     return "|".join(str(row.get(k)) for k in ("scenario", "gen", "session", "judge", "arm"))
 
 
+def review_row_key(row):
+    """A review run's row key, scenario|seat, as review-lib.mjs's reviewRowKey writes it."""
+    return "|".join(str(row.get(k)) for k in ("scenario", "seat"))
+
+
 def tool_names(tools):
     return [t.get("name") if isinstance(t, dict) else str(t) for t in (tools or [])]
 
 
-def tool_definitions(tools):
+def tool_definitions(tools, set_aside_answer_schema=False):
     """A hash of the tool definitions one record offered, descriptions and schemas included, since a description is
-    text the model reads. The advisor is left out, because offering it is the advisor rule's failure."""
+    text the model reads. The advisor is left out, because offering it is the advisor rule's failure. For a reviewer,
+    the answer schema is set aside, because its lengths differ by scenario; the check pins it on its own."""
     kept = [t for t in (tools if isinstance(tools, list) else [tools] if tools else []) if not (isinstance(t, dict) and t.get("name") == "advisor")]
+    if set_aside_answer_schema:
+        kept = [without_answer_schema(t) for t in kept]
     return sha256(json.dumps(kept, sort_keys=True))
+
+
+def without_answer_schema(tool):
+    """A StructuredOutput definition with its input schema removed: from the definition itself, as a wire request
+    records it, and from the definition a prompt snapshot nests under schema. Any other tool is returned as it is."""
+    if not (isinstance(tool, dict) and tool.get("name") == "StructuredOutput"):
+        return tool
+    out = {k: v for k, v in tool.items() if k != "input_schema"}
+    if isinstance(out.get("schema"), dict):
+        out["schema"] = {k: v for k, v in out["schema"].items() if k != "input_schema"}
+    return out
+
+
+def answer_schemas(tools):
+    """Every StructuredOutput input schema one record offered, from either place the runtime records it."""
+    found = []
+    for t in (tools if isinstance(tools, list) else [tools] if tools else []):
+        if not (isinstance(t, dict) and t.get("name") == "StructuredOutput"):
+            continue
+        if "input_schema" in t:
+            found.append(t["input_schema"])
+        if isinstance(t.get("schema"), dict) and "input_schema" in t["schema"]:
+            found.append(t["schema"]["input_schema"])
+    return found
 
 
 def system_text(system):
@@ -279,10 +313,12 @@ def ident(value):
 MODEL_NAME = re.compile(r"^claude-(opus|sonnet|haiku)(-\d+){1,3}(-\d{8})?$")
 TOOL_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,59}$")
 WORD = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,47}$")
-# The shapes eval-lib.mjs gives a label: preflight, gen<n>:<arm>:<scenario>, judge<n>/<model>:<session><gen>:<scenario>.
+# The shapes eval-lib.mjs gives a label: preflight, gen<n>:<arm>:<scenario>, judge<n>/<model>:<session><gen>:<scenario>,
+# and the shape review-lib.mjs gives a reviewer's, review<n>/<model>:<scenario>.
 # A legacy check has no roster to hold labels against, so it shows a recorded label only when it has one of them.
 HARNESS_LABEL = re.compile(r"^(preflight|gen\d{1,3}:[A-Za-z]{1,12}:[a-z][a-z0-9-]{0,63}"
-                           r"|judge\d{1,3}/[a-z]{1,10}:[A-Za-z]{1,3}\d{1,3}:[a-z][a-z0-9-]{0,63})$")
+                           r"|judge\d{1,3}/[a-z]{1,10}:[A-Za-z]{1,3}\d{1,3}:[a-z][a-z0-9-]{0,63}"
+                           r"|review\d{1,3}/[a-z]{1,10}:[a-z][a-z0-9-]{0,63})$")
 
 
 def public_name(label, roster):
@@ -390,6 +426,13 @@ ATTACHMENT_SECTIONS = {"allowed", "neverAllowed", "keys", "mustBeEmpty"}
 # forbiddenText, misspelled instructions in neverAllowed, renamed the opus family, offered writers a tool, or required
 # no notice field. A value whose slip fails closed, such as a frame header, stays the policy's to set.
 ROLES = ("writer", "judge", "preflight")
+# A review run (docs/internal/eval-blind-review-plan.md) has its own role, the reviewer, and no writers or judges. A
+# reviewer runs as the judge's agent type and holds the judge's isolation class, so the policy's judge entries govern
+# its agent type, its attachments and its offered tools. Every other rule keys on the role itself, so reviewers' system
+# prompts, tool definitions and models are grouped apart from judges', and a reviewer's prompt is held to its own hash.
+REVIEW_KIND = "review"
+POLICY_CLASS = {"reviewer": "judge"}
+RUN_ROLES = {None: ("writer", "judge", "preflight"), REVIEW_KIND: ("reviewer", "preflight")}
 FAMILIES = ("haiku", "opus", "sonnet")
 PINNED_NEVER_ALLOWED = ("advisor_tool", "instructions", "skill_listing")
 PINNED_OFFERS = {"writer": [], "judge": ["StructuredOutput"], "preflight": ["StructuredOutput"]}
@@ -740,6 +783,21 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
             build = {}
         facts["smoke"] = bool((build.get("build") or {}).get("smoke")) if isinstance(build.get("build"), dict) else False
 
+    # Run kind. An eval build carries no kind, and is checked as before. A review build measures nothing, so the
+    # launcher may start it under a provisional policy (decision D1 in docs/internal/eval-blind-review-plan.md). In
+    # exchange it is judged as if the policy were final: every format difference a provisional policy would record
+    # fails it instead. This is decided here, before the parent is read, because the parent rule reads it too.
+    run_kind = None
+    if build is not None and "kind" in build:
+        if build.get("kind") == REVIEW_KIND:
+            run_kind = REVIEW_KIND
+            provisional = False
+            facts["kind"] = REVIEW_KIND
+            facts["judgedFinal"] = True
+        else:
+            rep.fail("args-and-script", "the build names a run kind this check does not know (%s)" % shown_word(json.dumps(build.get("kind"))))
+    review = run_kind == REVIEW_KIND
+
     # Parent
     if legacy:
         rep.unrecorded("parent", "a legacy run was launched from a working session, so its parent is not checked")
@@ -755,6 +813,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     if meta.get("complete") is not True:
         problems = meta.get("problems")
         rep.fail("result", "the run did not report itself complete (%d problems)" % (len(problems) if isinstance(problems, list) else 0))
+    # A run must report the kind its build names: a review script returns meta.kind "review", and an eval script none.
+    if review and meta.get("kind") != REVIEW_KIND:
+        rep.fail("result", "a review build's run does not report itself a review")
+    elif not review and "kind" in meta:
+        rep.fail("result", "the run reports a kind its build does not name")
     prompt_hashes = meta.get("promptHashes") if isinstance(meta.get("promptHashes"), dict) else None
     if raw_path:
         # The raw file the launcher wrote must hold exactly the result the runtime recorded.
@@ -763,7 +826,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
             rep.fail("result", "the raw results file differs from the workflow record's result")
     if build is not None:
         want_rows = build.get("expectedRowKeys")
-        got_rows = sorted(row_key(r) for r in rows if isinstance(r, dict))
+        got_rows = sorted((review_row_key if review else row_key)(r) for r in rows if isinstance(r, dict))
         if not isinstance(want_rows, list):
             rep.fail("result", "the build records no expected rows")
         elif got_rows != sorted(want_rows) or len(got_rows) != len(rows):
@@ -873,7 +936,9 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         missing("prompt", "the run reports no prompt hashes")
     expected_prompts = None
     if build is not None:
-        if all(k in build for k in ("preflightPromptSha256", "writerPromptHashes", "judgeHeadHashes", "judgeArtifactMark")):
+        want_keys = ("preflightPromptSha256", "reviewerPromptHashes") if review else \
+            ("preflightPromptSha256", "writerPromptHashes", "judgeHeadHashes", "judgeArtifactMark")
+        if all(k in build for k in want_keys):
             expected_prompts = build
         else:
             rep.fail("prompt", "the build records no expected prompts")
@@ -927,14 +992,17 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         label = "an unlabelled agent (%s)" % digest(agent_id) if inferred else public_name(real_label, roster)
         entry = roster.get(real_label) if roster else None
         role = entry.get("role") if entry else (role_of_task(first_task(recs, frames)) if inferred else role_of_label(real_label))
-        if role not in launch["agentTypes"]:
+        # The policy entry the role is held to: its own, or the judge's for a reviewer. A role this kind of run does
+        # not have, a reviewer in an eval run or a writer in a review run, is no role at all.
+        cls = POLICY_CLASS.get(role, role)
+        if role not in RUN_ROLES[run_kind] or cls not in launch["agentTypes"]:
             rep.fail("roster", "%s has no recognisable role" % label)
             continue
         if inferred:
             requested = agent_meta.get("model") if role == "judge" else None
             facts["inferredRoles"] = facts.get("inferredRoles", 0) + 1
         else:
-            requested = entry.get("model") if entry else (seat_model_of_label(real_label) if role == "judge" else None)
+            requested = entry.get("model") if entry else (seat_model_of_label(real_label) if role in ("judge", "reviewer") else None)
         checked += 1
         read_labels.append(real_label)
         rep.current = label
@@ -942,7 +1010,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         private["agentIds"][real_label] = agent_id
 
         # Agent type and requested model
-        want_type = launch["agentTypes"][role]
+        want_type = launch["agentTypes"][cls]
         if agent_meta.get("agentType") != want_type:
             rep.fail("agent-type", "%s ran as %s, not %s" % (label, shown_word(agent_meta.get("agentType")), want_type))
         if agent_meta.get("model") is None:
@@ -954,6 +1022,10 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         system_prompts = []
         offered, wire_offers = set(), []
         tool_defs = set()
+        # A reviewer's answer schema differs by scenario, so it is set aside from the group comparison and pinned to
+        # its scenario's schema instead. Every other agent's tool definitions are compared whole, as before.
+        pin_schema = review and role == "reviewer"
+        schemas_offered = []
         calls, tool_results = [], []
         call_index, call_input, answer_models = {}, {}, {}
         last_text, last_text_model = None, None
@@ -1009,8 +1081,8 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 if isinstance(atype, str):
                     if atype in never:
                         rep.fail("attachments", "%s carries %s" % (label, atype))
-                    elif atype not in allowed.get(role, []):
-                        rep.fail("attachments", "%s carries %s, which is not on the %s allowlist" % (label, shown_word(atype), role))
+                    elif atype not in allowed.get(cls, []):
+                        rep.fail("attachments", "%s carries %s, which is not on the %s allowlist" % (label, shown_word(atype), cls))
                     elif atype not in key_sets:
                         rep.fail("attachments", "the policy lists no keys for %s" % atype)
                     else:
@@ -1033,14 +1105,16 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                         system_prompts.append(("snapshot", snapshot_text))
                     if "tools" in att:
                         offered.update(tool_names(att.get("tools")))
-                        tool_defs.add(tool_definitions(att.get("tools")))
+                        tool_defs.add(tool_definitions(att.get("tools"), pin_schema))
+                        if pin_schema:
+                            schemas_offered.extend(answer_schemas(att.get("tools")))
                 if atype in ("deferred_tools_delta", "deferred_tools_record"):
                     # A deferred listing offers tools by name from several fields; any name outside the role's
                     # offer is a tool the agent could have loaded. The names go to the local report only.
                     names, unreadable = listed_names(att)
                     if unreadable:
                         rep.fail("attachments", "%s has a deferred listing entry with no readable name" % label)
-                    off = sorted({n for n in names if n not in offered_ok.get(role, [])})
+                    off = sorted({n for n in names if n not in offered_ok.get(cls, [])})
                     if off:
                         rep.fail("attachments", "%s was offered %d tools through a deferred listing" % (label, len(off)))
                         private.setdefault("deferredOffers", {})[real_label] = off
@@ -1063,7 +1137,9 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 # A wire request with no tools key offered none, which is how a request with no tools is sent.
                 wire_offers.append(set(tool_names(shape.get("tools"))))
                 offered.update(wire_offers[-1])
-                tool_defs.add(tool_definitions(shape.get("tools")))
+                tool_defs.add(tool_definitions(shape.get("tools"), pin_schema))
+                if pin_schema:
+                    schemas_offered.extend(answer_schemas(shape.get("tools")))
                 wire_text = system_text(shape.get("system"))
                 if wire_text is None and shape.get("system") not in (None, "", []):
                     rep.fail("system-prompt", "%s has a wire request whose system prompt cannot be read" % label)
@@ -1130,6 +1206,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 elif role == "preflight":
                     if sha256(task) != expected_prompts["preflightPromptSha256"]:
                         rep.fail("prompt", "%s received a prompt that differs from the one the build computed" % label)
+                elif role == "reviewer":
+                    # A reviewer's whole prompt is fixed at build time, so the whole of it is held to the build's hash.
+                    want = expected_prompts["reviewerPromptHashes"].get(real_label)
+                    if want is None or sha256(task) != want:
+                        rep.fail("prompt", "%s received a prompt that differs from the one the build computed" % label)
                 else:
                     cut = task.find(expected_prompts["judgeArtifactMark"])
                     want = expected_prompts["judgeHeadHashes"].get(entry.get("scenario"))
@@ -1163,13 +1244,25 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         if not wire_offers:
             missing("tools", "%s recorded no wire request, so the tools it was offered are unknown" % label)
         for wire in wire_offers:
-            for name in offered_ok.get(role, []):
+            for name in offered_ok.get(cls, []):
                 if name not in wire:
                     rep.fail("tools", "%s was not offered %s" % (label, name))
-        for name in sorted((n for n in offered if n not in offered_ok.get(role, [])), key=str):
+        for name in sorted((n for n in offered if n not in offered_ok.get(cls, [])), key=str):
             rep.fail("tools", "%s was offered %s" % (label, shown_tool(name)))
         if tool_defs:
             tool_groups.setdefault(role, {}).setdefault(sha256(json.dumps(sorted(tool_defs))), []).append(label)
+        if pin_schema and entry is not None:
+            # Every answer schema the reviewer was offered, in a snapshot or on the wire, is the one the build
+            # computed for its scenario. A wire request that offered the return records its schema, so none is a gap.
+            # A reviewer off the roster has no scenario to pin to, and has already failed the roster rule.
+            schemas = build.get("reviewSchemas") if build is not None and isinstance(build.get("reviewSchemas"), dict) else {}
+            want_schema = schemas.get(entry.get("scenario"))
+            if not isinstance(want_schema, dict):
+                rep.fail("tools", "the build records no answer schema for %s" % label)
+            elif not schemas_offered:
+                missing("tools", "%s's records show no answer schema" % label)
+            elif any(s != want_schema for s in schemas_offered):
+                rep.fail("tools", "%s was offered an answer schema other than its scenario's" % label)
         call_ids = {cid for cid, _ in calls}
         for rid, _, _ in tool_results:
             if rid not in call_ids:
@@ -1236,7 +1329,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         # Models
         if not response_models:
             missing("models", "%s recorded no response model" % label)
-        group = role if role != "judge" else "judge-" + (shown_word(requested) if requested else "?")
+        group = role if role not in ("judge", "reviewer") else role + "-" + (shown_word(requested) if requested else "?")
         if role == "writer":
             want_family = family["sonnet"]
         elif role == "preflight":
@@ -1293,11 +1386,47 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     rep.fail("models", "%s ran %d model versions: %s" % (group, len(models), ", ".join(sorted(shown_model(m) for m in models))))
     rep.current = None
 
+    if review and roster is not None:
+        check_review_votes(rep, roster, rows, {label: results.get((key, agent_id)) for key, agent_id, label in started})
+
     if checked == 0:
         # Every per-agent rule would otherwise pass on nothing read, which is the failure this check exists to stop.
         for rule in PER_AGENT_RULES:
             rep.fail(rule, "no agent transcript was read")
     return rep, facts
+
+
+def check_review_votes(rep, roster, rows, returned):
+    """Each reviewer's vote is its own. A row key names a scenario and a seat, so rows whose answers were swapped
+    between two seats, or copied from one seat to another, keep every key. So every rostered reviewer must have
+    exactly one row, holding only the four fields, naming its model, and holding the answer its journal returned.
+    The roster labels are the build's, so they may be printed."""
+    seat_models = {}
+    for lab, e in sorted(roster.items()):
+        if not isinstance(e, dict) or e.get("role") != "reviewer":
+            continue
+        seat, scen, model = e.get("seat"), e.get("scenario"), e.get("model")
+        # The label carries the seat, the model and the scenario, and the runtime started the agent under it, so it
+        # must say what the roster entry says.
+        if lab != "review%s/%s:%s" % (seat, model, scen):
+            rep.fail("roster", "%s does not name its own seat, model and scenario" % lab)
+        seat_models.setdefault(json.dumps(seat), set()).add(json.dumps(model))
+        matches = [r for r in rows if isinstance(r, dict) and r.get("scenario") == scen and r.get("seat") == seat]
+        if len(matches) != 1:
+            rep.fail("result", "%s has %d rows, not 1" % (lab, len(matches)))
+            continue
+        row = matches[0]
+        if set(row) != {"scenario", "seat", "model", "answer"}:
+            rep.fail("result", "%s's row carries other fields" % lab)
+        elif row.get("model") != model:
+            rep.fail("result", "%s's row names another model" % lab)
+        elif returned.get(lab) is not None and row.get("answer") != returned[lab]:
+            # An agent that never returned has already failed the roster rule.
+            rep.fail("result", "%s's row holds an answer other than the one it returned" % lab)
+    # A seat is one model across every scenario, as JUDGE_SEATS fixes it, so no seat's vote moves between models.
+    for seat, models in sorted(seat_models.items()):
+        if len(models) > 1:
+            rep.fail("roster", "seat %s is held by %d models" % (shown_word(seat), len(models)))
 
 
 def payload(rep, facts, include_private=False):
@@ -1310,6 +1439,9 @@ def payload(rep, facts, include_private=False):
         "smoke": facts.get("smoke"),
         "rawSha256": facts.get("rawSha256"),
     }
+    # A review run's report says so at the top, where analyze.mjs reads it. An eval run's report keeps its keys.
+    if facts.get("kind"):
+        out["kind"] = facts["kind"]
     if include_private:
         out["private"] = facts.get("private")
     return out
@@ -1320,6 +1452,8 @@ def render(rep, facts):
     out.append("eval run check: %d agents" % len(facts["agents"]))
     if facts.get("policyProvisional", True):
         out.append("note: the launch policy is provisional until a reviewed smoke run sets it")
+    if facts.get("judgedFinal"):
+        out.append("note: this is a review run, judged as if the launch policy were final")
     for key, desc in RULES:
         n = len(rep.agents[key])
         counted = " (%d of %d agents)" % (n, len(facts["agents"])) if n else ""

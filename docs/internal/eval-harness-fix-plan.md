@@ -77,7 +77,7 @@ recorded in the protocol by this work, and **each blocks a sixth run** until it 
 | K1 | **Three scenario keys reward answers their briefs do not support.** In `prd-001`, a probe asks about the long-haul dispatch exclusion that the distractor list also penalises. In `incident-postmortem-001`, the key says the VP of Payments Ops *decides* the migration timeline within 48 hours, but the brief says the VP *wants to know* within 48 hours, and the migration is also a distractor. In `acceptance-criteria-002`, two probes key one answer to decisions the brief leaves open | Changing what earns credit or a penalty changes the scoring instrument. Protocol section 6 gives that to a blind author, and the author must not be anyone who has read the templates and rubrics, which this plan's author has. October judges also treated the migration both ways |
 | K2 | **Three gate calculations differ from the protocol.** Hollow separation sets T+ over every scenario against H over hollow scenarios only. The agreement gate pools different drafts, so judges who agree on every draft can still fail it. Protocol section 4's absolute bar and criterion floors cannot be checked, because rows keep only means | Gate definitions are protocol decisions, and decision B in the synthesis (split the discrimination gate) belongs with them |
 | K3 | **A probe can be credited from the wrong document.** One judge sees the expected answers and every draft in the panel, then reports only a count per draft | Separating the reader from the grader changes what the probe measure is |
-| K4 | **The blind author is not isolated either.** The 2026-12-04 test showed `blind-probe-author` has the advisor. Its definition has no `omitClaudeMd`, so by the same test it receives the instruction files (inferred, not measured) | It is fixed by running the author through this plan's launcher, which K1's adjudication needs first |
+| K4 | **The blind author is not isolated either.** The 2026-12-04 test showed `blind-probe-author` has the advisor. Its definition has no `omitClaudeMd`, so by the same test it receives the instruction files (inferred, not measured) | It is fixed by running the author through this plan's launcher, which K1's adjudication needs first. *(2026-12-05: [the blind review plan](eval-blind-review-plan.md) fixes the part K1 needs, with tool-less reviewers started through this launcher, and prepares the K1 review run without launching it. The web-enabled author stays open as K4b, and until it is fixed that agent must not author or change any scoring instrument.)* |
 
 **Also not in this plan:** a lean arm beside the full one, new scenarios, a redraw of the held-out criteria
 (protocol section 4, Fix 2), and the sixth run itself.
@@ -138,7 +138,8 @@ A launcher, `evals/harness/run-eval.mjs`, replaces the hand-typed Workflow call:
 
 1. It refuses a malformed or already-used output name. It refuses a working tree with uncommitted changes, except
    for a smoke run. Unless `launch.json` says `"provisional": false` in so many words, it refuses every run except a
-   smoke run. It refuses a number option that is not a whole number, or that is too large to be held exactly, and a
+   smoke run *(and, from 2026-12-05, a review run, judged as final: see
+   [the blind review plan](eval-blind-review-plan.md), decision D1)*. It refuses a number option that is not a whole number, or that is too large to be held exactly, and a
    timeout outside 1 to 480 minutes. A smoke run refuses any draft count but one and any scenario but its own,
    rather than overriding them. For a measured run it also refuses an odd draft count and any word cap but 900, the
    length every writer is told (section 3.4).
@@ -322,7 +323,8 @@ tools each role is offered, the task id in the Workflow call's result, the shape
 text that acknowledges an accepted structured return. They were taken from the October transcripts, written by CLI
 2.1.307 in an interactive session, not a headless one. While the flag is anything but `false`, a difference in a
 frame header, the task id, the notice or the acknowledgement is recorded in the report rather than failed, and the
-launcher refuses every run except a smoke run. A policy that omits the flag counts as provisional. The build
+launcher refuses every run except a smoke run (or, from 2026-12-05, a review run, which the check judges as final
+whatever the flag says). A policy that omits the flag counts as provisional. The build
 records the policy's hash, and the check fails a run built under a different policy. The smoke run's review sets
 the policy and clears the flag. A record the check cannot read is a failure, not a pass, and an error the check did
 not expect fails every rule. Some content is admitted without being judged: a notice field the policy does not
@@ -366,8 +368,10 @@ who can write there could write a folder that passes. The check also does not pr
 launch with the exact sentence and call passes the parent rule, and it is `analyze.mjs` that refuses such a run,
 because it has no launcher provenance record.
 
-A fixture-based self-test fails 105 single defects, each on exactly its rule, and holds 84 special-case assertions.
-Its fixture
+A fixture-based self-test fails each of its single defects on exactly its rule, and holds its special-case
+assertions; `python tools/test-check-eval-run.py` prints the count. *(Corrected 2026-12-05: this sentence gave the
+counts, 105 defects and 84 assertions, which the blind review plan's review fixture made stale. The fixture
+described next is the eval fixture.)* Its fixture
 takes the smoke run's headless shape: no relayed sentence, an empty session context first, one tools reminder after
 the Workflow result, and the launching session's own attachments, its session context holding a placeholder email
 among them. Each policy typo the fourth and fifth reviews named is a special case under which every rule must fail
@@ -639,7 +643,7 @@ smoke run.
 | `session_context` on an agent | **Made: allow it only when its context is empty.** The policy's `mustBeEmpty` names the field, which must be exactly an empty mapping | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes, so any content fails, and so do a missing field, an empty list and any rendered text. The fourth review added the rendered text and the check of the policy's own shape. The fifth admitted a rendered field that is an empty list or an empty string, which carries no text and had voided a clean run |
 | The launching session's tools reminder | **Made: allow meta reminders that name only tools the roles are offered.** Each must be a whole record after the Workflow call's result, and the policy's exact frame around distinct names. The check records how many it saw and sets no limit | It holds only the word `StructuredOutput`, and it reaches no agent. One run is too few to say how many reminders a longer run gets, so the count is recorded, not bounded. The alternative is a `--bare` launch with an API key, untested here |
 | Attachment types no clean agent carried | **Dropped from this batch.** The policy keeps both deferred-tool types and `total_tokens_reminder` | No pass needs the change, and it rests on the same single run. The check already fails a deferred listing that offers any tool outside a role's offer |
-| The provisional flag | **Kept provisional until K1 to K4 are fixed**, by the maintainer's decision on 2026-12-05. The default had been to clear it once the second smoke run passed the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run had to record no difference first, and `2026-12-05_smoke-3` met that condition. The fifth review recommended keeping it, and its fixes have had no review of their own. A provisional policy refuses only measured runs, and K1 to K4 block a measured run anyway, so keeping it gives up nothing now |
+| The provisional flag | **Kept provisional until K1 to K4 are fixed**, by the maintainer's decision on 2026-12-05. The default had been to clear it once the second smoke run passed the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run had to record no difference first, and `2026-12-05_smoke-3` met that condition. The fifth review recommended keeping it, and its fixes have had no review of their own. A provisional policy refuses only measured runs, and K1 to K4 block a measured run anyway, so keeping it gives up nothing now. *(Corrected 2026-12-05: the launcher refused every run but a smoke run, so it also refused the review run K1 needs before the flag can clear. [The blind review plan](eval-blind-review-plan.md) asks the maintainer, as its decision D1, whether a review run may launch under a provisional policy, judged as if the policy were final.)* |
 
 ---
 

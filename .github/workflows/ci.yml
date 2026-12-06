@@ -288,12 +288,14 @@ jobs:
 
       # The efficacy eval harness, version 2 (ADR 0096). The Node tests build the run script from the real inputs
       # and run it against stubbed agents, test the launcher against a fake session, and pin analyze.mjs's output
-      # on the October file. The Python self-test proves the transcript check fails each single defect and passes a
-      # clean run. None of them starts an agent: a check that passed only on fixtures would say nothing about a run,
-      # so what only a real run can show is listed in docs/internal/eval-harness-fix-plan.md, section 6.
+      # on the October file. review.test.mjs does the same for the blind review run and its rules
+      # (docs/internal/eval-blind-review-plan.md). The Python self-test proves the transcript check fails each single
+      # defect and passes a clean run, of either kind. None of them starts an agent: a check that passed only on
+      # fixtures would say nothing about a run, so what only a real run can show is listed in
+      # docs/internal/eval-harness-fix-plan.md, section 6.
       - name: Eval harness self-tests
         run: |
-          node --test evals/harness/eval-harness.test.mjs evals/harness/run-eval.test.mjs
+          node --test evals/harness/eval-harness.test.mjs evals/harness/run-eval.test.mjs evals/harness/review.test.mjs
           python tools/test-check-eval-run.py
 
       # The MCP server (ADR 0045) wraps validate-fill.py and strip-template.py rather than

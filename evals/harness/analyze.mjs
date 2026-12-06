@@ -90,10 +90,14 @@ function v2Problem() {
   if (Array.isArray(raw) || !raw || typeof raw !== 'object' || !raw.meta || raw.meta.harnessVersion !== 2) {
     return 'it is neither one of the six reviewed pre-version-2 files nor a harness-version-2 result'
   }
+  // An eval run's result carries no kind. Anything that names one, such as a review run, measures nothing, and its
+  // rows are not scores. See docs/internal/eval-blind-review-plan.md.
+  if (raw.meta.kind !== undefined) return 'it is a ' + JSON.stringify(raw.meta.kind) + ' run, which measures nothing; a review run is read by evals/harness/review-report.mjs'
   if (!/_raw\.json$/.test(path)) return 'a version-2 raw file must be named NAME_raw.json, with NAME_check.json and NAME_provenance.json beside it'
   const report = readBeside('_check.json')
   if (report.missing) return 'no transcript check report sits beside it (' + report.missing + ')'
   const r = report.value
+  if (r.kind !== undefined) return 'its check report is for a ' + JSON.stringify(r.kind) + ' run, which measures nothing'
   if (r.verdict !== 'pass') return 'its transcript check failed, so the run is void'
   if (r.policyProvisional !== false) return 'its transcript check ran under a provisional launch policy'
   if (r.smoke !== false) return 'it is a smoke run, which tests the launcher and measures nothing'
@@ -101,6 +105,7 @@ function v2Problem() {
   const prov = readBeside('_provenance.json')
   if (prov.missing) return 'no provenance record sits beside it (' + prov.missing + ')'
   const v = prov.value
+  if (v.kind !== undefined) return 'its provenance is for a ' + JSON.stringify(v.kind) + ' run, which measures nothing'
   if (v.verdict !== 'pass') return 'its launch was void: ' + JSON.stringify(v.problems || [])
   if (v.policyProvisional !== false) return 'it was launched under a provisional launch policy'
   if (!v.build || v.build.smoke !== false) return 'its provenance does not record a measured run'

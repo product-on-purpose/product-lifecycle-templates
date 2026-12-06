@@ -327,11 +327,16 @@ inside the prompt, and writers have no tools, so the probes and distractors cann
 
 **Known problem K1, not fixed.** Three scenario keys reward answers their briefs do not support, in `prd-001`,
 `incident-postmortem-001` and `acceptance-criteria-002`. Changing a key changes the scoring instrument, so an
-isolated blind reviewer settles them before any sixth run.
+isolated blind reviewer settles them before any sixth run. *(2026-12-05: the review run that does this is built
+and waits for the maintainer's decisions. See [the blind review plan](eval-blind-review-plan.md).)*
 
-**Known problem K4, not fixed.** `blind-probe-author` is not isolated either. A 2026-12-04 test showed that it has
-the advisor, and its definition does not keep the instruction files out. It is fixed by running the author through
-the version-2 launcher, which K1's adjudication needs first.
+**Known problem K4, partly fixed on 2026-12-05.** `blind-probe-author` is not isolated either. A 2026-12-04 test
+showed that it has the advisor, and its definition does not keep the instruction files out. The part K1 needs is
+fixed: a review run starts tool-less reviewers through the version-2 launcher, judged as judges are, and only the
+rules fixed in [the blind review plan](eval-blind-review-plan.md) section 5 turn their answers into key changes.
+**K4b, the web-enabled author, stays open.** Until a role with web tools runs through the launcher with its own
+checked allowlist, `blind-probe-author` must not author or change any scenario, probe, key, distractor list or
+held-out criterion. Its definition says so.
 
 Both block a sixth run. See [the fix plan](eval-harness-fix-plan.md), section 2.
 

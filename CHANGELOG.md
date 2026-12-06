@@ -12,6 +12,22 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Added
+
+- **A blind review run, built and not launched, to settle the three disputed scenario keys (K1)**
+  ([plan](docs/internal/eval-blind-review-plan.md), proposed). Changing a key changes the scoring instrument, and
+  every agent this repository could start was contaminated, so the eval harness gains a third run kind. Its
+  reviewers start through the same launcher as judges, with no tools. Each receives a catalog entry, a writer
+  brief, the probe questions and the brief's numbered facts, assembled by code inside one fixed frame. The
+  transcript check judges a review run as if the launch policy were final, pins each reviewer's answer schema to
+  its scenario's, and holds every row's answer to that reviewer's own return. Rules fixed before any run turn
+  the answers into key removals: no rule adds a key or a penalty. `review-report.mjs` admits only a run that its
+  launch record, its check and its raw digest all pass. The run waits for five maintainer decisions, and the
+  web-enabled `blind-probe-author` stays unisolated (K4b), so it must not author or change any scoring instrument.
+  Codex reviewed the plan; its seventeen findings are logged with their dispositions in the plan's section 10.
+  Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
+  drafts, would fail the tools rule even when clean. That fix is left to the maintainer.
+
 ### Changed
 
 - **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**

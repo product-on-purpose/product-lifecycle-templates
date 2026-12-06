@@ -12,7 +12,9 @@ proposed. Each writer and judge now receives its inputs inside its prompt, with 
 no advisor. A launcher starts each run from an empty folder, and a transcript check voids any run where an agent
 received more. A smoke run passed that check on 2026-12-05. The check fails the September and October runs, rule
 by rule, as the fix plan records. A sixth run also waits on four known problems the plan names K1 to K4, and the
-maintainer kept the launch policy provisional until they are fixed. Unreleased.)
+maintainer kept the launch policy provisional until they are fixed. A blind review run that settles the disputed
+scenario keys (K1) is built and held, unlaunched, for the maintainer's decisions in
+[its plan](docs/internal/eval-blind-review-plan.md). Unreleased.)
 The previous entry read: 2026-12-03 (**`v0.30.0` ships the two Strategyzer canvases**, `business-model-canvas` and
 `value-proposition-canvas`, as a minor release that brings the library to 61 bundles. The release trigger run on
 2026-12-02 printed no block, and each canvas's fill request loaded the fill skill on 5 of 5 runs. Strategyzer's

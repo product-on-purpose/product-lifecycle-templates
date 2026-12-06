@@ -2,7 +2,7 @@
 
 Status: **proposed 2026-12-05. Held for the maintainer's read and for the five decisions in section 9.** It fixes the
 part of K4 (blind author not isolated) that K1 (three scenario keys reward unsupported answers) needs, and it
-prepares the K1 review run without launching it. Both problems are named in section 1 of
+prepares the K1 review run without launching it. Both problems are named in section 2 of
 [the harness fix plan](eval-harness-fix-plan.md), and both block a sixth measured run. Section 10 records the
 adversarial reviews of this plan and of its code.
 
@@ -18,8 +18,33 @@ any run, turn their answers into key changes mechanically. Nobody who has read t
 
 **Fixed: an isolated blind reviewer.** A review run starts the same headless session as an eval run, from an empty
 folder, with the advisor, instruction files, auto-memory, skills and MCP servers switched off. Each reviewer gets
-its inputs inside its prompt and has no tool except the structured return. The transcript check proves each
-reviewer received nothing else, with the same 14 rules it applies to judges.
+its inputs inside its prompt and has no tool except the structured return. The transcript check applies the same
+14 rules it applies to judges, judges the policy as final, and adds three review checks: each reviewer's whole
+task matches the hash the build computed, its offered schema matches its scenario's, and each row's answer is
+that reviewer's own accepted return.
+
+**What the check does not prove.** The review run inherits the limits the harness fix plan records for every run
+kind (section 1a below). The check compares runtime text within a group of agents, so a sentence added to every
+member of a group would pass. And a reviewer whose first structured return is rejected sees the runtime's error
+text before its accepted return. The isolation claim is therefore this: no reviewer received a file, a tool, an
+instruction file or the advisor, and every reviewer received the same runtime text as the others in its group.
+
+### 1a. Limits inherited from harness version 2
+
+Codex's review of this plan found three channels the check does not close. The harness fix plan already records
+each as a known limit of version 2, in its section 6 and in the limits list after its fifth review pass. They
+apply to a review run exactly as to an eval run:
+
+- **Common runtime text.** System prompts are compared within a group, not pinned to an approved text, so "equal
+  additions to every prompt of a role" pass. A tool definition is compared within a group too. For reviewers this
+  plan adds one pin: each offered answer schema must equal the one the build recorded for that scenario.
+- **A rejected structured return.** The runtime may reject a malformed return and send its error text back. The
+  check trusts the runtime's error flag on a rejection and compares that text with nothing.
+- **The date attachment.** An allowed attachment is checked by its type and its own keys. Rendered text inside
+  it is not read.
+
+A review run does not make these worse, and this plan does not fix them. Fixing them would mean pinning runtime
+text the runtime controls, which is harness work of its own.
 
 **Prepared, not run: the K1 review.** The review run covers all six scenarios, not only the three disputed, so a
 reviewer cannot tell which keys are in question. Launching it needs the maintainer's yes (section 9).
@@ -59,11 +84,12 @@ later pull request that cites the published review rows.
 |---|---|
 | `evals/harness/review-lib.mjs` | **New.** The review frame, the catalog lookup, the prompt builder, the answer schema, the roster, the row keys, the rules of section 5 and an answer check. Pure functions, shared by the build, the review script and the tests |
 | `evals/harness/review.workflow.mjs` | **New.** The review run's script. It inlines `eval-lib.mjs` and `review-lib.mjs`, runs the same preflight as an eval run, then one reviewer per seat per scenario, and returns the rows. Any missing or malformed answer voids the run |
-| `evals/harness/build-run.mjs` | **New exports only**, `buildReviewInputs` and `buildReview`. `buildInputs`, `buildRun` and `expectedPrompts` keep their behaviour, so an eval build's bytes do not move |
-| `evals/harness/run-eval.mjs` | **A `--review` option.** It builds with `buildReview`, writes the published files to `evals/reviews/`, and may launch while the policy is provisional (decision D1). It refuses a dirty tree, `--smoke` and every eval-only option |
-| `tools/check-eval-run.py` | **A review branch.** A build record whose `kind` is `review` makes the check treat the policy as final, read reviewer labels, and hold each reviewer's whole prompt to the hash the build computed |
-| `evals/harness/analyze.mjs` | **Refuses a review file**, named by its `kind` |
-| `evals/harness/review-report.mjs` | **New.** Applies section 5's rules to a passed review run's published rows and prints the key changes they call for. It changes no file |
+| `evals/harness/build-run.mjs` | **New exports only**: `buildReviewInputs`, `buildReview` and `checkProbeColumns`. `buildInputs`, `buildRun` and `expectedPrompts` keep their behaviour, so an eval build's bytes do not move |
+| `evals/harness/run-eval.mjs` | **A `--review` option.** It builds with `buildReview`, writes the published files to `evals/reviews/`, and may launch while the policy is provisional (decision D1). It refuses a dirty tree, `--smoke` and every eval-only option. One resolved flag chooses the guard, the builder and the output folder, so no path builds an eval script under the review exemption |
+| `tools/check-eval-run.py` | **A review branch.** A build record whose `kind` is `review` makes the check treat the policy as final, read reviewer labels, hold each reviewer's whole prompt to the hash the build computed, pin each reviewer's answer schema to its scenario's, and hold every row's answer to that reviewer's own return (section 3.6) |
+| `evals/harness/analyze.mjs` | **Refuses a review file**, named by `raw.meta.kind` |
+| `evals/harness/review-report.mjs` | **New.** Admits a review run only when its launch record, its check and its raw digest all pass, holds every input file to the digest the ballot was built from, then applies section 5's rules to each scenario and prints the key changes they call for. It changes no file |
+| `evals/harness/review.test.mjs` | **New.** The Node tests for R-5, R-6 and R-11, run in CI beside the eval harness tests |
 
 ### 3.2 What each reviewer receives
 
@@ -74,7 +100,9 @@ from files, with no hand-written text:
 - `{TYPE_ENTRY}`: the catalog's one-line entry for the scenario's document type, verbatim, with its number.
   The type is looked up from `SCENARIO_BANK` through a fixed map: `prd` to "Product Requirements Document",
   `acceptance-criteria` to "Acceptance Criteria", and `incident-postmortem` to "Incident Postmortem". The entry
-  carries a `typical_sections` field; decision D2 asks whether to keep it.
+  carries `typical_sections`, `methodology` and `notes` fields that describe what such documents usually hold.
+  Decision D2 asks whether to send the entry verbatim, without `typical_sections`, or as its name and purpose
+  only. The code sends it verbatim until D2 is answered.
 - `{BRIEF}`: `writerBrief(parsed)`, the exact text every writer receives.
 - `{QUESTIONS}`: each probe's question cell, verbatim, numbered from 1. No Expected cell.
 - `{FACTS}`: each bullet under "What you know", verbatim, numbered from 1. Distractors are already among these
@@ -87,26 +115,27 @@ You are reviewing one scenario used to evaluate documents. A scenario is a situa
 asked to write a document of one type. You receive a catalog entry describing that type, the brief a writer
 receives, some questions, and the brief's facts as a numbered list.
 
-## The document type
+# The document type
 
 The catalog describes each type in one line, with these fields:
 {TYPE_SCHEMA}
 
 {TYPE_ENTRY}
 
-## The brief
+# The brief
 
 {BRIEF}
 
-## Questions
+# Questions
 
-For each question, give the answer the brief's facts support, and list the numbers of the facts you rely on.
-If the facts do not settle the answer, mark it as not settled and say what is missing. Do not answer from what
-documents of this type usually contain.
+For each question, give the answer the brief's facts support, and list the numbers of the facts the answer
+cannot be given without. An answer can be that something is not yet known or not yet decided: when the facts
+say so, that answer is settled. If the facts do not settle the answer, mark it as not settled and say what is
+missing. Do not answer from what documents of this type usually contain.
 
 {QUESTIONS}
 
-## Facts
+# Facts
 
 For each numbered fact, say whether a good finished document of this type should include it: include, exclude
 or either. Give a reason of one sentence. Judge each fact on its own.
@@ -117,10 +146,27 @@ Return your answers with the structured return, one entry per question and one p
 ```
 
 The answer schema requires exactly one entry per question and one per fact. A question entry carries `n`,
-`settled` (true or false), `answer` and `facts` (fact numbers). A fact entry carries `n`, `verdict` (`include`,
-`exclude` or `either`) and `reason`. A top-level `missing` field says what the material did not give. An answer
-with a wrong count, a number out of range or a verdict outside the three is a problem, and any problem voids the
-run.
+`settled` (true or false), `answer` and `cites` (the numbers of the facts the answer cannot be given without). A
+fact entry carries `n`, `verdict` (`include`, `exclude` or `either`) and `reason`. A top-level `missing` field
+says what the material did not give. An answer with a wrong count, an entry numbered out of order, a cited number
+out of range, an extra field or a verdict outside the three is a problem, and any problem voids the run. A
+problem is recorded by seat, entry and field, never with the value it carries, because rule R6 forbids reading a
+void run's answers.
+
+The schema's array lengths differ by scenario, because the scenarios hold different numbers of questions and
+facts. So the build records each scenario's schema, and the check holds each reviewer's offered schema to its
+own scenario's record. Reviewers are compared with one another only with that schema set aside (section 3.6).
+
+**Which distractors get a vote.** A fact verdict is a vote on a whole bullet. Of the 17 distractors the six
+scenarios list, 12 are a whole bullet under "What you know", so a vote on that bullet is a vote on the
+distractor. The other five get no vote, and rule R7 keeps them as they are:
+
+- `prd-002` lists two distractors that are each part of one bullet. One shares its bullet with the consent and
+  retention requirement, and one shares its bullet with the current no-show rate. An `include` vote on either
+  bullet cannot settle the fragment.
+- `incident-postmortem-002` lists three distractors that sit in the ask, one word for word and two
+  paraphrased. Writers receive the ask, so writers see all three. The reviewers see them too, through the
+  brief, but no numbered fact carries them.
 
 ### 3.3 Roster, labels and seats
 
@@ -138,6 +184,11 @@ run's pass stand. The roster names the role `reviewer`. The check maps `reviewer
 for the agent type, the attachment allowlist and the offered tools, and keeps `reviewer` for everything else: the
 prompt rule, the model family, the system-prompt groups and the tool-definition groups. So a reviewer whose tool
 definition differs from a judge's does not trip the judges' group, and a reviewer is never compared with a judge.
+System prompts and model versions are grouped by role and requested model, so a Sonnet reviewer is never compared
+with an Opus one. Tool definitions are grouped by role, with each reviewer's answer schema set aside, because it
+differs by scenario. That schema is pinned on its own instead (section 3.6).
+
+The isolation this buys is the judge's, no more: section 1a lists what the check does not prove for either.
 
 ### 3.5 The launcher's review option
 
@@ -156,42 +207,88 @@ as final. This exemption is decision D1, and the code that grants it is held wit
 The check reads the build record before it decides how to judge the policy. When `kind` is `review`:
 
 - The policy is treated as final, whatever its flag says. The report says so, in a `judgedFinal` fact.
-- The result rule expects `meta.kind` to be `review` and reconciles rows by `scenario|seat`.
+- The result rule expects `meta.kind` to be `review` and reconciles rows by `scenario|seat`. An eval build whose
+  run reports any kind fails the same rule, so the kind is held both ways.
 - The prompt rule holds each reviewer's whole computed task to `reviewerPromptHashes[label]`, and the preflight to
   its hash, as for an eval run.
+- The tools rule sets each reviewer's answer schema aside when it compares reviewers' tool definitions. It then
+  holds every answer schema a reviewer was offered, in its prompt snapshot and on the wire, to the build's
+  `reviewSchemas` entry for that reviewer's scenario.
 - The models rule holds a reviewer to its seat's family, as for a judge, and groups reviewers apart from judges.
+- **Each vote is its own.** A row key names only a scenario and a seat. So two seats' answers could be swapped, or
+  one copied into another's row, with every key intact. Every rostered reviewer must therefore have exactly one
+  row. That row holds only `scenario`, `seat`, `model` and `answer`, names the reviewer's model, and holds the
+  answer the journal says that reviewer returned. Each reviewer's label must name its own seat, model and
+  scenario, and each seat must be one model across every scenario.
 - Every other rule applies unchanged.
 
-A build record with any other `kind`, or none, is checked as an eval run, so every existing report is unchanged.
+A build record with no `kind` is checked as an eval run, so every existing report is unchanged. A build record
+that names any other kind fails the args-and-script rule. A review build stripped of its kind fails as an eval
+run, because a reviewer is no role in one and the build records no eval prompts.
+
+**A defect in the merged check, found by this work and not fixed here.** The check groups judges' tool definitions
+by role alone. But the eval script gives a judge on a hollow scenario's panel, which shows three drafts, a longer
+answer schema than a judge on a panel of two. Every full measured run has both kinds of panel, so a clean run would
+fail the tools rule. The smoke run used one hollow scenario, so it could not show this. A probe of the self-test's
+eval fixture, with one judge on each kind of panel, fails exactly the tools rule. The fix would follow this plan's
+design: set the schema aside and pin each judge's to its panel. That changes how eval runs are checked, so it is the
+maintainer's decision, and a sixth run needs it.
 
 ## 4. What the build refuses
 
 - A scenario whose type has no catalog line, or whose catalog line is not found exactly once.
-- A scenario with no probe questions or no facts.
-- Embedded inputs that hold any Expected cell, the Distractors section's note, or the word "distractor".
+- A scenario with no probe questions or no facts, or with a line under "What you know" that is not a bullet.
+- A probe table whose header is not exactly `| Question | Expected |`, or with a row that does not hold exactly
+  two filled cells. The parser reads cell one as the question whatever the heading says, so swapped columns would
+  send the key and refuse the question.
+- A reviewer prompt that holds any Expected cell anywhere, the Distractors section's note, or the word
+  "distractor".
 - Any option of an eval run: scenarios, generations, word cap or smoke.
+
+These refusals read the prompt each reviewer is sent, not the whole script. The inlined library holds the word
+"distractor" and the listed probe and distractor collisions, but no reviewer receives the script's source.
 
 ## 5. The rules, fixed before any run
 
 A review run's rows become key changes only through these rules. `review-report.mjs` applies them; nobody judges.
+Each threshold is two of the three reviewers. A split vote changes nothing, and the report prints every count, so
+a split is told apart from agreement.
 
-- **R1 (unsupported probe).** A probe that at least two of the three reviewers mark not settled is removed from
-  that scenario's key for the sixth run.
-- **R2 (distractor that belongs).** A listed distractor that at least two reviewers mark `include` leaves the
-  distractor list.
-- **R3 (probe that needs a distractor).** A probe is removed when, for at least two reviewers who mark it
-  settled, every fact they cite is on the distractor list as R2 leaves it. A document cannot both answer such a
-  probe and avoid the distractor.
-- **R4 (key that may say more than the brief).** A settled probe that R1 and R3 keep is not re-keyed by anyone.
-  The report lists the reviewers' answers beside the key. If the maintainer wants those compared, a second review
-  run of this kind does it, with its own frame fixed and approved first. Without it, the key stands.
-- **R5 (added distractors).** A fact that at least two reviewers mark `exclude` and that is not listed is
-  reported, not added. This review removes credit or penalty that the brief does not support, and adds none.
-- **R6 (void runs).** A review run the check fails is void. Its staged rows are neither read nor used, and it may
-  be repeated once, with the maintainer's yes.
+- **R1 (unsupported probe).** A probe that at least two reviewers mark not settled is removed from that
+  scenario's key for the sixth run. An answer that something is not yet known or not yet decided is settled when
+  the facts say so, as the frame tells every reviewer.
+- **R2 (distractor that belongs).** A distractor that is a whole numbered fact, and that at least two reviewers
+  mark `include`, leaves the distractor list.
+- **R3 (probe that needs a distractor).** A probe is removed when at least two reviewers who mark it settled each
+  cite a distractor that R2 kept. A reviewer cites only the facts its answer cannot be given without, so such a
+  probe cannot be answered without the distractor. A settled answer with no cites counts toward nothing, because
+  it may rest on the ask, which has no number.
+- **R4 (key that may say more than the brief).** A probe no rule removes stands as it is, marked not adjudicated.
+  Nobody compares its key with the reviewers' answers, and no second review is held in reserve. A key that says
+  more than its brief may therefore survive. That is the price of letting no reader who has seen the answers choose
+  which keys to revisit.
+- **R5 (added distractors).** A fact that at least two reviewers mark `exclude`, and that holds no listed
+  distractor whole or in part, is reported, not added. This review removes credit or penalty that the brief does
+  not support, and adds none.
+- **R6 (void runs).** A review run the check fails is void. Its staged rows are neither read nor used, and its
+  problems are recorded by seat, entry and field, without the values. It may be repeated once, with the
+  maintainer's yes.
+- **R7 (distractors with no vote).** A distractor that is not a whole numbered fact gets no vote and stays listed
+  as it is. Section 3.2 names the five.
 
 Each rule's outcome is recorded in the later pull request that edits the scenario files, with the published rows
-it rests on.
+it rests on. `review-report.mjs` admits only a run whose input files are unchanged since its ballot was built, so
+the rules read the facts in the order the reviewers saw them.
+
+**What the later key change needs first.** Removing probes changes more than the scenario files:
+
+- The judge prompt asks how many of "the five probes" a document answers, and the judges' answer schema and its
+  check allow up to five. A scenario left with three probes, as `acceptance-criteria-002` would be if R1 removed
+  its two disputed ones, needs a scoring contract that reads the count from the scenario.
+- A regression test holds every listed probe and distractor collision, `LISTED_COLLISIONS` in `eval-lib.mjs`, to
+  the current bank. Removing either member of a collision means updating that list in the same change.
+
+Both belong to the later pull request and the sixth run, not to this one.
 
 ## 6. Cost
 
@@ -200,7 +297,10 @@ list prices in `tools/gen-bundle-build-report.py` (as of 2026-11-07). A Sonnet j
 tokens to cache and returned about 1,900, near USD 0.04. The Opus judge cost near USD 0.10. A reviewer reads less
 than a judge, because it sees no drafts, and writes about as much. Eighteen reviewers, one preflight and the
 launching session come to **about USD 1 to 2**. This is an estimate with medium confidence: the answers' length is
-the main unknown.
+the main unknown, and the answer schema sets no cap on it.
+
+The approval covers one attempt. A void run repeated under R6 would cost about the same again and needs its own
+yes. No second review run is planned, because R4 holds none in reserve.
 
 ## 7. Acceptance criteria
 
@@ -210,13 +310,13 @@ the main unknown.
 | R-2 | smoke-3 re-checks 14 of 14 with no policy difference, and its report is byte-identical to the one before | A re-check, then a byte compare |
 | R-3 | The September and October legacy reports are byte-identical | A re-check, then a byte compare |
 | R-4 | A smoke script rebuilt at the new commit differs from smoke-3's only in `build.commit` | A dry build and a diff |
-| R-5 | Every reviewer prompt is the frame with its slots filled by code, and holds no Expected cell, no Distractors note and no "distractor" | Node tests over all six scenarios |
-| R-6 | The review build records `kind`, the roster, every reviewer's prompt hash, the preflight hash, the row keys and the policy hash | A Node test |
+| R-5 | Every reviewer prompt is the frame with its slots filled by code, and holds no Expected cell, no Distractors note and no "distractor". A probe table with other columns is refused | Node tests over all six scenarios |
+| R-6 | The review build records `kind`, the roster, every reviewer's prompt hash, the preflight hash, each scenario's answer schema, the row keys and the policy hash | A Node test |
 | R-7 | The launcher's review option builds a review, publishes to `evals/reviews/`, refuses a dirty tree and every eval-only option, and may launch while the policy is provisional | Node tests with a faked session |
-| R-8 | A clean review fixture passes all 14 rules, and each single defect fails exactly its rule | The check's self-test |
-| R-9 | Under a review build, a frame-header difference, a differing notice or a differing acknowledgement fails, where an eval build under the same provisional policy only records it | Self-test cases |
+| R-8 | A clean review fixture, with two scenarios whose answer schemas differ, passes all 14 rules. Each single defect fails exactly its rule, including a reviewer offered another scenario's schema, two seats' answers swapped, one seat's answer copied, and a seat held by two models | The check's self-test |
+| R-9 | Under a review build, a frame-header difference, a missing task id, each notice defect and a differing acknowledgement fail, where an eval build under the same provisional policy only records them | Self-test cases |
 | R-10 | `analyze.mjs` refuses a review file | A Node test |
-| R-11 | `review-report.mjs` applies R1 to R5 exactly as written | Node tests on constructed rows |
+| R-11 | `review-report.mjs` refuses a run its launch record, its check or its raw digest does not pass, and a ballot whose inputs changed, and applies R1 to R7 exactly as written | Node tests on constructed rows and published files |
 | R-12 | `blind-probe-author.md`, protocol section 6, the fix plan's K4 row and the evals README describe what is fixed and what stays open | A read against this plan |
 | R-13 | The local gate passes | `tools/run-gate.py` |
 
@@ -234,13 +334,41 @@ the main unknown.
 
 | ID | Decision | Default | Why, and the alternative |
 |---|---|---|---|
-| D1 | May a review run launch while the policy is provisional? | **Yes, judged as final** | K1 needs the review before the flag can clear, and the flag waits on K1, so without this neither moves. A review run is not a measured run, and judging it as final makes each recorded difference a failure. The alternative is clearing the flag first, against Codex's fifth-review advice |
-| D2 | Does the reviewer see the catalog entry's `typical_sections` field? | **Yes, the entry verbatim** | Section 8 of the fix plan gives the reviewer "the catalog entry". The field lists section names, and for a PRD it names non-goals, which bears on the long-haul distractor in `prd-001`. The alternative strips that one field |
+| D1 | May a review run launch while the policy is provisional? | **Yes, judged as final** | K1 needs the review before the flag can clear, and the flag waits on K1, so without this neither moves. A review run is not a measured run, and judging it as final makes each recorded difference a failure. The alternative is clearing the flag first, against Codex's fifth-review advice. `launch.json`'s note still says only a smoke run may launch. It stays unchanged, because editing it would void the smoke run's pass, and the edit that clears the flag should correct it |
+| D2 | How much of the catalog entry does a reviewer see? | **The entry verbatim** | Section 8 of the fix plan gives the reviewer "the catalog entry", and protocol section 6 gave scenario authors the same. Its `typical_sections`, `methodology` and `notes` fields describe what such documents usually hold, and for a PRD they name non-goals, which bears on the long-haul distractor in `prd-001`. The alternatives are the entry without `typical_sections`, which leaves the other two fields, or the entry's name and purpose only, which removes every such cue but tells the reviewer less than the scenario's author knew. The code sends the entry verbatim until this is answered |
 | D3 | Which scenarios, and how many reviewers? | **All six, three seats each** | Reviewing only the disputed three would tell a careful reader which keys are in question, and would miss any other bad key. Eighteen reviewers cost little |
-| D4 | Do the rules in section 5 stand as written? | **Yes, removal only** | They remove credit or penalty the brief does not support and add none, which keeps the sixth run as close as possible to the instrument the earlier runs used. The alternative re-derives every key and distractor list from the reviews |
-| D5 | Approve the review run's cost | **About USD 1 to 2** | Section 6. A void run may be repeated once, at about the same cost |
+| D4 | Do the rules in section 5 stand as written? | **Yes: removal only, and surviving keys stand unadjudicated** | They remove credit or penalty the brief does not support and add none, which keeps the sixth run as close as possible to the instrument the earlier runs used. Under R4, no one who has seen the answers chooses which keys to revisit. The alternative fixes a comparison of every surviving key now, with its own frame and decision rule, before this run |
+| D5 | Approve the review run's cost | **About USD 1 to 2, for one attempt** | Section 6. A void run may be repeated once, at about the same cost, with a second yes |
 
 ## 10. Review log
 
 The plan and then the code each get an adversarial review by Codex, briefed with the files and what to attack,
 never with a verdict. Every finding is raw-checked against its source before it changes anything here.
+
+### Codex, round 1, on the plan at `98f61d49` (2026-12-05)
+
+Codex returned seventeen findings in six areas, and verified its own baseline: the six-file diff against `94362b02`
+was empty. Each finding was raw-checked against the files it cites. One earlier reading of this plan's author did
+not survive the check: three `incident-postmortem-002` distractors were thought to be missing from the brief, and
+they sit in the ask, which every writer receives.
+
+| Finding | Verdict | What changed |
+|---|---|---|
+| 1a. Runtime text common to a group, a rejected return's error text and the date attachment's rendered text all pass the check | Confirmed, and already recorded as limits of version 2 | Section 1 narrows the isolation claim, section 1a lists the three limits, and each reviewer's answer schema is pinned |
+| 1b. A reviewer can borrow the judge's policy entries, if the model groups key on role and requested family | Confirmed | Done as advised (section 3.4) |
+| 1c. Answer schemas of different lengths would fail a clean review's tool group | Confirmed against the smoke-3 records | Set aside in the group and pinned per scenario (section 3.6). The same defect exists for eval judges, and section 3.6 reports it |
+| 2a. Five of 17 distractors are not a whole numbered fact | Confirmed: 12 of 17 are | Rule R7 gives those five no vote (section 3.2) |
+| 2b. "Settled" could be read as "the cause is known" | Confirmed as a risk | The frame now says an answer that something is unknown or undecided is settled when the facts say so |
+| 2b, second part. Some questions foreground their dispute | Recorded, not changed | Questions are sent verbatim, because rewording them would change the instrument under review |
+| 2c. Swapped probe columns would send the key | Confirmed by trace | The build requires the exact header and two filled cells per row |
+| 2d. The catalog entry's fields cue what a document usually holds | Recorded | Decision D2 now offers the name and purpose only |
+| 3a. The review exemption could launch an eval build | Not reachable: one flag chooses the guard, the builder and the output folder | Tests cover the command line and a direct call |
+| 3b. Final enforcement must precede the parent check, and the kind must be held both ways | Confirmed | Done. A build naming an unknown kind fails, and a kind-stripped review build fails as an eval run |
+| 4a. R3's "every cited fact" test fails on one ordinary citation and passes on empty cites | Confirmed | R3 needs one surviving distractor among the cites of two settled reviewers, and cites name only the facts an answer cannot be given without |
+| 4b. R4 let the maintainer choose which keys to revisit after reading the answers | Confirmed | Surviving probes are now marked not adjudicated, with no comparison held in reserve |
+| 4c. Entries out of order, and void-run messages that could quote an answer | Confirmed | Entries must be numbered in order, and a problem never quotes a value |
+| 5a. Inlining the library puts the word "distractor" in the script | Confirmed, not a defect | The refusals read the reviewer-visible prompt only (section 4) |
+| 5b. A later key change breaks the five-probe contract and the collision list | Confirmed | Section 5 names both as dependencies of the later pull request |
+| 5c. `analyze.mjs` must read `raw.meta.kind`, and the report needs reciprocal admission | Confirmed | Both done, with tests |
+| 6a. Swapped or copied votes keep every row key | Confirmed by trace | The check holds each row's answer to its reviewer's own return |
+| 6b. The cost range covers one attempt only | Confirmed | Section 6 and decision D5 say so |

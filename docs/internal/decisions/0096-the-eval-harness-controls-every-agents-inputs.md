@@ -92,7 +92,9 @@ Chosen option 3, as the plan's section 3 specifies:
   families and the never-allowed attachment types, are pinned in the check's code. It defends against runtime
   leakage and operator error, not against a forged transcript folder.
 - Until a smoke run replaces the provisional launch policy, the launcher starts nothing but a smoke run. A policy
-  counts as provisional unless it says otherwise in so many words.
+  counts as provisional unless it says otherwise in so many words. *(2026-12-05: the blind review plan, in
+  [`eval-blind-review-plan.md`](../eval-blind-review-plan.md), adds a review run that may also launch under it,
+  judged as if the policy were final. That exemption is its decision D1, held for the maintainer.)*
 - Judges see each draft with any wrapping fence and frontmatter removed, ATX headings in sentence case, and any
   line that imitates an artifact marker defused. The text is cut at a paragraph break before the shared word cap,
   or by two fallbacks, and the judges are told the rule with its 150-word condition. Comments are counted, not
@@ -136,7 +138,10 @@ The fixes it called for changed neither the policy nor the run script, so the se
 the new check. The plan's section 9 logs them, and those fixes have had no review of their own. This record stays
 proposed until the maintainer's read. On 2026-12-05 the maintainer kept the launch policy provisional until the
 four known problems the plan names K1 to K4 are fixed, because a provisional policy refuses only measured runs and
-those four block a measured run anyway.
+those four block a measured run anyway. *(Corrected 2026-12-05: the launcher refused every run but a smoke run, so it
+also refused the review run that K1 needs before the flag can clear.
+[The blind review plan](../eval-blind-review-plan.md) proposes, as its decision D1, that a review run may launch
+under a provisional policy, judged as if the policy were final.)*
 
 ## Open choices
 

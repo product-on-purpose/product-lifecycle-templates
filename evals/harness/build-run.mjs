@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as lib from './eval-lib.mjs'
+import * as rlib from './review-lib.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..', '..')
@@ -64,10 +65,11 @@ function replaceRegion(source, start, end, body) {
 
 // The library, made pasteable: "export" comes off each top-level declaration. It must hold no backtick and no
 // import, which the build refuses rather than repairs.
-export function inlineLib(libSource) {
+export function inlineLib(libSource, name) {
+  const file = name || 'eval-lib.mjs'
   const text = lib.normalizeEol(libSource)
-  if (text.indexOf('`') >= 0) throw new Error('eval-lib.mjs holds a backtick, which the run script must not')
-  if (/^import\s/m.test(text)) throw new Error('eval-lib.mjs holds an import, which a Workflow script cannot run')
+  if (text.indexOf('`') >= 0) throw new Error(file + ' holds a backtick, which the run script must not')
+  if (/^import\s/m.test(text)) throw new Error(file + ' holds an import, which a Workflow script cannot run')
   return text.replace(/^export (const|function|let|class) /gm, '$1 ')
 }
 
@@ -233,6 +235,119 @@ export function expectedPrompts(inputs) {
     judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario }))
   }
   return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The review build: a third run kind, docs/internal/eval-blind-review-plan.md. It shares the readers and the byte
+// checks above and touches nothing an eval build reads, so an eval build's bytes do not move.
+
+const REVIEW_IN_START = '// ===== BUILD-INSERTED: REVIEW LIB ====='
+const REVIEW_IN_END = '// ===== END BUILD-INSERTED: REVIEW LIB ====='
+
+// Each reviewer's whole prompt, assembled by code from three files: the catalog, the scenario and nothing else.
+// What a reviewer must never see is refused here, after assembly, so a later edit to a scenario file cannot slip
+// a key past the build: an Expected cell, the distractor note, or the word itself.
+// A reviewer is sent the question column and the build refuses the Expected column, so each column must be the one
+// its heading names. probeRows reads cell one as the question whatever the heading says, so a table whose headings and
+// values were both swapped would send the key and refuse the question. The header must be exactly this, and every row
+// must hold exactly two cells, both filled.
+export const PROBE_HEADER = '| Question | Expected |'
+
+export function checkProbeColumns(parsed, id, nProbes) {
+  const lines = parsed['Retrieval probes'].split('\n').filter((l) => /^\|/.test(l))
+  if (lines[0] !== PROBE_HEADER) throw new Error('scenario ' + id + ': the probe table does not open with the header ' + PROBE_HEADER)
+  const rows = lines.slice(1).filter((l) => !/^\|\s*:?-/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
+  for (const r of rows) {
+    if (r.length !== 2 || !r[0] || !r[1]) throw new Error('scenario ' + id + ': a probe row does not hold exactly a question and an expected answer')
+  }
+  if (rows.length !== nProbes) throw new Error('scenario ' + id + ': the probe table holds ' + rows.length + ' rows and the parser read ' + nProbes)
+}
+
+export function buildReviewInputs(opts) {
+  const o = opts || {}
+  const repo = o.repo || REPO
+  const digests = {}
+  const read = reader(repo, digests)
+  const catalog = read('docs/internal/catalog.md')
+  const scenarios = lib.SCENARIO_BANK.map((s) => {
+    const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
+    const probes = checkProbeSection(parsed, s.id)
+    checkProbeColumns(parsed, s.id, probes.length)
+    const facts = rlib.briefFacts(parsed)
+    const c = rlib.catalogEntry(catalog, s.type)
+    const prompt = rlib.reviewPrompt({
+      schema: c.schema,
+      entry: c.entry,
+      brief: lib.writerBrief(parsed),
+      questions: probes.map((r) => r.question),
+      facts: facts,
+    })
+    for (const r of probes) {
+      // Anywhere in the prompt, in any form: an Expected cell quoted inside the brief is as much a key as a table cell.
+      if (prompt.indexOf(r.expected) >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds an Expected cell')
+    }
+    if (/distractor/i.test(prompt)) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the word "distractor"')
+    if (prompt.indexOf('Not shown to any writing arm') >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the distractor note')
+    return { id: s.id, type: s.type, prompt: prompt, questions: probes.length, facts: facts.length }
+  })
+  const sortedDigests = {}
+  for (const k of Object.keys(digests).sort()) sortedDigests[k] = digests[k]
+  return { kind: rlib.REVIEW_KIND, harnessVersion: lib.HARNESS_VERSION, scenarios: scenarios, digests: sortedDigests }
+}
+
+// A review takes no eval option. Each one is refused by name rather than ignored, so "--review --smoke" stops.
+const EVAL_ONLY = ['scenarios', 'generations', 'wordCap', 'smoke']
+
+export function buildReview(opts) {
+  const o = opts || {}
+  for (const k of EVAL_ONLY) {
+    if (o[k] !== undefined && o[k] !== null && o[k] !== false) throw new Error('a review run takes no ' + k + ' option; it reviews every scenario in the bank')
+  }
+  const repo = o.repo || REPO
+  const inputs = buildReviewInputs(o)
+  const commit = git(repo, ['rev-parse', 'HEAD'])
+  const status = git(repo, ['status', '--porcelain'])
+  inputs.build = {
+    commit: commit,
+    clean: status === '',
+    kind: rlib.REVIEW_KIND,
+    scenarios: inputs.scenarios.map((s) => s.id),
+  }
+
+  const libSource = readFileSync(join(HERE, 'eval-lib.mjs'), 'utf8')
+  const reviewLibSource = readFileSync(join(HERE, 'review-lib.mjs'), 'utf8')
+  const harnessSource = lib.normalizeEol(readFileSync(join(HERE, 'review.workflow.mjs'), 'utf8'))
+  let script = replaceRegion(harnessSource, LIB_START, LIB_END, inlineLib(libSource).trim())
+  script = replaceRegion(script, REVIEW_IN_START, REVIEW_IN_END, inlineLib(reviewLibSource, 'review-lib.mjs').trim())
+  script = replaceRegion(script, IN_START, IN_END, 'const INPUTS = ' + embedJson(inputs))
+  assertRunBytes(script)
+
+  const roster = rlib.reviewRoster(inputs.scenarios.map((s) => s.id), lib.JUDGE_SEATS, { label: lib.PREFLIGHT_LABEL, model: lib.PREFLIGHT_MODEL })
+  const reviewerPromptHashes = {}
+  for (const e of roster) {
+    if (e.role !== rlib.REVIEW_ROLE) continue
+    reviewerPromptHashes[e.label] = sha256(inputs.scenarios.find((s) => s.id === e.scenario).prompt)
+  }
+  const record = {
+    kind: rlib.REVIEW_KIND,
+    harnessVersion: lib.HARNESS_VERSION,
+    script: rlib.REVIEW_SCRIPT,
+    scriptSha256: sha256(script),
+    libSha256: sha256(lib.normalizeEol(libSource)),
+    reviewLibSha256: sha256(lib.normalizeEol(reviewLibSource)),
+    harnessSha256: sha256(harnessSource),
+    policySha256: sha256(lib.normalizeEol(readFileSync(join(HERE, 'launch.json'), 'utf8'))),
+    build: inputs.build,
+    inputDigests: inputs.digests,
+    rosterSize: roster.length,
+    preflightPromptSha256: sha256(lib.PREFLIGHT_PROMPT),
+    reviewerPromptHashes: reviewerPromptHashes,
+    // Each scenario's answer schema, as the script offers it. Its lengths differ by scenario, so the check sets the
+    // schema aside when it compares reviewers' tool definitions and holds each reviewer to its own scenario's here.
+    reviewSchemas: Object.fromEntries(inputs.scenarios.map((s) => [s.id, rlib.reviewSchema(s.questions, s.facts)])),
+    expectedRowKeys: roster.filter((e) => e.role === rlib.REVIEW_ROLE).map(rlib.reviewRowKey).sort(),
+  }
+  return { script: script, roster: roster, record: record, inputs: inputs }
 }
 
 // The bytes a Workflow runtime will load: UTF-8, LF only, no byte-order mark.

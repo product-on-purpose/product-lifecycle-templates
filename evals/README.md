@@ -102,11 +102,23 @@ Two things come before any measured run. **First, a smoke run that passes.** The
 values in the launch policy in [`harness/launch.json`](harness/launch.json): a headless session relays no launch
 sentence, an agent's session context must be empty (every agent in that run carried one, and the check admits an
 agent without one), and the launching session gets a runtime reminder naming the tools its agents used. A second smoke run under that policy passed on 2026-12-05. The policy stays
-provisional until it says `"provisional": false`, and the launcher refuses every other run while it is. On
+provisional until it says `"provisional": false`, and while it is, the launcher refuses every run but a smoke run
+or a review run. On
 2026-12-05 the maintainer decided to keep it provisional until the four problems below are fixed. **Second, the
 four known problems** that
 [the fix plan](../docs/internal/eval-harness-fix-plan.md) names K1 to K4: scenario keys, gate calculations, the
 probe measure and the blind author. Each blocks a sixth run.
+
+**The blind review run, for K1.** Changing a scenario key changes the scoring instrument, and protocol section 6
+lets only a blind author do that. A review run gives the job to isolated reviewers:
+`node evals/harness/run-eval.mjs --review --out NAME` builds and launches one. Each reviewer runs as a judge
+does, with no tools, and receives a catalog entry, a writer brief, the probe questions and the brief's facts. The
+check judges a review run as if the launch policy were final, and the launcher publishes its rows to
+`evals/reviews/`. Then `node evals/harness/review-report.mjs NAME` admits the run only when its launch record,
+its check and its raw digest all pass, and applies the rules fixed in
+[the blind review plan](../docs/internal/eval-blind-review-plan.md), section 5. **No review run has launched.**
+It waits for the maintainer's five decisions in that plan's section 9. The web-enabled `blind-probe-author` is
+still not isolated (K4b), so it must not author or change any scoring instrument.
 
 The old instruction, a hand-typed `Workflow` call on `output-eval.workflow.mjs`, no longer works. The source
 harness refuses to run unbuilt, because a run started from a working session hands every agent that session's
