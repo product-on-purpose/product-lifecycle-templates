@@ -120,7 +120,8 @@ the brief fully supports it. Their answers come back in a list of their own, `ch
 its check and its raw digest all pass, and applies the rules fixed in
 [the blind review plan](../docs/internal/eval-blind-review-plan.md), section 5. Rule R8 removes a probe when two
 of its three checkers find its key not fully supported. **No review run has launched.** The maintainer accepted
-the plan's five decisions on 2026-12-06, and the run launches after one more adversarial review. The web-enabled
+the plan's five decisions on 2026-12-06. A fourth adversarial review followed, and the run waits for the
+maintainer's go on its fixes. The web-enabled
 `blind-probe-author` is still not isolated (K4b), so it must not author or change any scoring instrument.
 
 The old instruction, a hand-typed `Workflow` call on `output-eval.workflow.mjs`, no longer works. The source

@@ -27,7 +27,7 @@ people who want every change, release notes are for people who want to know what
   three checkers find not fully supported. The plan predicts that R8 also removes probes outside the three
   disputes (its section 1c). `review-report.mjs` admits only a run that its
   launch record, its check and its raw digest all pass. The maintainer accepted the plan's five decisions on
-  2026-12-06, and the run launches after one more Codex review. The web-enabled `blind-probe-author` stays
+  2026-12-06, and the run waits for the maintainer's go after a fourth Codex review. The web-enabled `blind-probe-author` stays
   unisolated (K4b), so it must not author or change any scoring instrument.
   Codex reviewed the plan; its seventeen findings are logged with their dispositions in the plan's section 10.
   A second Codex review, of the code, found seventeen more and advised holding the launch. Four were high: one
@@ -40,8 +40,13 @@ people who want every change, release notes are for people who want to know what
   first; the fourteenth stops eval runs hashing their tool definitions twice and changes no output. Three are
   unchanged: one lies inside the stated limit and two are as designed. The plan's new stop rule logs three routes
   as raised, not closed, because each needs coordinated edits to two or more records or to the code a report runs.
-  Codex's own routes for the three round-3 highs are refused when replayed against the fixed check. The round-3
-  fixes have had no adversarial review of their own. Every new check applies to review runs only,
+  Codex's own routes for the three round-3 highs are refused when replayed against the fixed check. A fourth
+  Codex review, of the round-3 fixes and the key check together, advised holding the run. Two high routes let a
+  checker's deciding vote stand on a transcript that contradicts itself: a record whose type and message role
+  disagree, and a task recorded after the answer. Five findings are fixed, each with a test that failed first, and
+  Codex's own routes for them are refused when replayed. A sixth, a snapshot with no tools field, is left as it is,
+  because half the snapshots of the two real smoke runs carry none. Those five fixes have had no adversarial
+  review of their own. Every new check applies to review runs only,
   so the September, October and smoke-3 check reports are byte-identical. The plan's section 3.6 lists the same
   gaps on the eval side, left to the maintainer. Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
   drafts, would fail the tools rule even when clean. That fix is left to the maintainer.
