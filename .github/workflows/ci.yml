@@ -28,9 +28,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Node is here for one step only: the Advanced Skill Library Standard's conformance gate at
-      # the bottom of this file, which is a Node program in a different repository. Every check in
-      # between is Python, and none of them gained a dependency.
+      # Node is here for two steps: the eval harness self-tests, and the Advanced Skill Library
+      # Standard's conformance gate at the bottom of this file, which is a Node program in a different
+      # repository. Every other check is Python, and none of them gained a dependency.
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -285,6 +285,16 @@ jobs:
       # and every assertion is mutation-checked against a deliberately broken implementation.
       - name: Research-log generator self-test
         run: python tools/test-gen-research-log.py
+
+      # The efficacy eval harness, version 2 (ADR 0096). The Node tests build the run script from the real inputs
+      # and run it against stubbed agents, test the launcher against a fake session, and pin analyze.mjs's output
+      # on the October file. The Python self-test proves the transcript check fails each single defect and passes a
+      # clean run. None of them starts an agent: a check that passed only on fixtures would say nothing about a run,
+      # so what only a real run can show is listed in docs/internal/eval-harness-fix-plan.md, section 6.
+      - name: Eval harness self-tests
+        run: |
+          node --test evals/harness/eval-harness.test.mjs evals/harness/run-eval.test.mjs
+          python tools/test-check-eval-run.py
 
       # The MCP server (ADR 0045) wraps validate-fill.py and strip-template.py rather than
       # reimplementing them, so agreement with the CLI is true by construction. It is asserted anyway,

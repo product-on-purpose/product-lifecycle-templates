@@ -1,0 +1,14 @@
+{
+  "eval-writer": {
+    "description": "Efficacy eval writer. Used only by the eval harness run script; never use for other work.",
+    "prompt": "Do the task in the message, and return only what it asks for.",
+    "tools": [],
+    "omitClaudeMd": true
+  },
+  "eval-judge": {
+    "description": "Efficacy eval judge and preflight check. Used only by the eval harness run script; never use for other work.",
+    "prompt": "Do the task in the message, and return only what it asks for.",
+    "tools": [],
+    "omitClaudeMd": true
+  }
+}
