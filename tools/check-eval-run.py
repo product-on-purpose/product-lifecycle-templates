@@ -277,10 +277,46 @@ def answer_schemas(tools, where):
     return found
 
 
+def as_javascript_reads(x):
+    """A JSON value as JavaScript reads it: a whole number is one number however it is spelled, so 1.0 is 1. A flag
+    stays a flag, because JavaScript holds true apart from 1."""
+    if isinstance(x, float) and not isinstance(x, bool) and x.is_integer():
+        return int(x)
+    if isinstance(x, list):
+        return [as_javascript_reads(v) for v in x]
+    if isinstance(x, dict):
+        return {k: as_javascript_reads(v) for k, v in x.items()}
+    return x
+
+
+def note_definitions(rep, label, tools, where, descriptions, whole):
+    """Record each description a review agent's record gives a tool: a wire request's definition, and a snapshot's
+    together with the copy it nests under schema. Smoke-3 shows one description per tool across all of them. For a
+    reviewer (whole), each entry must also be a whole definition, as every smoke-3 entry is: on the wire a name, a
+    description and an input schema, and in a snapshot a name and a nested definition. A bare name offers the tool
+    with no schema to pin and no description to compare."""
+    place = "wire request" if where == "wire" else "snapshot"
+    for t in (tools if isinstance(tools, list) else [tools] if tools else []):
+        if not isinstance(t, dict):
+            if whole:
+                rep.fail("tools", "%s's %s offers a tool by name alone" % (label, place))
+            continue
+        name = t.get("name")
+        if name == "advisor":
+            continue  # the advisor rule's failure
+        if whole and not ({"name", "description", "input_schema"} <= set(t) if where == "wire" else "name" in t and isinstance(t.get("schema"), dict)):
+            rep.fail("tools", "%s's %s offers %s without its whole definition" % (label, place, shown_tool(name)))
+        found = [t["description"]] if "description" in t else []
+        if where == "snapshot" and isinstance(t.get("schema"), dict) and "description" in t["schema"]:
+            found.append(t["schema"]["description"])
+        for d in found:
+            descriptions.setdefault(json.dumps(name), set()).add(json.dumps(d))
+
+
 def same(a, b):
-    """Equal as JSON. Python's == holds 1 equal to True and to 1.0, and the JavaScript that reads a row or a schema
-    does not, so a review run's votes and schemas are compared this way."""
-    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+    """Equal as the JavaScript that reads a row or a schema holds them equal. Python's == holds 1 equal to True, and
+    JavaScript does not, so a review run's votes and schemas are compared this way."""
+    return json.dumps(as_javascript_reads(a), sort_keys=True) == json.dumps(as_javascript_reads(b), sort_keys=True)
 
 
 def system_text(system):
@@ -828,11 +864,19 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         rep.fail("result", "a review build's run does not report itself a review")
     elif not review and "kind" in meta:
         rep.fail("result", "the run reports a kind its build does not name")
+    if review and build is not None:
+        # The review report takes its input digests and build record from the raw rows, so they must be the ones the
+        # build embedded in the script whose hash args-and-script checks. Otherwise an edited result could renumber a
+        # scenario's facts and move a vote with every rule passing.
+        if not same(meta.get("inputDigests"), build.get("inputDigests")):
+            rep.fail("result", "the run's input digests are not the ones its build embedded")
+        if not same(meta.get("build"), build.get("build")):
+            rep.fail("result", "the run's build record is not the one its build embedded")
     prompt_hashes = meta.get("promptHashes") if isinstance(meta.get("promptHashes"), dict) else None
     if raw_path:
         # The raw file the launcher wrote must hold exactly the result the runtime recorded.
         facts["rawSha256"] = raw_sha256(raw_path)
-        if load_json(raw_path) != record.get("result"):
+        if (not same(load_json(raw_path), record.get("result"))) if review else load_json(raw_path) != record.get("result"):
             rep.fail("result", "the raw results file differs from the workflow record's result")
     if build is not None:
         want_rows = build.get("expectedRowKeys")
@@ -973,6 +1017,9 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     tool_groups = {}
     read_labels = []
     record_ids = {}
+    # In a review run, each response id and each call id belongs to one transcript, as smoke-3's eleven responses and
+    # seven calls do. A copied answer keeps the other seat's unless the copier renames it.
+    response_owners, call_owners = {}, {}
     checked = 0
 
     for agent_path in sorted(wf_dir.glob("agent-*.jsonl")):
@@ -1043,7 +1090,8 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         structured = []
         delta_uuids, announcements = set(), []
         response_models = set()
-        foreign = 0
+        foreign, unnamed = 0, 0
+        descriptions = {}
         if review and agent_meta.get("description") != label_of.get(agent_id):
             # The journal names the agent and the transcript's own description must agree, or one seat's records could
             # stand under another seat's label. All eleven of smoke-3's agents agree.
@@ -1060,6 +1108,10 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     foreign += 1
                 if isinstance(rec.get("uuid"), str) and rec["uuid"]:
                     record_ids[rec["uuid"]] = record_ids.get(rec["uuid"], 0) + 1
+                elif not str(rtype).startswith("api-request"):
+                    # Every smoke-3 record but a wire request's carries an id, so a record without one was not written
+                    # by the runtime as it stands.
+                    unnamed += 1
             if rtype not in record_types:
                 rep.fail("extra-messages", "%s has a record of type %s" % (label, shown_word(rtype)))
             if has_key(rec, "advisorModel"):
@@ -1131,6 +1183,8 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                         tool_defs.add(tool_definitions(att.get("tools"), pin_schema))
                         if pin_schema:
                             schemas_offered.extend(answer_schemas(att.get("tools"), "snapshot"))
+                        if review:
+                            note_definitions(rep, label, att.get("tools"), "snapshot", descriptions, pin_schema)
                 if atype in ("deferred_tools_delta", "deferred_tools_record"):
                     # A deferred listing offers tools by name from several fields; any name outside the role's
                     # offer is a tool the agent could have loaded. The names go to the local report only.
@@ -1161,7 +1215,9 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 wire_offers.append(set(tool_names(shape.get("tools"))))
                 offered.update(wire_offers[-1])
                 tool_defs.add(tool_definitions(shape.get("tools"), pin_schema))
-                wire_defs.add(tool_definitions(shape.get("tools")))
+                if review:
+                    wire_defs.add(tool_definitions(shape.get("tools")))
+                    note_definitions(rep, label, shape.get("tools"), "wire", descriptions, pin_schema)
                 if pin_schema:
                     schemas_offered.extend(answer_schemas(shape.get("tools"), "wire"))
                 wire_text = system_text(shape.get("system"))
@@ -1175,10 +1231,14 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 model = message_of(rec).get("model")
                 if model is not None and model != "<synthetic>":
                     response_models.add(model if isinstance(model, str) else json.dumps(model, sort_keys=True))
+                if review and ident(message_of(rec).get("id")) is not None:
+                    response_owners.setdefault(ident(message_of(rec).get("id")), set()).add(agent_id)
                 for b in blocks(rec):
                     # An advisor call is the advisor rule's failure, so it is kept out of the tools rule.
                     if b.get("type") in ("tool_use", "server_tool_use") and b.get("name") != "advisor":
                         cid = ident(b.get("id"))
+                        if review and cid is not None:
+                            call_owners.setdefault(cid, set()).add(agent_id)
                         if cid is None:
                             # With no id, no result or recorded answer can be tied to the call.
                             rep.fail("tools", "%s made a tool call with no id" % label)
@@ -1335,7 +1395,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     at, att = structured[0]
                     if ident(att.get("toolUseID")) != accepted or at < call_index[accepted]:
                         rep.fail("tools", "%s's recorded structured answer is not the record of its accepted call" % label)
-                    elif att.get("data") != call_input.get(accepted):
+                    elif (not same(att.get("data"), call_input.get(accepted))) if review else att.get("data") != call_input.get(accepted):
                         rep.fail("tools", "%s's recorded structured answer differs from the call it records" % label)
                 acks = [result_text(c) for rid, _, c in tool_results if rid == accepted]
                 if acks and acks[0] != success_text:
@@ -1358,6 +1418,12 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 rep.fail("roster", "%s returned an answer its transcript does not show" % label)
         if foreign:
             rep.fail("roster", "%s's transcript holds %d records that do not name it as their agent" % (label, foreign))
+        if unnamed:
+            rep.fail("roster", "%s's transcript holds %d records with no record id" % (label, unnamed))
+        if review and any(len(v) > 1 for v in descriptions.values()):
+            # The group comparison reads definitions as a set across records, so a wire request and a snapshot that
+            # describe one tool two ways would compare alike across reviewers. Smoke-3 shows one description per tool.
+            rep.fail("tools", "%s was offered a tool under more than one description" % label)
 
         # Models
         if not response_models:
@@ -1394,6 +1460,10 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
     repeated = sum(1 for n in record_ids.values() if n > 1)
     if repeated:
         rep.fail("roster", "%d record ids appear in more than one place across the transcripts" % repeated)
+    for what, owners in (("response", response_owners), ("call", call_owners)):
+        shared = sum(1 for v in owners.values() if len(v) > 1)
+        if shared:
+            rep.fail("roster", "%d %s ids appear in more than one transcript" % (shared, what))
     # Agents of one role on one model share one system prompt; a second version means something reached only some.
     # The failure is charged to every agent in the group, since the check cannot tell which version is the odd one.
     for (role, model), signatures in sorted(prompt_groups.items(), key=lambda kv: str(kv[0])):

@@ -230,18 +230,38 @@ def review_state(specs=None):
     st["specs"] = specs
     st["rows_follow_returns"] = True
     st["records"] = {s["id"]: agent_records(s) for s in specs}
+    # Each response and each call has an id of its own across the run, as smoke-3's eleven responses and seven calls do.
+    for s in specs:
+        for r in st["records"][s["id"]]:
+            m = r.get("message") if isinstance(r.get("message"), dict) else {}
+            if r.get("type") == "assistant":
+                m["id"] = "m-" + s["id"]
+            for b in m.get("content") if isinstance(m.get("content"), list) else []:
+                if b.get("id") == "t1":
+                    b["id"] = "t-" + s["id"]
+                if b.get("tool_use_id") == "t1":
+                    b["tool_use_id"] = "t-" + s["id"]
+            att = r.get("attachment") if isinstance(r.get("attachment"), dict) else {}
+            if att.get("toolUseID") == "t1":
+                att["toolUseID"] = "t-" + s["id"]
     st["meta"] = {s["id"]: {"agentType": LAUNCH["agentTypes"][chk.POLICY_CLASS.get(s["role"], s["role"])], "description": s["label"],
                             "model": s["model"]} for s in specs}
     st["roster"] = [{"label": s["label"], "role": s["role"], "model": s["model"], "seat": s.get("seat"), "scenario": s.get("scenario")}
                     for s in specs]
     st["workflow"]["script"] = REVIEW_SCRIPT
+    # The script embeds the build's input digests and build record, and returns both in its meta.
+    digests = {"docs/internal/catalog.md": sha("catalog")}
+    digests.update({"evals/scenarios/%s.md" % scen: sha(scen) for scen in (SCENARIO, SCENARIO_2)})
+    build_record = {"kind": "review", "scenarios": [SCENARIO, SCENARIO_2], "clean": True, "inputsCommitted": True}
     st["workflow"]["result"] = {"rows": rows, "meta": {"kind": "review", "harnessVersion": 2, "complete": True,
-                                                       "promptHashes": {s["label"]: sha(s["prompt"]) for s in specs}}}
+                                                       "promptHashes": {s["label"]: sha(s["prompt"]) for s in specs},
+                                                       "inputDigests": copy.deepcopy(digests), "build": copy.deepcopy(build_record)}}
     st["build"] = {
         "kind": "review",
         "scriptSha256": sha(REVIEW_SCRIPT),
         "policySha256": POLICY_SHA,
-        "build": {"kind": "review", "scenarios": [SCENARIO, SCENARIO_2]},
+        "build": build_record,
+        "inputDigests": digests,
         "preflightPromptSha256": sha(specs[0]["prompt"]),
         "reviewerPromptHashes": {s["label"]: sha(s["prompt"]) for s in specs if s["role"] == "reviewer"},
         "reviewSchemas": {scen: review_schema(n) for scen, n in REVIEW_FACTS.items()},
@@ -291,9 +311,10 @@ def write_fixture(root, st):
             continue
         out_recs = st["records"][s["id"]]
         if st.get("rows_follow_returns"):
-            # The runtime stamps every record with its agent's id and an id of its own, as all 120 of smoke-3's do. A
-            # record that already carries either keeps it, so a defect can plant another agent's.
-            out_recs = [dict({"agentId": s["id"], "uuid": "u-%s-%d" % (s["id"], i)}, **r) if isinstance(r, dict) else r
+            # The runtime stamps every record with its agent's id, and every record but a wire request's with an id of
+            # its own, as smoke-3's are. A record that already carries either keeps it, so a defect can plant another.
+            out_recs = [dict({"agentId": s["id"]} if str(r.get("type", "")).startswith("api-request") else
+                             {"agentId": s["id"], "uuid": "u-%s-%d" % (s["id"], i)}, **r) if isinstance(r, dict) else r
                         for i, r in enumerate(out_recs)]
         (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in out_recs) + "\n", encoding="utf-8")
         (wf / ("agent-" + s["id"] + ".meta.json")).write_text(json.dumps(st["meta"][s["id"]]), encoding="utf-8")
@@ -305,6 +326,8 @@ def write_fixture(root, st):
     result = copy.deepcopy(st["workflow"]["result"])
     if st["raw"] == "edited":
         result["rows"][0]["overall"] = 5
+    for edit in st.get("raw_edits", []):
+        edit(result)
     raw.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return session, build, raw
 
@@ -1127,6 +1150,71 @@ def review_wire_order_differs(st):
         recs[SHAPE:SHAPE + 1] = [second, first] if s["id"] == "a002" else [first, second]
 
 
+# Codex's third review, on the fixes at abba3159, found each of the next nine passing every rule. The first three copy
+# seat 1's accepted call and recorded answer into seat 2's transcript and rename what a copy would otherwise show.
+# Each fails on the one field left unrenamed, so a copier who renames every field still passes: these raise the cost
+# of a copy and do not stop one, which plan section 10 records.
+def copy_answer(st, uuid, call_id, message_id):
+    for pos in (ANSWER, SO_ATT):
+        r = copy.deepcopy(st["records"]["a002"][pos])
+        r["agentId"] = "a003"
+        r["uuid"] = uuid(pos)
+        if pos == ANSWER:
+            r["message"]["id"] = message_id
+            r["message"]["content"][0]["id"] = call_id
+        else:
+            r["attachment"]["toolUseID"] = call_id
+        st["records"]["a003"][pos] = r
+    st["records"]["a003"][SO_RESULT]["message"]["content"][0]["tool_use_id"] = call_id
+    st["answers"]["a003"] = copy.deepcopy(st["answers"]["a002"])
+
+
+def review_copied_no_uuid(st):
+    copy_answer(st, lambda pos: None, "t-a003", "m-a003")
+
+
+def review_copied_call_id(st):
+    copy_answer(st, lambda pos: "u-fresh-%d" % pos, "t-a002", "m-a003")
+
+
+def review_copied_response_id(st):
+    copy_answer(st, lambda pos: "u-fresh-%d" % pos, "t-a003", "m-a002")
+
+
+def review_wire_bare_names(st):
+    # Every reviewer's wire request offers the answer tool by name alone. The snapshots still hold the right schema.
+    for s in st["specs"]:
+        if s["role"] == "reviewer":
+            st["records"][s["id"]][SHAPE]["shape"]["tools"] = ["StructuredOutput"]
+
+
+def review_wire_description_differs(st):
+    # Every reviewer's wire request describes the answer tool otherwise than its snapshot does, so the group compares
+    # alike while each reviewer read two instructions.
+    for s in st["specs"]:
+        if s["role"] == "reviewer":
+            st["records"][s["id"]][SHAPE]["shape"]["tools"][0]["description"] = "Form A"
+
+
+def review_digests_rewritten(st):
+    # The run's result names another digest for a scenario than its build embedded. The raw file follows the result.
+    st["workflow"]["result"]["meta"]["inputDigests"]["evals/scenarios/%s.md" % SCENARIO] = sha("another scenario")
+
+
+def review_build_record_rewritten(st):
+    st["workflow"]["result"]["meta"]["build"]["scenarios"] = [SCENARIO]
+
+
+def review_attachment_number_flag(st):
+    # The recorded answer holds the number 1 where the call it records held true.
+    st["records"]["a002"][SO_ATT]["attachment"]["data"]["questions"][0]["settled"] = 1
+
+
+def review_raw_number_flag(st):
+    # Only the raw file the launcher wrote holds the number 1 where the run returned true.
+    st["raw_edits"] = [lambda result: result["rows"][0]["answer"]["questions"][0].update(settled=1)]
+
+
 CASES += [
     ("roster", "a reviewer on an eval roster", eval_reviewer_role),
     ("result", "an eval run that reports a kind", eval_meta_kind),
@@ -1161,6 +1249,15 @@ REVIEW_CASES = [c for c in CASES if c[2] not in REVIEW_REPLACED] + [
     ("tools", "a wire request offering the answer tool with no schema", review_wire_schema_dropped),
     ("tools", "an answer schema with a number changed to true", review_schema_number_as_bool),
     ("tools", "a reviewer whose wire requests offer differing tool definitions", review_wire_order_differs),
+    ("roster", "a copied answer whose records carry no record id", review_copied_no_uuid),
+    ("roster", "a copied answer that keeps the other seat's call id", review_copied_call_id),
+    ("roster", "a copied answer that keeps the other seat's response id", review_copied_response_id),
+    ("tools", "every reviewer's wire request offering the answer tool by name alone", review_wire_bare_names),
+    ("tools", "every reviewer's wire request describing the answer tool otherwise than its snapshot", review_wire_description_differs),
+    ("result", "a result naming other input digests than its build embedded", review_digests_rewritten),
+    ("result", "a result naming another build record than its build embedded", review_build_record_rewritten),
+    ("tools", "a recorded answer holding the number 1 where its call held true", review_attachment_number_flag),
+    ("result", "a raw file holding the number 1 where the run returned true", review_raw_number_flag),
 ]
 
 
@@ -1257,6 +1354,23 @@ def review_special_cases(check):
     check("review1/sonnet:" + SCENARIO not in json.dumps(chk.payload(rep, facts)),
           "a legacy report hides a review-shaped label, as it did before review runs existed",
           "a legacy report prints a review-shaped label")
+
+    # Codex's third review: an honest run must not fail for how a number is spelled. JavaScript reads 1 and 1.0 as one
+    # number, so the check does too, while true stays apart from 1 (the single defects above hold that).
+    def call_number_spelled(s):
+        s["records"]["a002"][ANSWER]["message"]["content"][0]["input"]["questions"][0]["n"] = 1.0
+
+    def wire_number_spelled(s):
+        s["records"]["a002"][SHAPE]["shape"]["tools"][0]["input_schema"]["properties"]["questions"]["minItems"] = 1.0
+
+    for desc, fn in (("a question number spelled 1.0 in the accepted call", call_number_spelled),
+                     ("a schema bound spelled 1.0 on the wire", wire_number_spelled)):
+        rep = run(review_defect(fn))
+        check(rep.ok(), "%s passes, as JavaScript reads the same number" % desc,
+              "%s: failing %s" % (desc, sorted(k for k, v in rep.status.items() if v != "PASS")))
+    check(chk.same(1, 1.0) and not chk.same(1, True) and not chk.same(0, False) and not chk.same(1.5, 1),
+          "same() holds 1 equal to 1.0 and apart from true, and 1.5 apart from 1",
+          "same() compares numbers and flags wrongly")
 
 
 def no_agents(st):
