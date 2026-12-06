@@ -1,8 +1,8 @@
 # Plan: the eval harness gives every agent exactly its inputs, and each run proves it
 
 Status: **proposed 2026-12-04, revised after five adversarial reviews and two completed smoke runs, the second of
-which passed on 2026-12-05. It awaits the maintainer's read and the decision on the launch policy's provisional
-flag.** It implements the second half of rank 2 in the 2026-11-24 research synthesis: repair the eval harness before
+which passed on 2026-12-05. It awaits the maintainer's read. On 2026-12-05 the maintainer kept the launch policy
+provisional until K1 to K4 are fixed (section 8).** It implements the second half of rank 2 in the 2026-11-24 research synthesis: repair the eval harness before
 any sixth run. The decisions are recorded in
 [ADR 0096 (the eval harness controls every agent's inputs)](decisions/0096-the-eval-harness-controls-every-agents-inputs.md),
 which stays proposed until the maintainer accepts it. Section 8 lists the choices that are the maintainer's, and
@@ -585,7 +585,7 @@ smoke run, may not include the agents. What it showed:
 - Three of the four drafts were cut again: the control at 1,066 words, the treatment at 1,090 and the matched
   treatment at 1,193, each cleaned. The hollow draft, at 513, was not cut.
 
-This passes AC-14. The policy stays provisional until the maintainer clears the flag (section 8).
+This passes AC-14. On 2026-12-05 the maintainer kept the policy provisional until K1 to K4 are fixed (section 8).
 
 **What the smoke run was built to settle.** It runs `acceptance-criteria-001`, the smallest bundle's scenario with a hollow
 arm, with one draft per arm. That is one preflight agent, four writers and six judges: eleven agents and eighteen
@@ -639,7 +639,7 @@ smoke run.
 | `session_context` on an agent | **Made: allow it only when its context is empty.** The policy's `mustBeEmpty` names the field, which must be exactly an empty mapping | Every agent carried one, always empty; the email stayed in the launching session. An empty record names nothing. Allowing it with any content would let the email through if the runtime changes, so any content fails, and so do a missing field, an empty list and any rendered text. The fourth review added the rendered text and the check of the policy's own shape. The fifth admitted a rendered field that is an empty list or an empty string, which carries no text and had voided a clean run |
 | The launching session's tools reminder | **Made: allow meta reminders that name only tools the roles are offered.** Each must be a whole record after the Workflow call's result, and the policy's exact frame around distinct names. The check records how many it saw and sets no limit | It holds only the word `StructuredOutput`, and it reaches no agent. One run is too few to say how many reminders a longer run gets, so the count is recorded, not bounded. The alternative is a `--bare` launch with an API key, untested here |
 | Attachment types no clean agent carried | **Dropped from this batch.** The policy keeps both deferred-tool types and `total_tokens_reminder` | No pass needs the change, and it rests on the same single run. The check already fails a deferred listing that offers any tool outside a role's offer |
-| The provisional flag | **Clear it** once the second smoke run passes the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run must record no difference first. `2026-12-05_smoke-3` met that condition. Clearing it stays the maintainer's decision |
+| The provisional flag | **Kept provisional until K1 to K4 are fixed**, by the maintainer's decision on 2026-12-05. The default had been to clear it once the second smoke run passed the check with no recorded policy difference | Clearing it is itself a policy edit: four format checks that are now only recorded become failures. So the second run had to record no difference first, and `2026-12-05_smoke-3` met that condition. The fifth review recommended keeping it, and its fixes have had no review of their own. A provisional policy refuses only measured runs, and K1 to K4 block a measured run anyway, so keeping it gives up nothing now |
 
 ---
 
@@ -1012,5 +1012,5 @@ self-test.
 - Every limit listed after pass 4 still stands, apart from the parts this pass closed. Of the pass-2 limits, equal
   additions to every prompt of a role, unchecked whole wire bodies and judge-panel content still apply.
 
-The pass-5 fixes have had no review of their own. Codex's recommendation stands: keep the policy provisional.
-Clearing the flag is the maintainer's decision.
+The pass-5 fixes have had no review of their own. Codex recommended keeping the policy provisional, and on
+2026-12-05 the maintainer kept it provisional until K1 to K4 are fixed (section 8).

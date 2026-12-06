@@ -101,9 +101,10 @@ even number of drafts per arm, and the launcher refuses anything else.
 Two things come before any measured run. **First, a smoke run that passes.** The first, on 2026-12-04, set three
 values in the launch policy in [`harness/launch.json`](harness/launch.json): a headless session relays no launch
 sentence, an agent's session context must be empty (every agent in that run carried one, and the check admits an
-agent without one), and the launching session gets a runtime reminder naming the tools its agents used. A second smoke run under that policy passed on 2026-12-05. The policy is still
-provisional until it says `"provisional": false`, which is the maintainer's decision, and the launcher refuses every
-other run while it is. **Second, the four known problems** that
+agent without one), and the launching session gets a runtime reminder naming the tools its agents used. A second smoke run under that policy passed on 2026-12-05. The policy stays
+provisional until it says `"provisional": false`, and the launcher refuses every other run while it is. On
+2026-12-05 the maintainer decided to keep it provisional until the four problems below are fixed. **Second, the
+four known problems** that
 [the fix plan](../docs/internal/eval-harness-fix-plan.md) names K1 to K4: scenario keys, gate calculations, the
 probe measure and the blind author. Each blocks a sixth run.
 

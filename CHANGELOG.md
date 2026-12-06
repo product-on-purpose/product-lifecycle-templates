@@ -46,9 +46,9 @@ people who want every change, release notes are for people who want to know what
   families and the never-allowed attachment types in code. The launcher now needs the session to report success,
   scans the rows' parsed strings, and keeps the rows local when it cannot read the agent ids. The build refuses a
   probe section with no table or with a second one. None of this changed the policy or the run script, and the
-  second smoke run still passes under the new check. The fifth review's fixes have had no review of their own. The
-  policy stays provisional until the maintainer clears its flag. A sixth measured run also waits on four known
-  problems the plan names.
+  second smoke run still passes under the new check. The fifth review's fixes have had no review of their own. A
+  sixth measured run also waits on four known problems the plan names, and on 2026-12-05 the maintainer kept the
+  launch policy provisional until they are fixed.
 
 ### Fixed
 

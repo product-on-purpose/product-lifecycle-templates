@@ -152,14 +152,16 @@ work. The template appears to buy structural completeness rather than analytical
 
 ## Known limitations, recorded 2026-12-03
 
-*(Pointer added 2026-12-04: harness version 2, under
-[ADR 0096](../../docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), is built to close
-three of these four: the advisor, writers' access to the answer key, and frontmatter shown to judges. None is
-closed in a run until a smoke run passes the transcript check. The third limitation below, the probe that asks
-for a penalised fact, is K1 in [the fix plan](../../docs/internal/eval-harness-fix-plan.md) and stays open. So do
-K2 to K4, the gate calculations, the probe measure and the blind author, and each one blocks a sixth run. The
-transcript check that version 2 adds fails this run, as the plan's section 3.5 records rule by rule. No run has
-used version 2 yet, and no number here is re-scored.)*
+*(Pointer added 2026-12-04, updated 2026-12-05: harness version 2, under
+[ADR 0096 (the eval harness controls every agent's inputs)](../../docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md),
+is built to close three of these four: the advisor, writers' access to the answer key, and frontmatter shown to
+judges. It also cuts every draft to one shared word cap before a judge sees it. The 2026-12-04 measurement below
+found treatment drafts longer than control drafts, each shown to judges at full length. A smoke run under version 2
+passed the transcript check on 2026-12-05, but no measured run has used version 2 yet, so none of these is closed
+in a measured run. The third limitation below, the probe that asks for a penalised fact, is K1 in
+[the fix plan](../../docs/internal/eval-harness-fix-plan.md) and stays open. So do K2 to K4, the gate
+calculations, the probe measure and the blind author, and each one blocks a sixth run. The transcript check that
+version 2 adds fails this run, as the plan's section 3.5 records rule by rule. No number here is re-scored.)*
 
 An outside review on 2026-11-24 raised three of these, and a check of the agent transcripts on 2026-12-03 found the
 fourth. None was known when this write-up was published. They are recorded, not measured: none is shown to move a

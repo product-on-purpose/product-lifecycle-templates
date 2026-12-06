@@ -134,7 +134,9 @@ rules and recorded no policy difference. A fifth Codex review then found that se
 partly closed: a policy typo could switch a guard off, and the launcher could publish a quoted email value it knew.
 The fixes it called for changed neither the policy nor the run script, so the second smoke run still passes under
 the new check. The plan's section 9 logs them, and those fixes have had no review of their own. This record stays
-proposed until the maintainer's read, and the launch policy stays provisional until the maintainer clears its flag.
+proposed until the maintainer's read. On 2026-12-05 the maintainer kept the launch policy provisional until the
+four known problems the plan names K1 to K4 are fixed, because a provisional policy refuses only measured runs and
+those four block a measured run anyway.
 
 ## Open choices
 
