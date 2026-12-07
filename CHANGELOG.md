@@ -49,8 +49,9 @@ people who want every change, release notes are for people who want to know what
   fixes, advised holding the run again. It reached three of their outcomes by other single edits: an acknowledgement
   recorded before the task, a message carried on an attachment or a wire record, and a Hangul filler as a deciding
   reason. It also found that the new blank rule voided an honest answer of a cross mark. Four more routes are
-  refused, each with a test that failed first. Text is now blank only when it renders nothing. A message carried in
-  a wire request's blob still passes, and the plan records it as a limit. Those four fixes have had no adversarial
+  refused, each with a test that failed first. Characters that render nothing are removed before a field is judged.
+  An answer may then be a symbol, and a reason still needs a letter or a number. A message carried in a wire
+  request's blob still passes, and the plan records it as a limit. Those four fixes have had no adversarial
   review of their own. Every new check applies to review runs only,
   so the September, October and smoke-3 check reports are byte-identical. The plan's section 3.6 lists the same
   gaps on the eval side, left to the maintainer. Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
