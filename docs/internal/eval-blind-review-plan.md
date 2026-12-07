@@ -45,6 +45,10 @@ apply to a review run exactly as to an eval run:
   check trusts the runtime's error flag on a rejection and compares that text with nothing.
 - **The date attachment.** An allowed attachment is checked by its type and its own keys. Rendered text inside
   it is not read.
+- *(Added 2026-12-07, from Codex's fifth review.)* **The wire request's blob.** Each wire request stores a blob
+  record whose message holds the request's environment section, with the system role. The check does not read that
+  text, so text placed in a blob passes, as it would inside the date attachment. A review run's check refuses a
+  message on every other record type that no rule reads as one (section 10, round 5).
 
 A review run does not make these worse, and this plan does not fix them. Fixing them would mean pinning runtime
 text the runtime controls, which is harness work of its own.
@@ -288,7 +292,8 @@ The check reads the build record before it decides how to judge the policy. When
   snapshot" overstated it. Codex's fourth review found that a snapshot with no tools field skips every tool check.
   But 11 of the 22 snapshots in each of smoke-2 and smoke-3 carry no tools field, so the rule holds each snapshot
   that offers tools, and requiring every snapshot to offer them would void every honest run. Each wire request
-  must still carry the schema.)*
+  must still carry the schema.)* *(Corrected 2026-12-07: "every honest run" generalizes from the two recorded smoke
+  runs. Requiring every snapshot to offer tools would have voided both, and no other real run was examined.)*
 - The models rule holds a reviewer to its seat's family, as for a judge, and groups reviewers apart from judges.
 - **Each vote is its own.** A row key names only a scenario and a seat. So two seats' answers could be swapped, or
   one copied into another's row, with every key intact. Every rostered reviewer must therefore have exactly one
@@ -296,7 +301,10 @@ The check reads the build record before it decides how to judge the policy. When
   answer the journal says that reviewer returned. Each reviewer's label must name its own seat, model and
   scenario, and each seat must be one model across every scenario. Seats, rows, returns, the recorded answer and
   the raw file compare as JSON, so a seat of `"1"` is not the seat 1 and a flag of `1` is not `true`. A whole
-  number reads as JavaScript reads it, so `1.0` is `1`, because an honest encoder may write either.
+  number reads as JavaScript reads it, so `1.0` is `1`, because an honest encoder may write either. *(Corrected
+  2026-12-07: this holds for the comparisons this bullet names. It does not hold everywhere. A retry's wire schema
+  that spells `1` as `1.0` fails the tools rule, and a checker's seat of `2.0` fails the result rule. Section 10,
+  round 4, records both and why neither was changed.)*
 - **Each transcript is its own reviewer's.** Every record in a reviewer's transcript must name that reviewer as
   its agent, as the runtime stamps every record, and no record id may appear twice across the run. Every record but
   a wire request's must carry a record id, as every smoke-3 record does, and each response id and call id must
@@ -342,6 +350,9 @@ to weigh with the defect above:
 - *(Added 2026-12-06, from Codex's fourth review.)* The eval check reads each record by its type alone, so an
   assistant record whose message is the user's would carry a message past the extra-messages rule. It does not
   require an agent's task to come before its first response.
+- *(Added 2026-12-07, from Codex's fifth review.)* The eval check does not hold a tool result to come after the call
+  it answers, or an agent's task to come before its first wire request. It does not refuse a message field on an
+  attachment or a wire record either.
 
 ### 3.7 The key check (decision D4, added 2026-12-06)
 
@@ -590,7 +601,14 @@ id, and on the response id and call id that two transcripts share.
 **Task 9 done, 2026-12-06.** Codex reviewed `88a34393` and advised holding the run. Five of its findings are fixed
 at `232c2a5e`, and section 10, round 4, records every finding. Those five fixes have had no adversarial review, and
 section 1c's prediction was written after the maintainer's yes. So the launch in task 10 waits for the maintainer
-to choose between launching on `232c2a5e` and a narrow review of the five fixes first.
+to choose between launching on `232c2a5e` and a narrow review of the five fixes first. *(Corrected 2026-12-07: five
+routes were refused, not five findings fixed. Codex's fifth review reached three of their outcomes again by other
+single edits; section 10, round 5.)*
+
+**Task 9, continued, 2026-12-07.** The maintainer chose the narrow review. Codex reviewed `795bccb0` and advised
+holding the run again. Four of its routes are refused at `548e4682`, and section 10, round 5, records every finding.
+Those four fixes have had no adversarial review of their own, so the launch in task 10 again waits for the
+maintainer's go.
 
 ## 9. Decisions that are the maintainer's
 
@@ -748,7 +766,9 @@ Every claim was raw-checked: read in the code at `88a34393`, and, for the shapes
 22 real agent transcripts of smoke-2 and smoke-3. Five findings are fixed at `232c2a5e`, each with a test that failed
 at `88a34393`: three defects in the check's self-test, each run on a reviewer and on a checker, and three Node tests.
 Codex's own routes for all five were replayed at `232c2a5e` and are refused, each by the rule meant to stop it, and
-Codex's two controls still pass. These fixes have had no adversarial review of their own.
+Codex's two controls still pass. These fixes have had no adversarial review of their own. *(Corrected 2026-12-07:
+"five findings are fixed" overstated it. Five routes were refused. Codex's fifth review reached three of their
+outcomes again by other single edits, which round 5 below records.)*
 
 Round 3's findings, rechecked by Codex at `88a34393`: eight are closed or corrected (the numeric flags, the two
 descriptions, the standing probe's dissent, a passing rule's evidence, the transient scenario edit, the rule order,
@@ -760,7 +780,7 @@ fails the roster rule alone; the edited workflow result; and the imported rules 
 |---|---|---|---|
 | 2. A record of type assistant whose message role is the user's carries a reviewer's answer to a checker before it votes | High | Confirmed by trace, and by replay | In a review run, a user or assistant record's message role must equal its type, or the extra-messages rule fails. All 22 real transcripts meet it. Codex's route is refused, and the outcome is raised, not closed: the same text passes as the checker's own prose, an assistant record with the assistant role or a text block before its call, which an honest agent may write, so the check cannot tell it from a prefilled turn. It also passes inside a date attachment, as section 1a discloses |
 | 3. A checker's task record moved after its accepted call passes, and so does an accepted call recorded with the user's role | High | Confirmed by trace, and by replay | A review agent's task must come before its first response, or the prompt rule fails; the role rule above covers the call. All 22 real transcripts meet both |
-| 6. A lone variation selector, U+FE0F, passes as a reviewer's answer or a checker's reason, and cast a deciding R8 vote | Medium | Confirmed by execution | Text with no letter and no digit is blank |
+| 6. A lone variation selector, U+FE0F, passes as a reviewer's answer or a checker's reason, and cast a deciding R8 vote | Medium | Confirmed by execution | Text with no letter and no digit is blank. *(Replaced 2026-12-07: a Hangul filler is a letter that renders nothing, and a cross mark is a symbol that renders. Round 5 below holds text blank when it renders nothing)* |
 | 1. A blockquoted probe table leaves the ballot with both counts still agreeing | Medium | Confirmed by trace. No committed scenario quotes a table | The build refuses a probe-section note line that opens a table row |
 | 6. A launch record that counts 0 checks is admitted | Low | Confirmed by trace | Admission holds the launch record's counts of rows and checks to the raw lists |
 | 1. A prompt snapshot with no tools field skips every tool check | High, as round 3 rated it | Confirmed by trace | No change. Half the real snapshots carry no tools field, so requiring one would void every honest run. Section 3.6 is corrected to say so |
@@ -771,3 +791,41 @@ fails the roster rule alone; the edited workflow result; and the imported rules 
 The proofs were rerun at `232c2a5e`. The three Node suites pass 139 of 139, and each of 376 single defects fails
 exactly its rule: 108 on an eval run, 134 on a review run's reviewers and 134 on its checkers. R-1 to R-4 hold as
 section 8 records them, and the five full-ballot variants of R-18 behave as before.
+
+### Codex, round 5, on the five round-4 fixes at `795bccb0` (2026-12-07)
+
+The maintainer chose a narrow review of the round-4 fixes before the launch. Codex's verdict was again to hold the
+paid run. It reached three of round 4's outcomes again, each by a single edit of another kind: a deciding vote whose
+acknowledgement was recorded before its task, another seat's answer carried as a message on a record type that no
+rule reads as one, and a Hangul filler as a deciding checker's whole reason. It also found that the round-4 blank
+rule voided an honest answer of a cross mark. It ran 33 full-harness variants against unedited controls that pass all
+14 rules, and found that none of the five fixes changes which probes the same votes remove.
+
+Every claim was raw-checked in the code at `795bccb0`. Each of the three new transcript conditions was evaluated with
+the check's own helpers over the 22 real agent transcripts of smoke-2 and smoke-3, and each holds in all 22. No tool
+result comes before its call, no wire request comes before the task, and no record but a user, assistant or blob
+record carries a message. Four routes are refused at `548e4682`, each with a test that failed at `795bccb0`. Codex's
+own 32 trials were replayed there with its own runner. Each route is refused by the rule meant to stop it, the
+cross-mark answer passes end to end, and the three controls still pass. These four fixes have had no adversarial
+review of their own. Each of the last five rounds found another single-edit route of the same kind, transcript
+records that contradict one another, so a sixth review would probably find another (inferred).
+
+| Finding | Severity | Verdict | What changed |
+|---|---|---|---|
+| 1. A deciding checker's acknowledgement moved before its task passes all 14 rules, and so does a task moved after the wire request | High | Confirmed by execution, and by trace: the check tied a tool result to its call by id alone, and counted only an assistant record as a response | In a review run, a tool result recorded before the call it answers fails the tools rule, and a task recorded after the first wire request fails the prompt rule. Codex's routes are refused |
+| 1. Another seat's answer as a top-level message on an attachment, a wire request or a wire shape passes all 14 rules | High. Whether the runtime would deliver it is unverified | Confirmed by execution | In a review run, a message field on any record but a user, assistant or blob record fails the extra-messages rule. The same text in a blob's message still passes. The blob holds the wire request's environment section with the system role, and the check does not read it. That outcome is raised, not closed, and section 1a lists it |
+| 1 and 6. A Hangul filler, U+3164, passes as a reviewer's answer, a fact's reason or a checker's reason, and cast a deciding R8 vote | Medium | Confirmed by execution | Text is blank when it renders nothing. Default-ignorable characters and the blank Braille pattern are removed, and what is left must hold a letter, a number, a punctuation mark or a symbol |
+| 2. An honest answer of a cross mark, U+274C, voids the run | Medium | Confirmed by execution | The same rule admits it, as round 3's rule did, and the run passes end to end. A question's answer asks for no sentence, so the claim made to the maintainer on 2026-12-06, that the round-4 rule could fail no honest run that followed its prompts, is withdrawn |
+| 1. A nested quoted table, or a quoted table with no outer pipes, leaves the ballot with both counts agreeing | Medium | Confirmed by execution, on edited scenario files | No change. Each needs a scenario edit, so the build records uncommitted inputs and the launcher refuses the run at this commit. The six committed scenarios build normally. The route stays open for a future scenario edit, so it is raised, not closed |
+| 2. The quoted-table guard refuses an ordinary note that opens with a pipe, such as an absolute value | Low | Confirmed by execution | No change. It refuses such a note at build time, before anything is spent |
+| 1. A launch count spelled `18.000000000000001`, or a second `checks` field, is admitted | Low | Confirmed by execution | No change. JSON parsing reads each as the count 18, so no decision moves, and the launcher writes the lists' lengths |
+| 5. Round 4's role rule covers agent transcripts only, so the launching session's Workflow call recorded with the user's role passes | Medium, as a claim | Confirmed by execution | The claim is narrowed to agent transcripts. The launching session's text reaches an agent only through its one Workflow call, whose script the parent rule checks |
+| 2. A relayed request before the task fails the zero-relay rule, and a synthetic error before the task fails the prompt rule | None given | Confirmed by execution | No change. In all 22 real transcripts the task is the first record, so neither shape has been seen in an honest run |
+| 5. "Five findings are fixed" overstated round 4, and section 3.6's sentences on snapshots and whole numbers claimed more than the evidence | Medium and low | Confirmed | Each carries a dated correction, and the changelog says that five routes were refused |
+| 3. Can a fix change which probes the same votes remove? | None | Confirmed by trace and execution: no | None needed |
+| 4. A fresh eval launch records a different hash of the check | Low | Confirmed | Expected, because the hash names the check that ran. Eval builds, rosters and all 108 eval defect reports are unchanged |
+| 6. A lone U+FE0F in the optional missing field passes | None | Confirmed | As designed. That field does not enter the vote |
+
+The proofs were rerun at `548e4682`. The three Node suites pass 140 of 140, and each of 384 single defects fails
+exactly its rule: 108 on an eval run, 138 on a review run's reviewers and 138 on its checkers. The six frozen files
+match `94362b02`, and the September, October and smoke-3 check reports are byte-identical.
