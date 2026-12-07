@@ -260,14 +260,26 @@ function isInt(v) {
   return typeof v === 'number' && Number.isInteger(v)
 }
 
-// Text is blank when it renders nothing. Default-ignorable characters, such as a variation selector, a zero-width
-// space, a soft hyphen and the Hangul fillers, and the blank Braille pattern are removed first. What is left must hold
-// a letter, a number, a punctuation mark or a symbol; whitespace and lone combining marks do not count. The round-3
-// rule let a lone variation selector through as a deciding checker's reason (Codex R4). Its replacement, which asked
-// for a letter or a digit, let a Hangul filler through, because the filler is a letter, and voided an honest answer of
-// a cross mark, because a symbol is neither (Codex R5).
+// Characters that render nothing are removed before text is judged: the default-ignorable characters, such as a
+// variation selector, a zero-width space, a soft hyphen and the Hangul fillers, and the blank Braille pattern. The
+// round-3 rule let a lone variation selector through as a deciding checker's reason (Codex R4). The round-4 rule, which
+// asked for a letter or a digit, let a Hangul filler through, because the filler is a letter, and voided an honest
+// answer of a cross mark, because a symbol is neither (Codex R5).
+function shownText(s) {
+  return s.replace(/[\p{Default_Ignorable_Code_Point}⠀]/gu, '')
+}
+
+// A question's answer is blank when nothing is left to read: no letter, number, punctuation mark or symbol. Its
+// schema asks for no sentence, so an answer of a cross mark is an answer. Whitespace and lone combining marks do not
+// count.
 export function isBlank(s) {
-  return !/[\p{L}\p{N}\p{P}\p{S}]/u.test(s.replace(/[\p{Default_Ignorable_Code_Point}⠀]/gu, ''))
+  return !/[\p{L}\p{N}\p{P}\p{S}]/u.test(shownText(s))
+}
+
+// A reason is blank when it holds no letter and no number, because the frames ask for a sentence. A reason of a
+// question mark or a cross mark says nothing, and a checker's reason stands beside a vote R8 counts.
+export function hasNoWords(s) {
+  return !/[\p{L}\p{N}]/u.test(shownText(s))
 }
 
 // What is wrong with one answer, or null. The schema is enforced at the tool call too; this holds the run to it
@@ -304,7 +316,7 @@ export function answerProblem(answer, nQ, nF) {
     // A problem names the entry and the field, never the value: rule R6 says a void run's answers are not read.
     if (f.verdict !== 'include' && f.verdict !== 'exclude' && f.verdict !== 'either') return 'fact ' + (i + 1) + ' has a verdict outside the three'
     if (typeof f.reason !== 'string') return 'fact ' + (i + 1) + ' has no reason'
-    if (isBlank(f.reason)) return 'fact ' + (i + 1) + ' has a blank reason'
+    if (hasNoWords(f.reason)) return 'fact ' + (i + 1) + ' has a blank reason'
   }
   return null
 }
@@ -351,7 +363,7 @@ export function checkProblem(answer, nQ) {
     if (a.n !== i + 1) return 'entry ' + (i + 1) + ' is numbered out of order'
     if (typeof a.fully !== 'boolean') return 'question ' + (i + 1) + ' is not answered true or false'
     if (typeof a.reason !== 'string') return 'question ' + (i + 1) + ' has no reason'
-    if (isBlank(a.reason)) return 'question ' + (i + 1) + ' has a blank reason'
+    if (hasNoWords(a.reason)) return 'question ' + (i + 1) + ' has a blank reason'
   }
   return null
 }
