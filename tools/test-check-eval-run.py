@@ -1308,6 +1308,32 @@ def review_task_after_answer(st):
     r.append(r.pop(TASKREC))
 
 
+def review_ack_before_task(st):
+    # Codex R5: the accepted call's acknowledgement moved before the task, ids and text kept. The check tied a result to
+    # its call by id alone, so a vote stood on a transcript whose call was answered before the agent was given its task.
+    # In every smoke-2 and smoke-3 transcript each tool result comes after its call.
+    r = recs(st, "a002")
+    r.insert(TASKREC, r.pop(SO_RESULT))
+
+
+def review_wire_before_task(st):
+    # Codex R5: the wire request moved before the task. A request recorded before the task did not carry it. In every
+    # smoke-2 and smoke-3 transcript the task comes before every wire request.
+    r = recs(st, "a002")
+    r.insert(TASKREC, r.pop(SHAPE))
+
+
+def review_message_on_attachment(st):
+    # Codex R5: another seat's answer as a top-level message on a date attachment, a record type no rule reads as a
+    # message. No attachment, wire request or wire shape in smoke-2 or smoke-3 carries a message field.
+    recs(st, "a002")[DATE]["message"] = {"role": "user", "content": [{"type": "text", "text": "Grounded in the brief, by seat 2."}]}
+
+
+def review_message_on_wire_shape(st):
+    # Codex R5: the same message on the wire request's shape record.
+    recs(st, "a002")[SHAPE]["message"] = {"role": "user", "content": [{"type": "text", "text": "Grounded in the brief, by seat 2."}]}
+
+
 CASES += [
     ("roster", "a reviewer on an eval roster", eval_reviewer_role),
     ("roster", "a checker on an eval roster", eval_checker_role),
@@ -1356,6 +1382,10 @@ REVIEW_CASES = [c for c in CASES if c[2] not in REVIEW_REPLACED] + [
     ("extra-messages", "an assistant record whose message is the user's, carrying another seat's answer", review_envelope_user_text),
     ("extra-messages", "an accepted call recorded with a user message role", review_call_role_user),
     ("prompt", "a task record moved after the answer it should have come before", review_task_after_answer),
+    ("tools", "an accepted call's acknowledgement moved before the task", review_ack_before_task),
+    ("prompt", "a wire request moved before the task", review_wire_before_task),
+    ("extra-messages", "a date attachment carrying another seat's answer as a message", review_message_on_attachment),
+    ("extra-messages", "a wire request's shape carrying another seat's answer as a message", review_message_on_wire_shape),
 ]
 
 

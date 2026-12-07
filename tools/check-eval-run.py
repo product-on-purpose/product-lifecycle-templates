@@ -1115,7 +1115,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         response_models = set()
         foreign, unnamed = 0, 0
         descriptions = {}
-        task_at, first_response = None, None
+        task_at, first_response, first_wire = None, None, None
         if review and agent_meta.get("description") != label_of.get(agent_id):
             # The journal names the agent and the transcript's own description must agree, or one seat's records could
             # stand under another seat's label. All eleven of smoke-3's agents agree.
@@ -1141,6 +1141,14 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     # message the agent received past every rule that reads messages (Codex R4). Every record of
                     # smoke-2's and smoke-3's 22 transcripts has a message role equal to its type.
                     rep.fail("extra-messages", "%s has a record of type %s whose message has the role %s" % (label, rtype, shown_word(message_of(rec).get("role"))))
+                if "message" in rec and rtype not in ("user", "assistant", "api-request-blob"):
+                    # A message on a record that no rule reads as one would carry text past every rule that reads
+                    # messages (Codex R5). No attachment, wire request or wire shape of smoke-2's and smoke-3's 22
+                    # transcripts carries one. A blob's message is the wire request's environment section, and its
+                    # text is not read (docs/internal/eval-blind-review-plan.md section 10, round 5).
+                    rep.fail("extra-messages", "%s has a record of type %s that carries a message" % (label, shown_word(rtype)))
+                if str(rtype).startswith("api-request") and first_wire is None:
+                    first_wire = i
             if rtype not in record_types:
                 rep.fail("extra-messages", "%s has a record of type %s" % (label, shown_word(rtype)))
             if has_key(rec, "advisorModel"):
@@ -1158,6 +1166,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                 for r in results_here:
                     if ident(r.get("tool_use_id")) is None:
                         rep.fail("tools", "%s received a tool result that answers no call" % label)
+                    elif review and ident(r.get("tool_use_id")) not in call_index:
+                        # A result is tied to its call by id, so one recorded before its call, even before the task,
+                        # would still count (Codex R5). Every tool result of smoke-2's and smoke-3's 22 transcripts
+                        # comes after its call.
+                        rep.fail("tools", "%s received a tool result before the call it answers" % label)
                     tool_results.append((ident(r.get("tool_use_id")), bool(r.get("is_error")), r.get("content")))
                 for text in texts:
                     kind, head, body = split_frame(text, frames)
@@ -1310,6 +1323,10 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
             # was not what that response answered (Codex R4). In every smoke-2 and smoke-3 transcript the task comes
             # first.
             rep.fail("prompt", "%s responded before it received its task" % label)
+        if review and task_at is not None and first_wire is not None and first_wire < task_at:
+            # A wire request recorded before the task did not carry it (Codex R5). In every smoke-2 and smoke-3
+            # transcript the task is the first record, before every wire request.
+            rep.fail("prompt", "%s sent a request to the model before it received its task" % label)
         if len(tasks) != 1:
             rep.fail("prompt", "%s has %d computed tasks, not 1" % (label, len(tasks)))
         else:

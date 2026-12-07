@@ -260,11 +260,14 @@ function isInt(v) {
   return typeof v === 'number' && Number.isInteger(v)
 }
 
-// Text with no letter and no digit, in any script, says nothing: whitespace, a zero-width space, and marks such as a
-// variation selector. trim() keeps a zero-width space, and the round-3 rule, which listed the invisible classes, let a
-// lone variation selector through as a deciding checker's reason (Codex R4). So the test asks for something to read.
+// Text is blank when it renders nothing. Default-ignorable characters, such as a variation selector, a zero-width
+// space, a soft hyphen and the Hangul fillers, and the blank Braille pattern are removed first. What is left must hold
+// a letter, a number, a punctuation mark or a symbol; whitespace and lone combining marks do not count. The round-3
+// rule let a lone variation selector through as a deciding checker's reason (Codex R4). Its replacement, which asked
+// for a letter or a digit, let a Hangul filler through, because the filler is a letter, and voided an honest answer of
+// a cross mark, because a symbol is neither (Codex R5).
 export function isBlank(s) {
-  return !/[\p{L}\p{N}]/u.test(s)
+  return !/[\p{L}\p{N}\p{P}\p{S}]/u.test(s.replace(/[\p{Default_Ignorable_Code_Point}⠀]/gu, ''))
 }
 
 // What is wrong with one answer, or null. The schema is enforced at the tool call too; this holds the run to it

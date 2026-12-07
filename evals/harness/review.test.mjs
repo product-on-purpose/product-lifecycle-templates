@@ -1025,7 +1025,8 @@ test('R-17: the review report refuses a run whose checks are missing or malforme
 test('Codex R4: an answer or a reason that holds no letter or digit is blank', () => {
   // A variation selector, a combining mark and an enclosing keycap are not format characters, so the R3 rule let
   // each through as an answer, and a lone U+FE0F cast a deciding checker vote with no visible reason.
-  for (const blank of ['\uFE0F', '\u0301', '\u20E3', '\uFE0F \u200B', '?', '...']) {
+  // (Changed 2026-12-07: '?' and '...' moved to the R5 test below, which admits punctuation, because it renders.)
+  for (const blank of ['\uFE0F', '\u0301', '\u20E3', '\uFE0F \u200B']) {
     assert.equal(rlib.isBlank(blank), true, JSON.stringify(blank))
     const a = answerFor(2, 3)
     a.questions[0].answer = blank
@@ -1039,6 +1040,31 @@ test('Codex R4: an answer or a reason that holds no letter or digit is blank', (
   }
   // A letter or a digit in any script is text.
   for (const text of ['a', '3', '\u6587', '\u00DC', 'No\uFE0F']) assert.equal(rlib.isBlank(text), false, JSON.stringify(text))
+})
+
+test('Codex R5: text is blank when it renders nothing, so a Hangul filler is blank and a symbol is not', () => {
+  // A Hangul filler is a letter that renders nothing, so it passed the R4 rule as a deciding checker's whole reason.
+  // A symbol such as a cross mark renders, so the R4 rule voided an honest run that answered a question with one.
+  // Default-ignorable characters and the blank Braille pattern are removed first; what is left must hold a letter, a
+  // number, a punctuation mark or a symbol.
+  for (const blank of ['ㅤ', 'ﾠ', 'ᅟ', 'ᅠ', '­', '⠀', ' 　\n', 'ㅤ️', '⠀​']) {
+    assert.equal(rlib.isBlank(blank), true, JSON.stringify(blank))
+    const a = answerFor(2, 3)
+    a.questions[0].answer = blank
+    assert.match(String(rlib.answerProblem(a, 2, 3)), /question 1 has blank answer text/)
+    const c = checkAnswerFor(2, [])
+    c.answers[1].reason = blank
+    assert.match(String(rlib.checkProblem(c, 2)), /question 2 has a blank reason/)
+  }
+  for (const text of ['❌', 'No', '½', '?', '...', 'ㅤa']) {
+    assert.equal(rlib.isBlank(text), false, JSON.stringify(text))
+    const a = answerFor(2, 3)
+    a.questions[0].answer = text
+    assert.equal(rlib.answerProblem(a, 2, 3), null, JSON.stringify(text))
+    const c = checkAnswerFor(2, [])
+    c.answers[1].reason = text
+    assert.equal(rlib.checkProblem(c, 2), null, JSON.stringify(text))
+  }
 })
 
 test('Codex R4: admission refuses a launch record whose counts differ from the raw rows', () => {
