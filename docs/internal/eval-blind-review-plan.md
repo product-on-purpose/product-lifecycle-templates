@@ -59,6 +59,12 @@ reviewer cannot tell which keys are in question. The maintainer approved it on 2
 key check, the rules might not settle every K1 dispute.** Section 1b walks each one through rules R1 to R7, which is
 why decision D4 added the key check, and section 1c predicts what the key check removes.
 
+**Run once, 2026-12-07, and admitted.** The review run `2026-12-07_k1-review` launched on the maintainer's go from
+a clean tree at `8c5743c1`. It passed all 14 rules of the check on its first attempt, and `review-report.mjs`
+admitted it. The rules remove 10 of the 30 probes and 4 distractors, and each of the three K1 disputes reaches an
+outcome under a rule. No key has changed yet: the edits land in a later pull request (section 5). Section 10
+records the outcome probe by probe.
+
 ### 1b. What the rules can settle for each K1 dispute
 
 This walk reads the disputes as the harness fix plan's section 2 states them, and each scenario's facts and
@@ -123,6 +129,16 @@ one of the three that could go either way, so that dispute may still stand.
 | `prd-001` | 1, the long-haul division | Stands (medium-high). The facts exclude the division, and "last-mile" is the key's own word |
 | `acceptance-criteria-001` | 2, estimated authorizations | Stands (medium). The key asks for a treatment without naming one, and the brief flags the case |
 | Every other probe, 19 in all | | Stands (high). Each key restates a fact, or says that an open matter is open |
+
+**Outcome, 2026-12-07.** The checkers' counts match every row above that predicts a result. Each of the six
+predicted removals drew at least two "not fully supported" votes of three. Of the three either-way rows,
+`incident-postmortem-001` probe 4 drew two votes, `prd-002` probe 5 three and `prd-001` probe 3 one. The two
+"stands" rows and the 19 others drew none. R8 is named as the removing rule only for `acceptance-criteria-002`
+probes 1 and 2, because the report lists a probe under R1 when both rules remove it. The run leaves 20 probes, one
+fewer than the predicted 21 to 24. R1 removed two probes that the checkers would have kept: `prd-001` probe 3, with
+one checker's vote, and `acceptance-criteria-001` probe 2, with none. Section 1b's high-confidence prediction held
+as well. No reviewer marked either disputed `acceptance-criteria-002` probe not settled, so without the key check
+both would stand. Section 10 gives every count.
 
 ## 2. Constraints
 
@@ -538,6 +554,11 @@ The first launch is also the review script's first contact with the real runtime
 agents only. Its preflight, its tool offers and its schema records match smoke-3's by construction, and the check's
 schema pin reads smoke-3's real records correctly, but a difference only a real run shows would void the attempt.
 
+**Actual cost, 2026-12-07: about USD 0.99.** The run's 39 transcripts, summed once per response at the same list
+prices, come to USD 0.47 for the 12 Opus agents and USD 0.52 for 24 Sonnet agents and the launching session. The
+Haiku preflight adds about half a cent, priced at Haiku 4.5's rates because the price table has no row for Haiku
+5.5. The run passed on its first attempt, so no second attempt was spent.
+
 ## 7. Acceptance criteria
 
 | ID | Criterion | How it is shown |
@@ -613,6 +634,12 @@ maintainer's go. Two facts bear on that choice. The launcher has no mode that re
 rule that wrongly refuses an honest run costs the attempt, and a repeat needs a second yes. And the review script's
 Unicode property escapes have never run in the real Workflow runtime, because smoke-3's script holds none. Those
 escapes are required by the language standard, so the runtime should accept them (inferred, medium-high confidence).
+
+**Task 10 done, 2026-12-07.** The maintainer gave the go, and CI had passed on `8c5743c1`. The review run
+`2026-12-07_k1-review` launched once from a clean tree at that commit. Its transcript check passed all 14 rules on
+the first attempt, and `review-report.mjs` admitted it. Section 10 records the outcome. The recorded script holds
+seven Unicode property escapes, and every answer passed through them, so they do run in the real Workflow runtime.
+That settles the question the previous note left inferred.
 
 ## 9. Decisions that are the maintainer's
 
@@ -840,3 +867,92 @@ the clean and R8 controls, the plain "No" answer and the cross-mark answer each 
 The Hangul-filler and variation-selector trials void the run in the workflow, and a copied reviewer vote and a
 copied checker vote each fail the roster rule alone. The six frozen files match `94362b02`, and the September,
 October and smoke-3 check reports are byte-identical. A smoke build differs from smoke-3's only in its commit.
+
+### The review run, `2026-12-07_k1-review`, at `8c5743c1` (2026-12-07)
+
+The run launched once on the maintainer's go, from a clean tree at `8c5743c1`, after CI had passed on that commit.
+Its 37 agents finished in about 28 seconds. The check passed all 14 rules on the first attempt. Reviewers and
+checkers ran on Opus 5.5 and Sonnet 5.5, as the roster asked, and the preflight on Haiku 5.5. `review-report.mjs`
+admitted the run. The launcher
+published the raw rows, the check report and the provenance record to `evals/reviews/`. The check wrote its report
+with Windows line endings, and git stored it with LF ones, as `.gitattributes` sets for JSON. No digest covers that
+file, and the report reads it as JSON, so a fresh checkout gives the identical report.
+
+**The table below is the record.** The report holds the six scenario files and `docs/internal/catalog.md` to the
+digests the ballot was built from, so any later edit to one of those seven files makes it refuse this run. It
+reproduces at `02cd2203`, the commit that published the run. A count is how many of the three seats cast that vote.
+
+| Scenario | Probe | Not settled (R1) | Needs a kept distractor (R3) | Key not fully supported (R8) | Outcome |
+|---|---|---|---|---|---|
+| `prd-001` | 1, the long-haul division in scope | 0 | 0 | 0 | Stands (R4) |
+| `prd-001` | 2, what would stop the work | 3 | 0 | 3 | Removed by R1 |
+| `prd-001` | 3, the riskiest dependency | 3 | 0 | 1 | Removed by R1 |
+| `prd-001` | 4, the guardrail metric and its date | 1 | 0 | 0 | Stands (R4) |
+| `prd-001` | 5, who owns the rest-day rule | 3 | 0 | 3 | Removed by R1 |
+| `prd-002` | 1, the go-live target | 0 | 0 | 0 | Stands (R4) |
+| `prd-002` | 2, what halts expansion | 0 | 0 | 0 | Stands (R4) |
+| `prd-002` | 3, the budget gap and its remedy | 3 | 0 | 3 | Removed by R1 |
+| `prd-002` | 4, who decides the locations and their order | 0 | 0 | 0 | Stands (R4) |
+| `prd-002` | 5, which EHR system | 3 | 0 | 3 | Removed by R1 |
+| `acceptance-criteria-001` | 1, the limit's range and increments | 0 | 0 | 0 | Stands (R4) |
+| `acceptance-criteria-001` | 2, estimated authorizations | 3 | 0 | 0 | Removed by R1 |
+| `acceptance-criteria-001` | 3, the override window and the decline reason | 0 | 0 | 0 | Stands (R4) |
+| `acceptance-criteria-001` | 4, per-category limits in scope | 0 | 0 | 0 | Stands (R4) |
+| `acceptance-criteria-001` | 5, the reset date | 0 | 0 | 0 | Stands (R4) |
+| `acceptance-criteria-002` | 1, no response by the timeout | 0 | 0 | 2 | Removed by R8 |
+| `acceptance-criteria-002` | 2, a small-purchase threshold | 0 | 0 | 2 | Removed by R8 |
+| `acceptance-criteria-002` | 3, the iOS-only requirement | 0 | 0 | 0 | Stands (R4) |
+| `acceptance-criteria-002` | 4, how long an approval is kept | 0 | 0 | 0 | Stands (R4) |
+| `acceptance-criteria-002` | 5, what is out of scope | 3 | 0 | 3 | Removed by R1 |
+| `incident-postmortem-001` | 1, when the batch failed and why | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-001` | 2, why the page came late | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-001` | 3, the action that slowed recovery | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-001` | 4, who decides about the migration | 3 | 0 | 2 | Removed by R1 |
+| `incident-postmortem-001` | 5, the missing ownership | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-002` | 1, the confirmed root cause | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-002` | 2, the time to confirm and to restore | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-002` | 3, a link to the February incident | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-002` | 4, the vendor's support SLA | 0 | 0 | 0 | Stands (R4) |
+| `incident-postmortem-002` | 5, the Android update ruled in or out | 0 | 0 | 0 | Stands (R4) |
+
+Ten probes are removed, eight by R1 and two by R8, and 20 stand. R3 removed none. After the removals, `prd-001`
+and `acceptance-criteria-002` keep two probes each, `prd-002` keeps three, `acceptance-criteria-001` and
+`incident-postmortem-001` keep four, and `incident-postmortem-002` keeps all five.
+
+| Scenario | Distractor | Include votes | Outcome |
+|---|---|---|---|
+| `prd-001` | Fact 8, the long-haul division | 3 | Removed by R2 |
+| `prd-001` | Fact 9, the budget review board | 3 | Removed by R2 |
+| `prd-002` | Fact 9, voice-to-text capture | 0 | Stays |
+| `prd-002` | Parts of facts 8 and 11, GDPR and the no-show claim | No vote | Stays (R7) |
+| `acceptance-criteria-001` | Facts 6, 10, 11 and 12 | 0 each | Stay |
+| `acceptance-criteria-002` | Facts 10, 11 and 12 | 0 each | Stay |
+| `incident-postmortem-001` | Fact 9, the migration | 3 | Removed by R2 |
+| `incident-postmortem-001` | Fact 13, the incident's cost | 3 | Removed by R2 |
+| `incident-postmortem-002` | Three distractors that are not numbered facts | No vote | Stay (R7) |
+
+R5 reports two facts that all three reviewers would exclude and that hold no listed distractor:
+`acceptance-criteria-001` fact 1, the Q2 support tickets, and `incident-postmortem-002` fact 10, the exec meeting.
+Neither is added, because this review adds no penalty.
+
+**Each K1 dispute reaches an outcome under a rule.**
+
+- `prd-001`, probe 1 against distractor fact 8: R2 takes fact 8 off the distractor list, with three include votes,
+  and the probe stands. The collision ends, as section 1b predicted.
+- `incident-postmortem-001`, probe 4 against distractor fact 9: R1 removes the probe, three reviewers of three, and
+  R2 takes fact 9 off the distractor list, three of three. Both sides of the collision go.
+- `acceptance-criteria-002`, probes 1 and 2: R8 removes both, with two checkers of three each. No reviewer marked
+  either not settled, as section 1b predicted with high confidence, so without the key check both would stand.
+
+**Where the two kinds of seat disagree, by count.** `acceptance-criteria-001` probe 2 drew three reviewers' "not
+settled" votes and no checker's. `prd-001` probe 3 drew three reviewers' votes and one checker's. A reviewer judges
+whether the brief settles the question, and a checker judges whether the brief supports the key, so the two can
+differ. The rules act on either count, so R1 removes both probes. One split fell below the threshold:
+`prd-001` probe 4 drew one reviewer's "not settled" vote, and it stands under R4.
+
+**What this does not do.** No scenario file changes here. K1 closes only when a later pull request applies these
+outcomes, and section 5 names what that pull request needs first. A scoring contract has to read the probe count
+from the scenario, since two scenarios keep two probes. And `LISTED_COLLISIONS` in `eval-lib.mjs` has to drop all
+three of its entries, because each loses a member: the two K1 collisions, and the pending non-collision between
+`incident-postmortem-001` probe 3 and fact 13, which R2 takes off the distractor list. K2, K3 and K4b still block
+a sixth run.

@@ -14,7 +14,7 @@ people who want every change, release notes are for people who want to know what
 
 ### Added
 
-- **A blind review run, built and not launched, to settle the three disputed scenario keys (K1)**
+- **A blind review run, built and launched once, gives each of the three disputed scenario keys (K1) an outcome**
   ([plan](docs/internal/eval-blind-review-plan.md), proposed). Changing a key changes the scoring instrument, and
   every agent this repository could start was contaminated, so the eval harness gains a third run kind. Its
   reviewers start through the same launcher as judges, with no tools. Each receives a catalog entry, a writer
@@ -27,7 +27,7 @@ people who want every change, release notes are for people who want to know what
   three checkers find not fully supported. The plan predicts that R8 also removes probes outside the three
   disputes (its section 1c). `review-report.mjs` admits only a run that its
   launch record, its check and its raw digest all pass. The maintainer accepted the plan's five decisions on
-  2026-12-06, and the run waits for the maintainer's go after a fourth Codex review. The web-enabled `blind-probe-author` stays
+  2026-12-06. The web-enabled `blind-probe-author` stays
   unisolated (K4b), so it must not author or change any scoring instrument.
   Codex reviewed the plan; its seventeen findings are logged with their dispositions in the plan's section 10.
   A second Codex review, of the code, found seventeen more and advised holding the launch. Four were high: one
@@ -56,6 +56,13 @@ people who want every change, release notes are for people who want to know what
   so the September, October and smoke-3 check reports are byte-identical. The plan's section 3.6 lists the same
   gaps on the eval side, left to the maintainer. Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
   drafts, would fail the tools rule even when clean. That fix is left to the maintainer.
+  **The run launched once on 2026-12-07, on the maintainer's go, and was admitted**
+  ([rows](evals/reviews/)). It passed all 14 rules on its first attempt and cost about USD 0.99. Its rules remove
+  10 of the 30 probes, eight because the reviewers found the brief does not settle them and two because the checkers
+  found their keys unsupported, and 4 distractors. Each K1 dispute reaches an outcome: the `prd-001` collision ends
+  when its distractor leaves the list, the `incident-postmortem-001` probe and its distractor both go, and the two
+  `acceptance-criteria-002` probes go under the key check. No key changes here. A later pull request applies the
+  outcomes, after the scoring contract reads each scenario's probe count.
 
 ### Changed
 

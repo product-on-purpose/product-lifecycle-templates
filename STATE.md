@@ -14,7 +14,8 @@ received more. A smoke run passed that check on 2026-12-05. The check fails the 
 by rule, as the fix plan records. A sixth run also waits on four known problems the plan names K1 to K4, and the
 maintainer kept the launch policy provisional until they are fixed. A blind review run that settles the disputed
 scenario keys (K1) is built and held, unlaunched, for the maintainer's decisions in
-[its plan](docs/internal/eval-blind-review-plan.md). Unreleased.)
+[its plan](docs/internal/eval-blind-review-plan.md). *(Updated 2026-12-07: it ran once and was admitted, and its
+rules remove 10 of the 30 probes. A later pull request changes the keys.)* Unreleased.)
 The previous entry read: 2026-12-03 (**`v0.30.0` ships the two Strategyzer canvases**, `business-model-canvas` and
 `value-proposition-canvas`, as a minor release that brings the library to 61 bundles. The release trigger run on
 2026-12-02 printed no block, and each canvas's fill request loaded the fill skill on 5 of 5 runs. Strategyzer's

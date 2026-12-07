@@ -65,6 +65,11 @@ it is the evidence that the authors attacked their own number first.
   **A superseded result is annotated, never deleted**: the [pilot](results/2026-08-08_pilot.md) carries a
   banner withdrawing its headline finding and points at the
   [matched re-run](results/2026-08-08_matched-rerun.md) that withdrew it
+- [`reviews/`](reviews/) - blind review runs, which check the scenarios' keys rather than measure a template. The
+  launcher publishes a review run's raw rows, check report and provenance record here only when its check passes.
+  From the repository root, `node evals/harness/review-report.mjs NAME` turns them into key changes under the rules
+  in [the blind review plan](../docs/internal/eval-blind-review-plan.md), section 5. It refuses a run whose input
+  files have changed since its ballot was built, so the plan's section 10 records each run's outcome
 - [`usage-log/`](usage-log/) - **empty, and honestly so.** EV-3 feedback records written by
   [`plt-grade-doc`](../skills/plt-grade-doc/), or by `plt-grade-engineering-doc`, which is generated from it, after it grades a real document for a real person: type,
   date, scores and five answers, **never the document**. Separate from `results/` on purpose, and a
@@ -119,9 +124,12 @@ the brief fully supports it. Their answers come back in a list of their own, `ch
 `evals/reviews/`. Then `node evals/harness/review-report.mjs NAME` admits the run only when its launch record,
 its check and its raw digest all pass, and applies the rules fixed in
 [the blind review plan](../docs/internal/eval-blind-review-plan.md), section 5. Rule R8 removes a probe when two
-of its three checkers find its key not fully supported. **No review run has launched.** The maintainer accepted
-the plan's five decisions on 2026-12-06. A fourth adversarial review followed, and the run waits for the
-maintainer's go on its fixes. The web-enabled
+of its three checkers find its key not fully supported. **One review run has launched,
+[`2026-12-07_k1-review`](reviews/), and it was admitted.** It passed all 14 rules of the check on its first attempt.
+Its rules remove 10 of the 30 probes and 4 distractors, and each of the three K1 disputes reaches an outcome under a
+rule. The keys change only in a later pull request, and the plan's section 10 records the outcome probe by probe.
+The maintainer accepted the plan's five decisions on 2026-12-06, and two more Codex reviews preceded the launch.
+The web-enabled
 `blind-probe-author` is still not isolated (K4b), so it must not author or change any scoring instrument.
 
 The old instruction, a hand-typed `Workflow` call on `output-eval.workflow.mjs`, no longer works. The source
