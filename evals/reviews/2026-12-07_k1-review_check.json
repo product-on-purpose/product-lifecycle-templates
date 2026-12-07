@@ -1,0 +1,272 @@
+{
+  "verdict": "pass",
+  "rules": {
+    "records": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "parent": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "result": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "roster": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "args-and-script": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "launch-message": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "prompt": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "extra-messages": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "attachments": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "agent-type": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "system-prompt": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "advisor": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "tools": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    },
+    "models": {
+      "status": "PASS",
+      "agents": 0,
+      "details": []
+    }
+  },
+  "facts": {
+    "agents": [
+      {
+        "label": "check1/sonnet:prd-001",
+        "role": "checker"
+      },
+      {
+        "label": "check1/sonnet:incident-postmortem-001",
+        "role": "checker"
+      },
+      {
+        "label": "review1/sonnet:acceptance-criteria-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "review3/opus:incident-postmortem-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "review1/sonnet:prd-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "review3/opus:acceptance-criteria-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "check2/sonnet:prd-001",
+        "role": "checker"
+      },
+      {
+        "label": "check3/opus:acceptance-criteria-002",
+        "role": "checker"
+      },
+      {
+        "label": "check1/sonnet:acceptance-criteria-002",
+        "role": "checker"
+      },
+      {
+        "label": "check1/sonnet:prd-002",
+        "role": "checker"
+      },
+      {
+        "label": "review3/opus:prd-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "check2/sonnet:acceptance-criteria-001",
+        "role": "checker"
+      },
+      {
+        "label": "review3/opus:acceptance-criteria-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "review1/sonnet:acceptance-criteria-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "check3/opus:prd-001",
+        "role": "checker"
+      },
+      {
+        "label": "review1/sonnet:incident-postmortem-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "review2/sonnet:acceptance-criteria-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "review2/sonnet:acceptance-criteria-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "check3/opus:incident-postmortem-001",
+        "role": "checker"
+      },
+      {
+        "label": "review2/sonnet:prd-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "check3/opus:incident-postmortem-002",
+        "role": "checker"
+      },
+      {
+        "label": "review1/sonnet:incident-postmortem-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "review2/sonnet:incident-postmortem-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "check2/sonnet:prd-002",
+        "role": "checker"
+      },
+      {
+        "label": "check3/opus:prd-002",
+        "role": "checker"
+      },
+      {
+        "label": "check2/sonnet:acceptance-criteria-002",
+        "role": "checker"
+      },
+      {
+        "label": "review2/sonnet:incident-postmortem-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "review3/opus:prd-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "review3/opus:incident-postmortem-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "check2/sonnet:incident-postmortem-001",
+        "role": "checker"
+      },
+      {
+        "label": "check1/sonnet:incident-postmortem-002",
+        "role": "checker"
+      },
+      {
+        "label": "preflight",
+        "role": "preflight"
+      },
+      {
+        "label": "check1/sonnet:acceptance-criteria-001",
+        "role": "checker"
+      },
+      {
+        "label": "review2/sonnet:prd-001",
+        "role": "reviewer"
+      },
+      {
+        "label": "check2/sonnet:incident-postmortem-002",
+        "role": "checker"
+      },
+      {
+        "label": "review1/sonnet:prd-002",
+        "role": "reviewer"
+      },
+      {
+        "label": "check3/opus:acceptance-criteria-001",
+        "role": "checker"
+      }
+    ],
+    "models": {
+      "checker-opus": [
+        "claude-opus-5-5"
+      ],
+      "checker-sonnet": [
+        "claude-sonnet-5-5"
+      ],
+      "preflight": [
+        "claude-haiku-5-5"
+      ],
+      "reviewer-opus": [
+        "claude-opus-5-5"
+      ],
+      "reviewer-sonnet": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    "relayed": {},
+    "policySha256": "cbb44af0101d384a897d6a7b2201f1148b9cd1de5317b73e988431fcf6faa2bf",
+    "policyProvisional": true,
+    "smoke": false,
+    "kind": "review",
+    "judgedFinal": true,
+    "parentAttachmentTypes": [
+      "credential_org",
+      "date",
+      "environment",
+      "model",
+      "prompt_snapshot",
+      "session_context"
+    ],
+    "parentToolsReminders": 1,
+    "rawSha256": "f3c0457dbaa02e96e8205a7c391f45298aa44ab40a69e36b1f523a0272d3827d",
+    "systemPrompts": {
+      "checker/opus": 1,
+      "checker/sonnet": 1,
+      "preflight/haiku": 1,
+      "reviewer/opus": 1,
+      "reviewer/sonnet": 1
+    }
+  },
+  "policySha256": "cbb44af0101d384a897d6a7b2201f1148b9cd1de5317b73e988431fcf6faa2bf",
+  "policyProvisional": true,
+  "smoke": false,
+  "rawSha256": "f3c0457dbaa02e96e8205a7c391f45298aa44ab40a69e36b1f523a0272d3827d",
+  "kind": "review"
+}
