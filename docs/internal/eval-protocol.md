@@ -330,7 +330,11 @@ inside the prompt, and writers have no tools, so the probes and distractors cann
 isolated blind reviewer settles them before any sixth run. *(2026-12-05: the review run that does this is built
 and waits for the maintainer's decisions. See [the blind review plan](eval-blind-review-plan.md).)* *(2026-12-06:
 the maintainer accepted the plan's five defaults. They add a key check, in which isolated checkers test each key
-against its brief, and the run launches only on the maintainer's go, after one more Codex review.)*
+against its brief, and the run launches only on the maintainer's go, after one more Codex review.)* *(2026-12-07:
+the review run `2026-12-07_k1-review` ran once, on the maintainer's go, and was admitted. Its rules remove 10 of the
+30 probes and 4 distractors, and each of the three disputed keys reaches an outcome, recorded in
+[the blind review plan](eval-blind-review-plan.md), section 10. K1 stays open until a later pull request changes the
+keys.)*
 
 **Known problem K4, partly fixed on 2026-12-05.** `blind-probe-author` is not isolated either. A 2026-12-04 test
 showed that it has the advisor, and its definition does not keep the instruction files out. The part K1 needs is
