@@ -12,6 +12,58 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Added
+
+- **A blind review run, built and launched once, gives each of the three disputed scenario keys (K1) an outcome**
+  ([plan](docs/internal/eval-blind-review-plan.md), proposed). Changing a key changes the scoring instrument, and
+  every agent this repository could start was contaminated, so the eval harness gains a third run kind. Its
+  reviewers start through the same launcher as judges, with no tools. Each receives a catalog entry, a writer
+  brief, the probe questions and the brief's numbered facts, assembled by code inside one fixed frame. The
+  transcript check judges a review run as if the launch policy were final, pins each reviewer's answer schema to
+  its scenario's, and holds every row's answer to that reviewer's own return. Rules fixed before any run turn
+  the answers into key removals: no rule adds a key or a penalty. As first written, those rules would likely have
+  left the two disputed `acceptance-criteria-002` probes standing, so a key check is added before launch. One
+  isolated checker per seat and scenario sees each key beside its brief, and rule R8 removes a probe that two of
+  three checkers find not fully supported. The plan predicts that R8 also removes probes outside the three
+  disputes (its section 1c). `review-report.mjs` admits only a run that its
+  launch record, its check and its raw digest all pass. The maintainer accepted the plan's five decisions on
+  2026-12-06. The web-enabled `blind-probe-author` stays
+  unisolated (K4b), so it must not author or change any scoring instrument.
+  Codex reviewed the plan; its seventeen findings are logged with their dispositions in the plan's section 10.
+  A second Codex review, of the code, found seventeen more and advised holding the launch. Four were high: one
+  reviewer's vote could count twice, a row could pass with no reviewer behind it, a correct snapshot could cover a
+  wire request that sent no schema, and an edited launch record could move a vote. Fifteen were then called fixed,
+  each with a test that failed before its fix, and two are recorded as intended. *Corrected 2026-12-05: a third
+  Codex review found that five of the fifteen held, five were closed only in part, and five could still be reached
+  by a variant.* Round 3 returned seventeen findings, among them a new high route, an edited workflow result
+  moving a vote, and two ways an honest run could fail. Fourteen are now fixed, thirteen with a test that failed
+  first; the fourteenth stops eval runs hashing their tool definitions twice and changes no output. Three are
+  unchanged: one lies inside the stated limit and two are as designed. The plan's new stop rule logs three routes
+  as raised, not closed, because each needs coordinated edits to two or more records or to the code a report runs.
+  Codex's own routes for the three round-3 highs are refused when replayed against the fixed check. A fourth
+  Codex review, of the round-3 fixes and the key check together, advised holding the run. Two high routes let a
+  checker's deciding vote stand on a transcript that contradicts itself: a record whose type and message role
+  disagree, and a task recorded after the answer. Five of its routes are refused, each with a test that failed
+  first, and Codex's own routes for them are refused when replayed. A sixth, a snapshot with no tools field, is left
+  as it is, because half the snapshots of the two real smoke runs carry none. A fifth Codex review, of those five
+  fixes, advised holding the run again. It reached three of their outcomes by other single edits: an acknowledgement
+  recorded before the task, a message carried on an attachment or a wire record, and a Hangul filler as a deciding
+  reason. It also found that the new blank rule voided an honest answer of a cross mark. Four more routes are
+  refused, each with a test that failed first. Characters that render nothing are removed before a field is judged.
+  An answer may then be a symbol, and a reason still needs a letter or a number. A message carried in a wire
+  request's blob still passes, and the plan records it as a limit. Those four fixes have had no adversarial
+  review of their own. Every new check applies to review runs only,
+  so the September, October and smoke-3 check reports are byte-identical. The plan's section 3.6 lists the same
+  gaps on the eval side, left to the maintainer. Building it surfaced a defect in the merged check: a full measured run, whose judges see panels of two and three
+  drafts, would fail the tools rule even when clean. That fix is left to the maintainer.
+  **The run launched once on 2026-12-07, on the maintainer's go, and was admitted**
+  ([rows](evals/reviews/)). It passed all 14 rules on its first attempt and cost about USD 0.99. Its rules remove
+  10 of the 30 probes, eight because the reviewers found the brief does not settle them and two because the checkers
+  found their keys unsupported, and 4 distractors. Each K1 dispute reaches an outcome: the `prd-001` collision ends
+  when its distractor leaves the list, the `incident-postmortem-001` probe and its distractor both go, and the two
+  `acceptance-criteria-002` probes go under the key check. No key changes here. A later pull request applies the
+  outcomes, after the scoring contract reads each scenario's probe count.
+
 ### Changed
 
 - **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**

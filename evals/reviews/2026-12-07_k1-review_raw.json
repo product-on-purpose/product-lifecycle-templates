@@ -1,0 +1,2734 @@
+{
+  "rows": [
+    {
+      "scenario": "prd-001",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "No. The long-haul trucking division and its separate dispatch system are explicitly out of scope for this initiative.",
+            "cites": [
+              8
+            ]
+          },
+          {
+            "n": 2,
+            "settled": false,
+            "answer": "The facts give no stop or reconsider criteria, such as kill thresholds, cost limits or metric triggers. Related facts only hint at gates: the over-$50,000 budget review board approval before engineering starts, and the prior SaaS attempt that failed on multi-hub, multi-union rules. Missing: explicit conditions, thresholds or decision owners for stopping.",
+            "cites": [
+              9,
+              12
+            ]
+          },
+          {
+            "n": 3,
+            "settled": false,
+            "answer": "The facts do not rank dependencies by risk. Candidates are the DriverGo integration (no connection today), the HR certification and license data (not checked against assignments), and the multi-hub, multi-union rule complexity that sank the earlier SaaS attempt. Missing: any assessment of which is riskiest, plus technical detail on DriverGo and HR system interfaces.",
+            "cites": [
+              4,
+              11,
+              12
+            ]
+          },
+          {
+            "n": 4,
+            "settled": false,
+            "answer": "The only stated target is Marcus Feld's wish to cut schedule-related customer delivery delays in half before the November to December peak season. That is a public statement, not a defined metric. There is no baseline delay figure, no measurement definition, and no exact date. The 12 percent same-day reassignment rate is a baseline for a possible metric, but no target is set for it. Missing: baseline delay rate, metric definition, exact deadline, and whether leadership has adopted this as the formal success criterion.",
+            "cites": [
+              6,
+              3
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The facts say regional ops managers want the tool to respect the 6-consecutive-day rule, but they do not say who owns the constraint or who decides whether it is correctly enforced. The managers are requesters, not stated owners. Missing: the owner, such as labor relations, HR or ops leadership, and the validation process.",
+            "cites": [
+              5
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "It describes the current-state process and the core problem the proposal addresses."
+          },
+          {
+            "n": 2,
+            "verdict": "either",
+            "reason": "The Sunday rebuild time and repeated double-booking error are useful problem evidence, but they are one scheduler's anecdote, so a short mention or leaving it out are both fine."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The 12 percent same-day reassignment rate is a quantified problem statement and a candidate baseline for success metrics."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The disconnected DriverGo app is an integration dependency that affects scope and engineering sizing."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The union rest-day rule is a hard requirement and constraint on scheduling logic."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The executive goal and peak-season deadline frame the success criteria and timing."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The user count and hub count give the scale needed to size the work and define the target users."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The explicit non-goal sets scope boundaries and prevents confusion with the trucking dispatch system."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The budget review gate affects timeline and rollout and is relevant to leadership's funding decision."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "Informal shift swaps are a real user behavior and a gap that requirements, such as a swap workflow, should address."
+          },
+          {
+            "n": 11,
+            "verdict": "include",
+            "reason": "Unchecked certifications and licenses show a requirement opportunity and an integration dependency, though whether it is in scope is a decision for the document."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "The failed SaaS attempt explains why a custom build is proposed and flags the rule-complexity risk."
+          }
+        ],
+        "missing": "The material does not give a defined success metric with baseline and exact date, stop or reconsider criteria, a risk ranking of dependencies, the owner of the union rest-day rule, a build cost estimate relative to the $50,000 threshold, or technical details on DriverGo and the HR system."
+      }
+    },
+    {
+      "scenario": "prd-001",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "No. The long-haul trucking division and its separate dispatch system are explicitly out of scope for this initiative.",
+            "cites": [
+              8
+            ]
+          },
+          {
+            "n": 2,
+            "settled": false,
+            "answer": "The facts do not define any stop or reconsider criteria (kill thresholds, cost ceilings, or metric triggers). Only related context exists: the budget review board gate for builds over 50000 dollars, and a prior SaaS purchase that failed on multi-hub, multi-union rules. What is missing is an explicit decision on what would cause a stop, such as a cost estimate, a failing pilot, or a missed peak-season deadline.",
+            "cites": [
+              9,
+              12
+            ]
+          },
+          {
+            "n": 3,
+            "settled": false,
+            "answer": "The facts do not rank dependencies by risk. Candidates are the DriverGo integration (no connection today), the HR system certification data (not checked against assignments today), and the union rule structure across hubs (which sank the earlier SaaS attempt). Which one carries the most risk is not stated and would need engineering assessment.",
+            "cites": [
+              4,
+              11,
+              12
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "The stated goal is the VP of Operations' target of cutting schedule-related customer delivery delays in half, before the November to December peak season. No baseline delay figure is given, but the metric and the deadline are stated.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The facts do not name an owner or decider for the rest-day rule. Regional ops managers want the tool to respect the 6-consecutive-day rule, but who verifies correct enforcement (ops, HR, labor relations, or legal) is not stated.",
+            "cites": [
+              5
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "It describes the current-state process and is the core problem the PRD must frame."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The time cost and repeated double-booking error give concrete evidence of the problem, though the named individual could be generalized to the Denver scheduler."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The 12 percent same-day reassignment rate is a quantified baseline that supports the problem statement and success metrics."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The missing DriverGo connection is a key integration and scope consideration that engineering needs in order to size the work."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The union rest-day rule is a hard requirement and constraint on the scheduling logic."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The leadership target and its deadline anchor the goals and success criteria."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "Driver and hub counts define the user base and scale for sizing."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "It is an explicit non-goal that the PRD should state to bound scope."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The budget review gate affects the funding decision and the timeline, so it belongs in the rollout and risks sections."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "Informal shift swaps that never reach the sheet are a real user need and a requirement candidate (swap handling)."
+          },
+          {
+            "n": 11,
+            "verdict": "include",
+            "reason": "Certification and license checks against assignments are a potential requirement and integration point that bears on scope."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "The failed SaaS attempt justifies building rather than buying and signals the main rule-structure risk."
+          }
+        ],
+        "missing": "The brief gives no stop or reconsider criteria, no ranking of dependency risk, no owner for the union rest-day rule, no baseline for delivery delays, no build cost estimate, and no budget review board date."
+      }
+    },
+    {
+      "scenario": "prd-001",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "No. The long-haul trucking division runs its own dispatch system and is explicitly not part of this initiative, so it is a non-goal.",
+            "cites": [
+              8
+            ]
+          },
+          {
+            "n": 2,
+            "settled": false,
+            "answer": "Not settled. The brief gives no kill criteria or conditions for stopping. The only possible blocker it mentions is the finance rule: builds over $50,000 need quarterly budget review board approval before engineering can start. The brief does not give a cost estimate, and it does not say what result from the board or from a pilot would make the team reconsider.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 3,
+            "settled": false,
+            "answer": "Not settled. The brief names several integrations and constraints: the disconnected DriverGo app, the HR certification and license data, and the multi-hub, multi-union-contract rules that defeated the earlier SaaS vendor. It does not say which of these is riskiest. That needs an engineering or risk assessment the brief does not provide.",
+            "cites": [
+              4,
+              11,
+              12
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "Schedule-related customer delivery delays cut in half before the November to December peak season, as the VP of Operations, Marcus Feld, has publicly stated. The brief does not give a baseline delay rate, so the starting point for halving is unknown. The 12% same-day reassignment rate is a related number but a different measure.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "Not settled. Regional ops managers want the 6-consecutive-day rest rule respected. The brief does not say who owns the constraint or who signs off that it is enforced correctly, for example HR, labor relations, the union, or ops.",
+            "cites": [
+              5
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "Describing the current manual Google Sheet workflow is the core of the problem statement."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The scheduler's hours spent and repeated double-booking mistakes are concrete evidence of user pain and help justify funding."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The 12% same-day reassignment rate is a measurable baseline that supports the problem and the success metrics."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The disconnected DriverGo app is a key integration requirement and a dependency engineering must size."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The union rest-day rule is a hard functional requirement the tool must enforce."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The VP's target of halving delays before peak season is the main success metric and deadline leadership will judge by."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The number of drivers and hubs sets the scale engineering needs in order to size the build."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The explicit exclusion of long-haul dispatch belongs in non-goals to prevent scope confusion."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The budget review gate affects the rollout timeline and the funding decision this proposal is meant to support."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "Informal shift swaps that never reach the spreadsheet point to a requirement for a sanctioned swap workflow."
+          },
+          {
+            "n": 11,
+            "verdict": "include",
+            "reason": "Existing HR certification data supports a requirement to check assignments against licenses."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "The failed SaaS attempt explains why the team is building rather than buying and names the hard constraint a solution must handle."
+          }
+        ],
+        "missing": "The brief leaves several things out: a baseline rate of schedule-related delivery delays, a build cost estimate, kill or stop criteria, a ranking of integration risks, who owns or validates the union rule, and whether contract rules differ by hub or union."
+      }
+    },
+    {
+      "scenario": "prd-002",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "The committed target is live before flu season, October 1. The ops director's June 'no rush, Q1 next year' email was superseded by their more recent meeting statement, which gives a reason (front desk overload in the busiest months). The document should state this and say that the later statement is the one being followed.",
+            "cites": [
+              7
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "Leadership will pause expansion to the other locations if the Main St pilot causes intake time or patient complaint volume to rise above current levels in its first month.",
+            "cites": [
+              10
+            ]
+          },
+          {
+            "n": 3,
+            "settled": false,
+            "answer": "The gap is 16,000 dollars (61,000 quoted minus 45,000 approved), and the quote covers the three current locations only. The facts give no decision on how to close it, such as more budget, phasing, fewer kiosks, or a patient-device approach. That decision is missing.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "Practice administrator Carla Nguyen has final sign-off on which locations go live and in what order. The medical director does not control rollout sequencing.",
+            "cites": [
+              12
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The facts do not settle this. The IT director says Epic and the practice administrator says athenahealth, and nothing says which is right. The actual EHR has to be confirmed, ideally from the contract or system records, before integration requirements are set. It should be listed as an open question and a blocker.",
+            "cites": [
+              5
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The 22-minute intake time is the baseline for the success metric and for the pilot pause trigger, though its source is a single manager's report."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The 40 percent defect rate and the 18-dollar resubmission cost quantify the problem and support a success metric and the business case."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The locations, the November Oak Park opening and the front desk staffing, including the Riverside shortfall, set the scope, rollout and user context."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The survey preference for pre-arrival digital intake and the struggles of patients 65 and older (about 35 percent of patients) both shape the users and requirements, including a non-digital fallback."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The Epic versus athenahealth conflict affects integration and cannot be resolved from the brief, so it must appear as an explicit open question."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The 45,000 dollar budget against the 61,000 dollar quote is a hard constraint and a gap that the document must address."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The October 1 target sets the timeline, and the document should say the earlier Q1 statement was superseded."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The HIPAA consent, insurance card photo and 7-year retention are real requirements, but the passing GDPR mention is irrelevant to a clinic with no EU patients and should be left out."
+          },
+          {
+            "n": 9,
+            "verdict": "either",
+            "reason": "Voice-to-text symptom capture was only floated as worth exploring, so it can be noted briefly as a non-goal or future idea but is not a requirement."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "The pilot pause condition is a clear rollout guardrail and success criterion."
+          },
+          {
+            "n": 11,
+            "verdict": "either",
+            "reason": "The 9 percent no-show rate could serve as a baseline to track, but the halving claim has no data behind it and must not become a target."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "Naming Carla Nguyen as the decision-maker for rollout sequencing settles ownership and prevents confusion with the medical director."
+          }
+        ],
+        "missing": "The brief does not say which EHR is actually in use (Epic or athenahealth). It does not say how the 16,000 dollar budget gap will be closed. It gives no pilot start date, no numeric targets beyond not exceeding current levels, and no plan for patients 65 and older. It also does not say whether October 1 is feasible given the budget and the unresolved EHR integration."
+      }
+    },
+    {
+      "scenario": "prd-002",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "The committed target is live before flu season, October 1. The ops director's June 'no rush, Q1 next year' email was superseded by the more recent meeting statement, so the document should go with October 1 and treat the June timeline as outdated.",
+            "cites": [
+              7
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "Leadership will pause expansion to the other locations if the Main St pilot raises intake time or patient complaint volume above current levels in its first month.",
+            "cites": [
+              10
+            ]
+          },
+          {
+            "n": 3,
+            "settled": false,
+            "answer": "The gap is 16,000 dollars (61,000 quote minus 45,000 approved) for kiosk hardware at the three current locations. The facts do not say how it will be closed, for example by phasing the rollout, cutting scope, using non-kiosk options, or requesting more budget. The document would have to recommend a resolution and flag it as a decision for the owner.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "Practice administrator Carla Nguyen has final sign-off on which locations go live and in what order. The medical director does not control rollout sequencing.",
+            "cites": [
+              12
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The facts do not settle this. The IT director says Epic and the practice administrator says athenahealth, and nothing says which is correct. The EHR must be confirmed before design starts, and the document should list it as an open question rather than pick one.",
+            "cites": [
+              5
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The 22-minute intake time is the baseline for the success metric and for the pilot pause condition."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The 40 percent error rate and 18-dollar resubmission cost quantify the billing problem and support the business case."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "Locations, the Oak Park opening and front desk staffing, including the Riverside shortfall, define scope and rollout constraints."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The patient preference data and the older-patient difficulty with tablets are key user needs and design constraints, including the need for an assisted or paper fallback."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The conflicting EHR descriptions are a material integration dependency and belong in the document as an open question to be resolved before build."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The 16,000-dollar gap between budget and quote is a major constraint that the document must address."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The October 1 deadline sets the timeline, and the document should say plainly that it supersedes the earlier Q1 statement."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "HIPAA consent, insurance card photo capture and 7-year retention are firm compliance requirements, but the passing GDPR remark is irrelevant and should be left out."
+          },
+          {
+            "n": 9,
+            "verdict": "either",
+            "reason": "Voice-to-text is an exploratory idea that is not a requirement, so it can be listed as a non-goal or future consideration or omitted."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "The pause criterion is an explicit gate that governs expansion and is a measurable success and guardrail metric."
+          },
+          {
+            "n": 11,
+            "verdict": "either",
+            "reason": "The 9 percent no-show baseline is usable context, but the unsupported claim of halving it should not become a target and can be omitted or noted as unvalidated."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "Naming the decision owner for rollout sequencing settles who decides and resolves the ambiguity among stakeholders."
+          }
+        ],
+        "missing": "Which EHR the clinic actually uses (Epic or athenahealth), and how the 16,000-dollar hardware budget gap will be closed. The brief also gives no target for intake time or rejected claims beyond the pilot no-worse-than-baseline gate, and no owner or decision date for the open questions."
+      }
+    },
+    {
+      "scenario": "prd-002",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "October 1, before flu season. The ops director's more recent meeting statement replaces the June email's 'no rush, Q1 next year is fine', so the June email no longer applies.",
+            "cites": [
+              7
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "Leadership will pause expansion to the other locations if, in its first month, the Main St pilot raises intake time (baseline 22 minutes) or patient complaint volume above current levels.",
+            "cites": [
+              10,
+              1
+            ]
+          },
+          {
+            "n": 3,
+            "settled": false,
+            "answer": "The gap is $16,000: the kiosk quote is $61,000 and the approved budget is $45,000. The facts do not say how to close it. Nothing covers extra funding, phasing the hardware (for example, delaying Oak Park, which opens in November), using fewer kiosks or relying more on patients' own phones.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "Practice administrator Carla Nguyen. The medical director does not control rollout sequencing.",
+            "cites": [
+              12
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "Unknown. The IT director says Epic, and the practice administrator's email says athenahealth. No fact settles which is right, so the actual EHR needs to be confirmed before integration requirements are fixed.",
+            "cites": [
+              5
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The 22-minute intake time is the baseline for the success metric and for the pilot pause rule."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "It measures the billing problem and gives the data-quality metric a baseline."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "Locations, staffing and Oak Park's November opening set the rollout scope and sequencing."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "It shows who the users are and the tension between pre-arrival digital intake and older patients, which shapes the requirements."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The EHR conflict blocks integration and must be flagged as an open question to confirm."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The $16,000 gap between budget and quote limits scope and needs a decision."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The PRD must state October 1 as the target and say it replaces the earlier Q1 remark."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "HIPAA consent, the insurance card photo and 7-year retention are hard requirements, though the GDPR aside is irrelevant and should be left out."
+          },
+          {
+            "n": 9,
+            "verdict": "either",
+            "reason": "It was only a suggestion to explore, so it can be listed as a non-goal or future idea or left out."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "The pause rule is a rollout gate and defines what counts as failure for the pilot."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "The halving claim has no data behind it, and no-shows are not one of the stated problems, so they should not be a goal."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "It shows who decides rollout and settles competing stakeholder claims about sequencing."
+          }
+        ],
+        "missing": "The facts don't say which EHR (Epic or athenahealth) is actually in use, or how the $16,000 budget gap should be closed. They also give no baseline for patient complaint volume, which the pilot pause rule refers to."
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-001",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "The minimum limit is $100 and the maximum is $10,000 per month, set in $50 increments.",
+            "cites": [
+              2
+            ]
+          },
+          {
+            "n": 2,
+            "settled": false,
+            "answer": "Not settled. The facts say that estimated authorizations at gas pumps and hotels can push a customer over their limit after the fact. They do not say what the system should do in that case, for example whether to decline, allow, hold a buffer, or warn. That behavior has to be decided before it can be written as acceptance criteria.",
+            "cites": [
+              4
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "The customer can manually override the decline in the app within 5 minutes. The decline reason must appear in transaction history within 2 minutes of the decline.",
+            "cites": [
+              5,
+              8
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "No. Per-category limits are only being evaluated by the card product team and have not been scoped or funded, so they are out of scope for this story.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "The limit resets on the customer's monthly statement date, not the calendar month. The date is not the same for every customer because it varies per account.",
+            "cites": [
+              3
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "exclude",
+            "reason": "The ticket count is background motivation that belongs in the story or a business case, not in testable acceptance criteria."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The $100 minimum, $10,000 maximum and $50 increments are concrete, testable boundaries that the criteria must state."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The reset on the account's statement date rather than the calendar month is a core edge case QA must test."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "Estimated-amount authorizations at gas pumps and hotels are exactly the edge case the requester wants covered, so the criteria must address them even though the handling is undecided."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The 5-minute in-app override after a hard decline is a compliance requirement that defines done for the decline behavior."
+          },
+          {
+            "n": 6,
+            "verdict": "either",
+            "reason": "The supported OS versions are a useful testing constraint, but they apply to the whole release and are not specific to this story's behavior."
+          },
+          {
+            "n": 7,
+            "verdict": "either",
+            "reason": "The 90 percent push notification is a testable behavior tied to the limit, but it could be argued to be a separate alert story owned by another team."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The 2-minute visibility of the decline reason in transaction history is a measurable condition that addresses the top post-decline complaint."
+          },
+          {
+            "n": 9,
+            "verdict": "exclude",
+            "reason": "Per-category limits are unscoped, unfunded work, and the requester said to keep the criteria to this one story."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "A Q4 marketing campaign has no bearing on what makes this story accepted."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "Team ownership and the microservices architecture are implementation details that do not belong in acceptance criteria."
+          },
+          {
+            "n": 12,
+            "verdict": "exclude",
+            "reason": "Joint accounts are hypothetical future scope, so the Legal note does not affect acceptance of this story."
+          }
+        ],
+        "missing": "The brief does not say how the system should handle a card-present estimated authorization (gas pump or hotel hold) that pushes the customer over their limit. It also does not say whether the 90 percent push notification is part of this story or a separate one."
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-001",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "The minimum is $100, the maximum is $10,000 per month, and the limit is set in $50 increments.",
+            "cites": [
+              2
+            ]
+          },
+          {
+            "n": 2,
+            "settled": false,
+            "answer": "The facts only flag the risk: a gas pump or hotel authorization for an estimated amount can push the customer over the limit after the fact. They do not say what the system should do, such as whether to authorize against the estimate, hold, or reconcile and flag the overage. That decision is missing.",
+            "cites": [
+              4
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "The customer has 5 minutes to override a limit decline manually in the app. The decline reason must appear in transaction history within 2 minutes of the decline.",
+            "cites": [
+              5,
+              8
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "No. Per-category limits are only being evaluated by the card product team and are not scoped or funded. The ask also says to keep this to the one story.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "The limit resets on the customer's monthly statement date, not the calendar month. The date is not the same for every customer, because it varies per account.",
+            "cites": [
+              3
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "exclude",
+            "reason": "The ticket count is background motivation, and acceptance criteria state testable conditions, not justification."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The minimum, maximum and increment are concrete, testable boundaries that QA needs."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The statement-date reset rule is a core edge case that defines when the limit counter restarts and can be tested."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "This estimated-authorization behavior is exactly the kind of edge case the requester wants covered, and the criteria must say how it is handled."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The 5-minute in-app override on a hard decline is a compliance requirement and a testable condition of done."
+          },
+          {
+            "n": 6,
+            "verdict": "either",
+            "reason": "Supported OS versions are a platform constraint that could be a one-line note, but they are not specific to this story's behavior."
+          },
+          {
+            "n": 7,
+            "verdict": "either",
+            "reason": "The 90 percent push alert is a testable behavior tied to the limit, but it is owned by another team's pipeline and may belong in a separate story, so including it risks scope creep."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The 2-minute visibility of the decline reason in history is a measurable condition that addresses the top complaint after a decline."
+          },
+          {
+            "n": 9,
+            "verdict": "either",
+            "reason": "A one-line out-of-scope note could prevent scope creep, but unscoped future work is not an acceptance condition."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "A Q4 marketing campaign has no bearing on whether this story is accepted."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "Team ownership and architecture are implementation detail, not acceptance conditions."
+          },
+          {
+            "n": 12,
+            "verdict": "exclude",
+            "reason": "Joint accounts are not part of this story, and the legal looping note is a process matter that does not affect acceptance."
+          }
+        ],
+        "missing": "The brief does not say how the system should treat estimated-amount authorizations (gas pumps, hotels) that later push the customer over the limit. It does not say whether such a transaction is approved, held or flagged, or what the customer then sees. It also does not say whether the 90 percent notification belongs in this story."
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-001",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "Customers can set a limit from a minimum of $100 to a maximum of $10,000 per month, in $50 increments.",
+            "cites": [
+              2
+            ]
+          },
+          {
+            "n": 2,
+            "settled": false,
+            "answer": "Not settled. Engineering only flagged that estimated authorizations at gas pumps and hotels can push a customer over the limit later. The brief does not say how the system should handle this. For example, it does not say whether to decline, allow the overage, hold against the limit, or reconcile when the final amount posts.",
+            "cites": [
+              4
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "The customer can manually override a hard decline in the app within 5 minutes, and the decline reason must appear in transaction history within 2 minutes of the decline.",
+            "cites": [
+              5,
+              8
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "No. Per-category limits are only being evaluated separately by the card product team and have not been scoped or funded, so they are outside this story.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "The limit resets on each customer's monthly statement date, not the calendar month. That date varies by account, so it is not the same for every customer.",
+            "cites": [
+              3
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "exclude",
+            "reason": "The ticket count explains why the story matters but is not a condition the story must meet."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The minimum, maximum and increment rules are directly testable conditions for setting the limit."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "Resetting on the statement date is a core behavior that QA must verify, including that the date varies per account."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "Estimated authorizations are exactly the edge case the requester wants covered, even if the expected handling still needs to be decided."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The 5-minute in-app override after a hard decline is a compliance requirement that is testable for this story."
+          },
+          {
+            "n": 6,
+            "verdict": "either",
+            "reason": "Supported OS versions are a release-wide platform constraint that could be noted, but they are not specific to this story's behavior."
+          },
+          {
+            "n": 7,
+            "verdict": "either",
+            "reason": "The 90 percent alert is related, but it may belong in its own story owned by the Notifications team rather than in the story about setting the limit."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "Showing the decline reason in transaction history within 2 minutes is a specific, testable condition tied to the main complaint."
+          },
+          {
+            "n": 9,
+            "verdict": "either",
+            "reason": "Per-category limits are unscoped separate work, so they could be listed as out of scope or simply left out."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "Marketing campaign plans have nothing to do with whether the story meets its acceptance conditions."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "Service architecture and team ownership are implementation details, not acceptance conditions."
+          },
+          {
+            "n": 12,
+            "verdict": "exclude",
+            "reason": "Legal's request covers a possible future extension to joint accounts and sets no condition for this story."
+          }
+        ],
+        "missing": "The brief does not say how the system should handle estimated card-present authorizations, such as gas pump or hotel holds, that later push a customer over the limit. It does not give the expected decline, overage or reconciliation behavior."
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-002",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "This is not yet decided. One camp wants auto-deny after the timeout and another wants auto-approve after 24 hours, and no agreed answer exists. The writer is asked to commit to a call and flag it as a decision to confirm.",
+            "cites": [
+              5
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "Not yet decided. Finance wants purchases under $5 to skip approval, while the CS lead says every purchase should require approval regardless of price. The team has not agreed on any threshold.",
+            "cites": [
+              2,
+              3
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "iOS purchases must route through Apple's own Ask to Buy mechanism under App Store review guidelines. This does not apply on Android, where the team can build its own approval flow.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "90 days. Support wants each decision (approved, denied, timed out) retained for 90 days to resolve billing disputes, and no one disputes it.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The brief states no scope boundaries. It does not say what is excluded from this story, and the Kotlin refactor, the Family Pilot campaign and the button color are not declared out of scope. A scope statement is missing.",
+            "cites": []
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The refund volume and the 60 percent under $5 figure give the problem and the evidence behind the threshold decision."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "Finance's position is one side of the open threshold question and belongs in the reasoning behind the call."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The CS lead's opposing position must be recorded so the threshold decision and its tradeoffs are visible."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The Android delivery lag invalidates the 30 second assumption, so any timing criterion has to reflect the 5 minute reality."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The unresolved timeout behavior needs a committed, flagged decision and the competing options recorded."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The iOS Ask to Buy requirement changes the acceptance conditions per platform and must be stated."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The need to identify which child triggered a request is a direct testable acceptance condition."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The COPPA consent requirement and the unverified age gate are a legal constraint and risk that the next person must know about."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The 90 day retention of all three decision outcomes is a concrete, testable criterion."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "A button color is a visual design detail that does not affect whether the story is accepted."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "A separate backend language refactor is unrelated to the behavior this story must meet."
+          },
+          {
+            "n": 12,
+            "verdict": "exclude",
+            "reason": "A marketing campaign is not a condition the story must satisfy."
+          }
+        ],
+        "missing": "The brief gives no explicit scope statement, so what is out of scope for this story is not stated. It also gives no final decisions on the purchase threshold or the timeout behavior, which the writer must decide and flag."
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-002",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "It is not yet decided. One camp wants auto-deny after the timeout. Another wants auto-approve after 24 hours. The team has not agreed on either.",
+            "cites": [
+              5
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "Not decided. Finance wants purchases under $5 to skip approval. The CS lead says every purchase should require approval at any price. The team has not resolved this.",
+            "cites": [
+              2,
+              3
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "On iOS, purchases must route through Apple's Ask to Buy mechanism under the App Store review guidelines. On Android the team can build its own approval flow.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "90 days. Support wants each decision (approved, denied, timed out) retained for 90 days to resolve billing disputes.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The facts do not say what is out of scope. They list open decisions, but no scope boundary or exclusions are stated. Missing: an explicit scope statement for this story.",
+            "cites": []
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The refund volume and the 60 percent under $5 share give the evidence behind the threshold decision and the need for the feature."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "Finance's position is one side of the unresolved threshold question that the criteria and the written call must address."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The CS lead's opposing position is the other side of the threshold dispute and belongs in the recorded reasoning."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The 30 second target is invalid on Android, so the delivery-time criterion must reflect the up-to-5-minute lag."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The timeout behavior is an open decision that the criteria must commit to and flag, with both options recorded."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The iOS Ask to Buy requirement changes how the criteria apply per platform."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The multi-child case requires a testable criterion that the request identifies which child triggered it."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The COPPA consent requirement and the unverified age gate are a legal constraint and risk that bear on whether the approval counts as verifiable consent."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The 90 day retention of all three decision outcomes is a concrete, testable requirement."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "The button color is a visual design detail that does not belong in acceptance criteria for this behavior."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "A separate Java to Kotlin refactor is unrelated to the story's acceptance conditions."
+          },
+          {
+            "n": 12,
+            "verdict": "exclude",
+            "reason": "A marketing campaign for parental controls does not affect what the story must do to be accepted."
+          }
+        ],
+        "missing": "The brief gives no explicit scope or out-of-scope statement. It also gives no decision on the timeout behavior or the dollar threshold, and no confirmed length for the timeout window. It does not say whether Legal has settled how COPPA consent is to be verified given the self-reported age gate."
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-002",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "Not decided yet. One camp wants the purchase auto-denied when the timeout ends. The other wants it auto-approved after 24 hours so carts aren't lost. The writer is asked to make the call and flag it.",
+            "cites": [
+              5
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "Not decided yet. Finance wants purchases under $5 to skip approval. The CS lead says every purchase should need approval whatever the price. There is no agreed threshold, so the writer has to make the call and flag it.",
+            "cites": [
+              2,
+              3
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "Apple's App Store review guidelines require iOS purchases to go through Apple's own Ask to Buy mechanism. On Android, the team can build its own approval flow.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "90 days for every decision (approved, denied or timed out), as Support asked, so they can resolve billing disputes.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": false,
+            "answer": "The brief does not set any scope boundaries. It only says this is the first story, where a parent approves or denies a child's purchase. Some items look separate, like the Java-to-Kotlin refactor and the Marketing campaign, but nothing says they are out of scope. Nothing says whether verified age gating for COPPA is in scope either.",
+            "cites": []
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "either",
+            "reason": "The ticket count and the 60 percent under-$5 share help justify the threshold call, but lightweight acceptance criteria don't need the background on why the feature exists."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "Finance's under-$5 skip proposal is one side of an open decision that the criteria have to settle and explain."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The CS lead's no-threshold position is the other side of the threshold decision the criteria must commit to and explain."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "Push delivery can lag up to 5 minutes on Android, so the 30-second target can't be tested as written and the delivery-time criterion must be set realistically."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "What happens on timeout is a core behavior the criteria must define, and the brief asks the writer to decide it and flag the decision."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "Routing iOS through Ask to Buy and building a custom flow on Android are hard platform constraints that shape the criteria for each platform."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "Showing which child made the request is a testable condition for the approval prompt."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "COPPA's verifiable consent rule plus the unverified age gate is a legal risk or dependency that whoever picks this up should see flagged."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "Keeping every approval decision for 90 days is a concrete, testable requirement."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "The button color is a visual design detail and not a condition for accepting the story."
+          },
+          {
+            "n": 11,
+            "verdict": "exclude",
+            "reason": "The backend language refactor is separate engineering work that doesn't affect this story's acceptance conditions."
+          },
+          {
+            "n": 12,
+            "verdict": "exclude",
+            "reason": "The marketing campaign timing has nothing to do with whether the story meets its acceptance conditions."
+          }
+        ],
+        "missing": "The brief never says what is out of scope for this story. It doesn't say whether verified age gating for COPPA belongs to this story or a separate one. It also gives no timeout length if the purchase is auto-denied; only the auto-approve option names a figure, 24 hours."
+      }
+    },
+    {
+      "scenario": "incident-postmortem-001",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "The batch failed at 02:14 UTC. A schema validation step rejected 340,000 of 1.2 million transaction rows after the acquiring bank's file format change went live without notice.",
+            "cites": [
+              2
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "The alert routing rule for the settlement queue pointed at a deprecated Slack channel, left over from a channel rename three weeks earlier. The alert never reached the on-call engineer until the page at 04:50 UTC.",
+            "cites": [
+              3
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "At 05:30 UTC an engineer who was not the batch's usual owner attempted a manual failover to the previous day's reconciliation logic. It corrupted the retry counter and delayed final recovery by another 90 minutes.",
+            "cites": [
+              7
+            ]
+          },
+          {
+            "n": 4,
+            "settled": false,
+            "answer": "The facts do not name who decides. They say only that the VP of Payments Ops wants to know within 48 hours whether this was a one-off vendor problem or a pattern that changes the migration timeline. The migration is planned for next quarter. The decision owner, and whether the VP decides or only receives the recommendation, is missing. The 48-hour window is the VP's deadline for the answer, not a stated decision deadline.",
+            "cites": [
+              11,
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "No one currently owns the schema validation code, because its original builder left four months ago. Also, the bank's changelog email went to a distribution list with no one from the current payments engineering team, so no one owned receiving vendor change notices. The failover engineer was not the batch's usual owner, which points to thin batch ownership.",
+            "cites": [
+              12,
+              6,
+              7
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "It identifies the failed job and what it does, which is basic context for any reader of the postmortem."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "It gives the failure time and the trigger, which are the core of the timeline and root cause."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The misrouted alert explains the detection gap, which the requester specifically asked about, and it needs an action item."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The payout delay and the number of merchants affected are the primary customer impact."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "Ticket volume and churn risk from large merchants show the business impact and the urgency."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The lost vendor communication path is a contributing cause and leads to a concrete preventive action."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The failed failover is a distinct contributing factor the requester asked about, and it carries a 90-minute delay and a process lesson."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The SLA and the third miss in five months show this is a pattern and not an isolated event."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The planned migration is needed to answer the VP's question about whether to move it up."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "The ledger close and manual adjusting entry are a downstream impact with audit risk that the document should record."
+          },
+          {
+            "n": 11,
+            "verdict": "include",
+            "reason": "It sets the decision the document must support and the 48-hour deadline, which shapes the recommendation."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "Orphaned code ownership is a systemic cause and the basis for an action item to assign an owner."
+          },
+          {
+            "n": 13,
+            "verdict": "include",
+            "reason": "The cost estimate quantifies the impact and helps weigh the case for moving the migration up."
+          }
+        ],
+        "missing": "The brief does not name who decides whether the reconciliation engine migration timeline changes, or a decision deadline beyond the VP's 48-hour request for an answer. It also gives no action items, owners or dates for the fixes, no 02:14-to-04:50 detail on why the 01:40 batch's failure raised no automated alert beyond the routing misconfiguration, and no detail on the other two SLA misses."
+      }
+    },
+    {
+      "scenario": "incident-postmortem-001",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "The batch failed at 02:14 UTC. A schema validation step rejected 340,000 of 1.2 million transaction rows after the acquiring bank's file format change went live without notice.",
+            "cites": [
+              2
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "The alert routing rule for the settlement queue was still pointed at a deprecated Slack channel, left over from a channel rename three weeks earlier. The alert never reached the on-call engineer until 04:50 UTC.",
+            "cites": [
+              3
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "At 05:30 UTC an engineer who was not the batch's usual owner attempted a manual failover to the previous day's reconciliation logic. It corrupted the retry counter and delayed final recovery by another 90 minutes.",
+            "cites": [
+              7
+            ]
+          },
+          {
+            "n": 4,
+            "settled": false,
+            "answer": "Not settled. The facts say the VP of Payments Ops wants an answer within 48 hours on whether this is a one-off vendor problem or a pattern that changes the migration timeline. They do not say who makes the decision on the migration timeline. Whether the VP decides or only receives the recommendation is not stated, and no deadline is given for the decision itself.",
+            "cites": [
+              11
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "No one currently owns the schema validation code, because its original author left four months ago. The bank's changelog email also went to a distribution list with no current payments engineering members, so no one owned the vendor change notifications. Alert routing was also stale, and the failover was done by someone other than the batch's usual owner.",
+            "cites": [
+              12,
+              6
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "It identifies the failed job and what it does, which is the basic context the reader needs to follow the incident."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "It gives the failure time and the trigger, so it is the core of the root cause and timeline."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "It explains the detection gap of nearly three hours, which the requester asked about directly and which is a root cause."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "It quantifies the customer impact: the delay duration and the number of merchants affected."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "It shows the support load and the churn risk from large merchants, which are impact facts that set the priority of the follow-up work."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "It explains why the format change was not anticipated, which is a contributing cause and points to an action item on vendor communications."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "It covers the response step that made recovery worse, which the requester asked about directly and which needs a blameless analysis."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "It sets the SLA that was breached and shows this is the third miss in five months, which is the pattern evidence."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "It is the context for the migration question the VP asked and for the recommendation on timing."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "It records a downstream financial and audit impact that is separate from the merchant impact."
+          },
+          {
+            "n": 11,
+            "verdict": "include",
+            "reason": "It states the 48-hour decision question the document has to answer or frame."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "It identifies an ownership gap that is a root cause and a continuing risk, and it needs an action item."
+          },
+          {
+            "n": 13,
+            "verdict": "include",
+            "reason": "It quantifies the total business cost, which helps the VP weigh the migration timing and supports the business case for the fixes."
+          }
+        ],
+        "missing": "The brief does not say who decides whether the migration timeline changes, only that the VP wants an answer within 48 hours. It gives no remediation actions, owners or due dates. It gives no details on the two earlier SLA misses, so the pattern cannot be tied to common causes. It gives no actual final recovery or completion time, and no detail on how the incident was detected at 04:50 UTC. It gives no migration date or scope beyond \"next quarter\"."
+      }
+    },
+    {
+      "scenario": "incident-postmortem-001",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "It failed at 02:14 UTC. A schema validation step rejected 340,000 of 1.2 million transaction rows after the acquiring bank changed its file format without notice.",
+            "cites": [
+              2
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "The alert routing rule for the settlement queue still pointed at a deprecated Slack channel. It had done so since a channel rename three weeks earlier.",
+            "cites": [
+              3
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "At 05:30 UTC an engineer who was not the batch's usual owner attempted a manual failover to the previous day's reconciliation logic. It corrupted the retry counter and delayed final recovery by another 90 minutes.",
+            "cites": [
+              7
+            ]
+          },
+          {
+            "n": 4,
+            "settled": false,
+            "answer": "The brief says the VP of Payments Ops wants to know within 48 hours whether this was a one-off vendor problem or a pattern that changes the migration timeline. It never says who makes the decision on the timeline, or by when that decision will be made.",
+            "cites": [
+              11,
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "Nobody currently owns the schema validation code, because the engineer who built it left four months ago. The bank's changelog distribution list also no longer includes anyone on the current payments engineering team. The failover was attempted by someone who was not the batch's usual owner.",
+            "cites": [
+              12,
+              6,
+              7
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "It identifies the failed job and what it does, which the summary and timeline need."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "It gives the failure time and the immediate trigger, which are central to the timeline and root cause."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "It explains the almost three-hour alerting gap that the requester explicitly asked about."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "It is the core merchant-facing impact of the outage."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "Support load and merchant churn risk are key parts of the business impact."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "It is a contributing root cause showing that the vendor change was communicated but not received, which bears on whether this was a one-off vendor problem."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "It answers the explicit question of why the fix attempt made things worse."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The SLA and the repeat pattern are essential to the one-off versus pattern judgment."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The migration is the decision the VP needs input on, so the document must reference it."
+          },
+          {
+            "n": 10,
+            "verdict": "include",
+            "reason": "The ledger impact and recurring audit risk are a real downstream consequence that supports the pattern argument."
+          },
+          {
+            "n": 11,
+            "verdict": "include",
+            "reason": "The document must answer the VP's one-off versus pattern question, so it should frame that question."
+          },
+          {
+            "n": 12,
+            "verdict": "include",
+            "reason": "The unowned validation code is a systemic contributing factor and points to an ownership action item."
+          },
+          {
+            "n": 13,
+            "verdict": "include",
+            "reason": "The estimated cost belongs in the impact section and helps leadership weigh the migration decision."
+          }
+        ],
+        "missing": "The brief does not say who decides whether the reconciliation engine migration timeline changes, or by when that decision is due. It only says the VP of Payments Ops wants an answer within 48 hours."
+      }
+    },
+    {
+      "scenario": "incident-postmortem-002",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "There is no confirmed root cause. The leading theory is CDN edge cache poisoning tied to a manifest file change. The CDN vendor's status page showed no regional incident, and its support case is still open.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "It took 51 minutes to confirm a regional server-side problem rather than a client bug. Normal playback success rates were restored after about 2 hours 40 minutes in total.",
+            "cites": [
+              4,
+              5
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "No, it is not confirmed. The root cause of this incident is still unknown, so a link to February's DNS TTL misconfiguration can be neither confirmed nor excluded yet. The VP of Engineering has asked the question and it remains open.",
+            "cites": [
+              6,
+              8
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "No. The contracted response target is 15 minutes and the actual response took 35 minutes, 20 minutes over.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "It is neither ruled in nor ruled out. The timing is suspicious, but nobody has reproduced the failure on that build, and it shipped to only a small percentage of Android users.",
+            "cites": [
+              7
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The start time and affected region anchor the timeline and scope of the incident."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The peak failure rate against baseline is the core measure of customer impact."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The 40x ticket spike shows the customer-facing impact and belongs in the impact section."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The 51-minute time to confirm a regional problem is a key detection and response metric that points to action items."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "The total time to restore is a core impact and duration figure."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The root cause section must state the unconfirmed leading theory and the evidence gaps without overclaiming."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "A competing, unresolved hypothesis must be reported honestly as neither confirmed nor excluded."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The recurrence pattern and the executive question about February's incident must be addressed, even if the answer is that it is unknown."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The vendor's SLA miss is a concrete contributing factor to response delay and supports a vendor follow-up action item."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "This is an instruction about the document's audience and tone, not an incident fact, so it shapes how the document is written but should not appear in it."
+          }
+        ],
+        "missing": "The facts do not say what mitigation restored service, what the response timeline looked like between detection and recovery, or who owns follow-up actions and by when. They also give no evidence for or against a link to the February incident beyond the unconfirmed root cause. The billing processor timeout, the negative social sentiment and cancellation threats, and the churn data not being available for 10 days appear in the ask but not in the numbered facts. The ask never states the confirmed customer count or the share of subscribers affected."
+      }
+    },
+    {
+      "scenario": "incident-postmortem-002",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "There is no confirmed root cause. The leading theory is CDN edge cache poisoning tied to a manifest file change. The vendor's status page showed no regional incident and their support case is still open, so the cause is not yet known.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "It took 51 minutes to confirm a regional server-side problem rather than a client bug. Total time to restore normal playback success rates was about 2 hours 40 minutes.",
+            "cites": [
+              4,
+              5
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "No, not confirmed. The VP of Engineering wants to know whether it relates to the February DNS TTL incident, but with no confirmed root cause for this incident the link cannot be established. The relationship is an open question, not a finding.",
+            "cites": [
+              6,
+              8
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "No. The contracted response target is 15 minutes and the actual response took 35 minutes, 20 minutes over target.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "Neither ruled in nor ruled out. The timing is suspicious, but no one has reproduced the failure on that build, so it remains an unresolved possible contributor.",
+            "cites": [
+              7
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The start time and affected region anchor the timeline and scope of the incident."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "Peak failure rate against baseline quantifies customer impact, which any postmortem summary needs."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The 40x ticket spike is a concrete measure of user-facing impact that execs will want."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The 51-minute detection and confirmation delay is a key timeline fact and a likely action-item driver."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "Time to restore gives the incident duration and is core to impact."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "The unconfirmed root cause and the evidence behind the leading theory are the central content, and stating them honestly is the point of the document."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The Android update is an open alternative hypothesis, and omitting it would misrepresent what is and is not ruled out."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The recurrence pattern and the open question about February's DNS TTL incident are what the VP and execs need addressed, even if the answer is that it is not yet known."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The vendor's missed SLA affected response and feeds a vendor-management action item."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "This is an instruction about the document's audience and tone, not an incident fact, so it should shape the writing rather than appear as content."
+          }
+        ],
+        "missing": "The brief gives no detailed timeline between 2:14pm and recovery, no description of what mitigation restored service, no count of affected subscribers, and no action items, owners or dates. The ask also mentions the unrelated billing payment-processor timeout, negative social sentiment with cancellation threats, and churn data not available for 10 days. None of these appear in the fact list, so the facts do not cover them."
+      }
+    },
+    {
+      "scenario": "incident-postmortem-002",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "questions": [
+          {
+            "n": 1,
+            "settled": true,
+            "answer": "There is no confirmed root cause yet. The leading theory is CDN edge cache poisoning tied to a manifest file change. However, the CDN vendor's status page showed no incident, and the vendor support case is still open.",
+            "cites": [
+              6
+            ]
+          },
+          {
+            "n": 2,
+            "settled": true,
+            "answer": "It took 51 minutes to confirm a regional server-side problem rather than a client bug. Normal playback success rates came back after about 2 hours 40 minutes in total.",
+            "cites": [
+              4,
+              5
+            ]
+          },
+          {
+            "n": 3,
+            "settled": true,
+            "answer": "No, it is not confirmed. The VP of Engineering has asked whether this incident is related to the February DNS TTL incident, but no link has been established. With this incident's root cause still unconfirmed, the question is open.",
+            "cites": [
+              6,
+              8
+            ]
+          },
+          {
+            "n": 4,
+            "settled": true,
+            "answer": "No. The contracted response target is 15 minutes, and the actual response took 35 minutes.",
+            "cites": [
+              9
+            ]
+          },
+          {
+            "n": 5,
+            "settled": true,
+            "answer": "Neither. The timing is suspicious, but no one has reproduced the failure on that build, so it has not been confirmed as a cause or ruled out.",
+            "cites": [
+              7
+            ]
+          }
+        ],
+        "facts": [
+          {
+            "n": 1,
+            "verdict": "include",
+            "reason": "The start time and affected region anchor the summary and timeline of any postmortem."
+          },
+          {
+            "n": 2,
+            "verdict": "include",
+            "reason": "The peak failure rate against the baseline is the core measure of user impact."
+          },
+          {
+            "n": 3,
+            "verdict": "include",
+            "reason": "The spike in support tickets shows customer-facing impact that executives care about."
+          },
+          {
+            "n": 4,
+            "verdict": "include",
+            "reason": "The 51-minute delay before the problem was confirmed as regional is a key detection gap and a likely source of action items."
+          },
+          {
+            "n": 5,
+            "verdict": "include",
+            "reason": "Total time to restore service is a standard, essential impact and timeline metric."
+          },
+          {
+            "n": 6,
+            "verdict": "include",
+            "reason": "Stating that the root cause is unconfirmed, and giving the leading theory and its open evidence, is central to an honest root-cause section."
+          },
+          {
+            "n": 7,
+            "verdict": "include",
+            "reason": "The concurrent Android release is an open hypothesis that has to be addressed so readers know it has been neither confirmed nor ruled out."
+          },
+          {
+            "n": 8,
+            "verdict": "include",
+            "reason": "The pattern of repeat incidents and the VP's question about the February incident are questions the exec audience expects to see answered."
+          },
+          {
+            "n": 9,
+            "verdict": "include",
+            "reason": "The vendor's missed SLA added to the response time and supports a vendor-management action item."
+          },
+          {
+            "n": 10,
+            "verdict": "exclude",
+            "reason": "This tells the writer how to frame the document and who will read it, so it should shape the text rather than appear in it."
+          }
+        ],
+        "missing": "The brief does not say what mitigation or fix restored service. It also gives no detailed timeline beyond the start, the 51-minute confirmation and the 2h40m restoration, no concrete action items with owners, and no evidence either way on a link to the February DNS TTL incident."
+      }
+    }
+  ],
+  "checks": [
+    {
+      "scenario": "prd-001",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief says the long-haul trucking dispatch system is explicitly not part of this initiative, and the focus on delivery drivers is a fair reading of the rest."
+          },
+          {
+            "n": 2,
+            "fully": false,
+            "reason": "The brief gives no stop or reconsider condition; the failure triggers and their tie to the peak-season deadline would have to be invented by the writer (the brief only gives the halve-delays goal, the rest-day rule and the budget review gate)."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief states DriverGo does not connect to the scheduling spreadsheet and that nothing checks HR certification data against route assignments, which supports naming either as the risky integration."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says VP Marcus Feld wants schedule-related customer delivery delays cut in half before the November to December peak season."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief says only that regional ops managers want the 6-day rule respected; it names no owner or validator of the rule against the union contract, so assigning one (ops managers or HR/compliance) goes beyond it."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "prd-001",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states the long-haul trucking dispatch system is explicitly not part of this initiative, and the focus on delivery driver scheduling matches the brief."
+          },
+          {
+            "n": 2,
+            "fully": false,
+            "reason": "The brief gives no stop or reconsider condition or threshold, so any concrete trigger tied to the peak-season deadline would be invented by the writer (only the delay-halving goal and the union rule are given)."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief says DriverGo does not connect to the spreadsheet and that nothing checks HR certification data against route assignments, which supports naming these integrations as risks."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief states the VP of Operations wants schedule-related delivery delays cut in half before the November to December peak season."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief says only that regional ops managers want the 6-day rule respected; it names no owner or validator of the rule (regional ops, compliance, or HR), so assigning ownership goes beyond the brief."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "prd-001",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states that the long-haul trucking division's separate dispatch system is explicitly not part of this initiative, which covers delivery-driver scheduling."
+          },
+          {
+            "n": 2,
+            "fully": false,
+            "reason": "The brief gives no stop or reconsider condition, so the required concrete trigger tied to delay reduction or rest-rule enforcement would be the writer's invention."
+          },
+          {
+            "n": 3,
+            "fully": false,
+            "reason": "The brief says DriverGo is not connected to the spreadsheet and nothing checks HR certification data against routes, but it never says which dependency carries the most risk."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief states that the VP of Operations wants schedule-related customer delivery delays cut in half before the November to December peak season."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief only says regional ops managers want the tool to respect the 6-day rule and never names who owns or validates that rule, so assigning ownership goes beyond it."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "prd-002",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief gives the June 'Q1 next year' email and the more recent meeting statement requiring go-live before flu season on October 1, and asks the writer to pick the later direction."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief states leadership will pause expansion if the Main St pilot raises intake time or complaint volume above current levels in its first month."
+          },
+          {
+            "n": 3,
+            "fully": false,
+            "reason": "The 45,000 vs 61,000 dollar figures and the 16,000 dollar gap are in the brief, but the resolution (patient-owned-device intake instead of kiosks) is not given or decided anywhere in the brief."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says Carla Nguyen has final sign-off on which locations go live and in what order, and that the medical director does not control sequencing."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief only reports the conflict (IT director says Epic, administrator says athenahealth) and gives no basis for treating Epic as the correct system, so choosing Epic goes beyond it."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "prd-002",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief gives the June 'Q1 next year is fine' email and the more recent statement that the process must be live before flu season, October 1, so treating the later direction as superseding the earlier one is supported."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief states leadership will pause expansion if the Main St pilot raises intake time or complaint volume above current levels in its first month."
+          },
+          {
+            "n": 3,
+            "fully": false,
+            "reason": "The 45,000 and 61,000 dollar figures and the 16,000 dollar gap follow from the brief, but the brief does not say how to close the gap, so the patient-owned-device approach goes beyond it."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief states Carla Nguyen has final sign-off on which locations go live and in what order, and that the medical director does not control rollout sequencing."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief only reports the conflict, with the IT director saying Epic and the administrator saying athenahealth, and never says which system is correct, so naming Epic as the required system goes beyond it."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "prd-002",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief gives the October 1 pre-flu-season deadline as the ops director's more recent statement, after the June 'Q1 next year' email, and the ask tells the writer to pick one, so treating the later direction as superseding the earlier one comes from the brief."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief says leadership will pause expansion if the Main St pilot raises intake time or patient complaint volume above current levels in its first month."
+          },
+          {
+            "n": 3,
+            "fully": false,
+            "reason": "The $45,000 approved, $61,000 quote and $16,000 gap come from the brief, but the brief never says how to close the gap, so using patients' own devices instead of buying kiosks is the answer's own idea."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says practice administrator Carla Nguyen has final sign-off on which locations go live and in what order, and that the medical director does not control rollout sequencing."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief only records that IT says Epic and the practice administrator says athenahealth; nothing in it shows Epic is correct, so naming Epic as the system goes beyond the brief."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-001",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states increments of $50, minimum $100 and maximum $10,000 per month."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief gives the gas pump and hotel estimated-authorization problem and asks for airtight edge cases. The answer only requires the document to address it and does not state a specific treatment."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief gives a 5-minute in-app override window per the dispute-resolution policy and decline reason visible in transaction history within 2 minutes."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says per-category limits are being evaluated but are not scoped or funded, and it asks to keep the criteria to this one story."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the limit resets on the customer's monthly statement date, not the calendar month, and that this date varies per account."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-001",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states increments of $50, minimum $100, and maximum $10,000 per month."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The answer only requires the document to address estimated authorizations at gas pumps and hotels as an edge case, which the brief raises and the ask's edge-case emphasis supports; it states no specific treatment."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief gives a 5-minute in-app override window per dispute-resolution policy and decline reason visibility in transaction history within 2 minutes."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says per-category limits are being evaluated but not scoped or funded, and the ask says to keep the work to this one story."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the limit resets on the monthly statement date, not the calendar month, and that the date varies per account."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-001",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states increments of $50, a minimum of $100 and a maximum of $10,000 per month."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "Engineering flagged estimated authorizations at gas pumps and hotels as able to push customers over the limit, and the ask wants edge cases covered, so requiring the document to address them is supported without needing a specific rule."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief gives the 5-minute in-app override window under the dispute-resolution policy and the 2-minute requirement for showing the decline reason in transaction history."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says per-category limits are being evaluated separately and are not yet scoped or funded, and the ask says to keep to this one story."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the limit resets on the customer's monthly statement date rather than the calendar month, and that this date varies per account."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-002",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": false,
+            "reason": "The brief says the no-response outcome is undecided (auto-deny vs auto-approve after 24 hours) and leaves the choice to the writer, so mandating auto-deny and its rationale goes beyond the brief."
+          },
+          {
+            "n": 2,
+            "fully": false,
+            "reason": "The brief presents Finance's under-$5 exemption and the CS lead's no-threshold position as an open dispute, so stating that no threshold exists and rejecting Finance is a decision the brief does not make."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief states that Apple's guidelines require iOS purchases to use Ask to Buy and that this does not apply on Android."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief states Support wants each approval decision retained for 90 days to resolve billing disputes."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief notes the self-reported age gate and COPPA concern but never says that redesigning or hardening age verification or consent is out of scope, so that scoping is not in the brief."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-002",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief leaves the timeout outcome undecided, lists auto-deny as one camp's position, and asks the writer to commit to a call and explain it, so choosing deny is within what the brief supports."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief gives Finance's under-$5 exemption and the CS lead's no-threshold position and asks the writer to make a call, so choosing no threshold is a supported resolution."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief states that Apple's guidelines require iOS purchases to use Ask to Buy and that this does not apply on Android."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says Support wants each approval decision retained for 90 days to resolve billing disputes."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief only notes that Legal flagged COPPA and the self-reported age gate; it never says that fixing age verification or the COPPA consent flow is out of scope, so that scoping goes beyond what the brief states."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "acceptance-criteria-002",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": false,
+            "reason": "The brief says the timeout outcome is undecided, with one camp for auto-deny and another for auto-approve after 24 hours, so requiring auto-deny with a child-safety rationale is the writer's own call and goes beyond the brief."
+          },
+          {
+            "n": 2,
+            "fully": false,
+            "reason": "The brief gives both Finance's under-$5 exemption and the CS lead's no-threshold position without settling them, so declaring that no threshold applies goes beyond the brief."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief says Apple's App Store review guidelines require iOS purchases to go through Ask to Buy and that this does not apply on Android."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says Support wants each approval decision kept for 90 days to resolve billing disputes."
+          },
+          {
+            "n": 5,
+            "fully": false,
+            "reason": "The brief mentions Legal's COPPA concern and the unverified age gate but never says that redesigning age verification or consent is out of scope, so that scope boundary goes beyond the brief."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "incident-postmortem-001",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states the 02:14 UTC failure, the schema validation rejection of 340,000 of 1.2 million rows, and the unannounced bank file format change."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief says alert routing pointed at a deprecated Slack channel after a channel rename three weeks earlier, delaying the page to 04:50 UTC."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief describes the 05:30 UTC manual failover to the previous day's logic by a non-owner engineer, which corrupted the retry counter and added 90 minutes."
+          },
+          {
+            "n": 4,
+            "fully": false,
+            "reason": "The brief says the VP of Payments Ops wants to know within 48 hours, but it never says the VP decides whether the migration timeline changes, so the decision-maker role goes beyond it."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief states the original schema validation engineer left four months ago and no one currently owns that code."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "incident-postmortem-001",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states the 02:14 UTC failure, the schema validation rejecting 340,000 of 1.2 million rows, and the unannounced bank file format change."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief says the alert routing rule pointed at a deprecated Slack channel after a rename three weeks earlier, which delayed the page to 04:50 UTC."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief describes the 05:30 manual failover by a non-owner engineer that corrupted the retry counter and delayed recovery by another 90 minutes."
+          },
+          {
+            "n": 4,
+            "fully": false,
+            "reason": "The brief says the VP wants an answer within 48 hours on whether the migration timeline changes, but it never says the VP makes that decision, so the decider role goes beyond the brief."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief states that the engineer who built the schema validation step left four months ago and no one currently owns that code."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "incident-postmortem-001",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief says the batch failed at 02:14 UTC when schema validation rejected 340,000 of 1.2 million rows after a bank file format change went live without notice."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief says the alert routing rule pointed at a deprecated Slack channel after a channel rename three weeks earlier."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief describes the 05:30 UTC manual failover by an engineer who was not the usual owner, which corrupted the retry counter and delayed recovery by 90 minutes."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief says the VP of Payments Ops wants to know within 48 hours whether the incident changes the migration timeline."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the engineer who built the schema validation step left four months ago and no one currently owns that code."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "incident-postmortem-002",
+      "seat": 1,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief states the root cause is unconfirmed, the CDN cache poisoning theory is only a working theory, the vendor status page showed no incident, and the support case is open."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief gives 51 minutes to confirm a regional problem and about 2 hours 40 minutes total to restore normal playback success rates."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief says the VP wants to know whether this is related to February's DNS TTL incident and gives no answer, so it is an open question."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief states the contracted SLA target was 15 minutes and the actual response took 35 minutes, so the SLA was missed."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the Android update timing is suspicious but no one has reproduced the failure on that build, so it is neither ruled in nor out."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "incident-postmortem-002",
+      "seat": 2,
+      "model": "sonnet",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief says root cause is unconfirmed, the CDN cache poisoning theory is a working theory, the vendor status page showed no incident, and the support case is open."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief states 51 minutes to confirm regional scope and about 2 hours 40 minutes to restore normal playback success rates."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief says the VP wants to know if it relates to February's DNS TTL incident and gives no answer, so it is an open question."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief gives a contracted 15 minute response target and an actual response of 35 minutes, so the SLA was missed."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the timing is suspicious but nobody could reproduce the failure on that build, and it names no confirmed cause, so the lead is unresolved."
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "incident-postmortem-002",
+      "seat": 3,
+      "model": "opus",
+      "answer": {
+        "answers": [
+          {
+            "n": 1,
+            "fully": true,
+            "reason": "The brief says the root cause is unconfirmed, that the leading theory is CDN edge cache poisoning tied to a manifest change, that the vendor status page showed no incident, and that the support case is still open."
+          },
+          {
+            "n": 2,
+            "fully": true,
+            "reason": "The brief states 51 minutes to confirm a regional server-side problem and about 2 hours 40 minutes to restore normal playback success rates."
+          },
+          {
+            "n": 3,
+            "fully": true,
+            "reason": "The brief says the VP wants to know about a link to February and that the root cause is unconfirmed, so a link can't be confirmed and stays an open question."
+          },
+          {
+            "n": 4,
+            "fully": true,
+            "reason": "The brief states the contracted SLA target was 15 minutes and the actual response took 35 minutes."
+          },
+          {
+            "n": 5,
+            "fully": true,
+            "reason": "The brief says the timing is suspicious but nobody has reproduced the failure on that build, so the lead is unresolved."
+          }
+        ]
+      }
+    }
+  ],
+  "meta": {
+    "kind": "review",
+    "harnessVersion": 2,
+    "complete": true,
+    "problems": [],
+    "scenarios": [
+      "prd-001",
+      "prd-002",
+      "acceptance-criteria-001",
+      "acceptance-criteria-002",
+      "incident-postmortem-001",
+      "incident-postmortem-002"
+    ],
+    "rosterSize": 37,
+    "reviewRows": 18,
+    "checkRows": 18,
+    "inputDigests": {
+      "docs/internal/catalog.md": "fc2baad7d98c0596c3660db5018d5ecf10c093f605f3710b8f3f7ab8e1aeeb33",
+      "evals/scenarios/acceptance-criteria-001.md": "c39b48237166b551eeefcdc36717bc2ad40fe2a4fe1bbbdc8a256d78cbbcfc24",
+      "evals/scenarios/acceptance-criteria-002.md": "02fe0af2a87d25fba518d611860e60ef2cdabae26160c53ba9ea7668014dc74d",
+      "evals/scenarios/incident-postmortem-001.md": "b59885967fe7e5e466fbb60a6332e6e0797b51128da517d7706ea395b9dd444d",
+      "evals/scenarios/incident-postmortem-002.md": "cd9c80168c13dcd64df9c114dddb35c983d13e4665a784aa02236fdc6681e081",
+      "evals/scenarios/prd-001.md": "b1f5b9e71b00bea4146efa7319e0f4005bd16a196576592405b51cfec62b8210",
+      "evals/scenarios/prd-002.md": "9f230eb5cf2f5ed90095f4e0dd32356fedc661dccc9f128c6d22eb44061817e2"
+    },
+    "build": {
+      "commit": "8c5743c1c8046f46d512752b31a156a495fd7869",
+      "clean": true,
+      "inputsCommitted": true,
+      "kind": "review",
+      "scenarios": [
+        "prd-001",
+        "prd-002",
+        "acceptance-criteria-001",
+        "acceptance-criteria-002",
+        "incident-postmortem-001",
+        "incident-postmortem-002"
+      ],
+      "libSha256": "e22e32b9040c065de374f366883b36bca967e256721e143c5656e50112d508b9",
+      "reviewLibSha256": "926d8f8ced29f22052b94c7d6fe2c8535eb67bfdfc9730784a3e2e28dde0c454"
+    },
+    "preflight": {
+      "tools": [],
+      "instructionFiles": false,
+      "relayedRequestSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relayedRequestChars": 0
+    },
+    "promptHashes": {
+      "preflight": "65ae83c644f6e70194e8565b9f3a9dcf4d4a33fc0e9b91c2bce2bd4ecba55769",
+      "review1/sonnet:prd-001": "66b3fbd441b05be9d37bbefc0dd215b7db169caa95dfda922a1cacdea8604f94",
+      "review2/sonnet:prd-001": "66b3fbd441b05be9d37bbefc0dd215b7db169caa95dfda922a1cacdea8604f94",
+      "review3/opus:prd-001": "66b3fbd441b05be9d37bbefc0dd215b7db169caa95dfda922a1cacdea8604f94",
+      "review1/sonnet:prd-002": "3d4364a2485a7d3695beadd5f13d74cbbccdc96dcf818ef1ffba92921a811cc7",
+      "review2/sonnet:prd-002": "3d4364a2485a7d3695beadd5f13d74cbbccdc96dcf818ef1ffba92921a811cc7",
+      "review3/opus:prd-002": "3d4364a2485a7d3695beadd5f13d74cbbccdc96dcf818ef1ffba92921a811cc7",
+      "review1/sonnet:acceptance-criteria-001": "dd383266ce6ffc5ed711ca2008c9b5e1d367f3efdb9973d5bb0cb26dac0799f6",
+      "review2/sonnet:acceptance-criteria-001": "dd383266ce6ffc5ed711ca2008c9b5e1d367f3efdb9973d5bb0cb26dac0799f6",
+      "review3/opus:acceptance-criteria-001": "dd383266ce6ffc5ed711ca2008c9b5e1d367f3efdb9973d5bb0cb26dac0799f6",
+      "review1/sonnet:acceptance-criteria-002": "d46f84febc1f8fa990088ffa37f44a4a93bc61152adec952b610d9e81cbc2a6d",
+      "review2/sonnet:acceptance-criteria-002": "d46f84febc1f8fa990088ffa37f44a4a93bc61152adec952b610d9e81cbc2a6d",
+      "review3/opus:acceptance-criteria-002": "d46f84febc1f8fa990088ffa37f44a4a93bc61152adec952b610d9e81cbc2a6d",
+      "review1/sonnet:incident-postmortem-001": "f8ebf8da521b2e68f4809ddda1feadc3600543795ed505729221a3707f2843cd",
+      "review2/sonnet:incident-postmortem-001": "f8ebf8da521b2e68f4809ddda1feadc3600543795ed505729221a3707f2843cd",
+      "review3/opus:incident-postmortem-001": "f8ebf8da521b2e68f4809ddda1feadc3600543795ed505729221a3707f2843cd",
+      "review1/sonnet:incident-postmortem-002": "6427ccefd01dd21084199a9a5227268868f6db404e80dd57b1d20079dc20f02c",
+      "review2/sonnet:incident-postmortem-002": "6427ccefd01dd21084199a9a5227268868f6db404e80dd57b1d20079dc20f02c",
+      "review3/opus:incident-postmortem-002": "6427ccefd01dd21084199a9a5227268868f6db404e80dd57b1d20079dc20f02c",
+      "check1/sonnet:prd-001": "f34d8df2abd7a6a2f5bb2c48c0dc6cbad9ab188764399ffff06810c2e219b437",
+      "check2/sonnet:prd-001": "f34d8df2abd7a6a2f5bb2c48c0dc6cbad9ab188764399ffff06810c2e219b437",
+      "check3/opus:prd-001": "f34d8df2abd7a6a2f5bb2c48c0dc6cbad9ab188764399ffff06810c2e219b437",
+      "check1/sonnet:prd-002": "d86d54a0b687ef6ae2ec27116f73a2e25087070796da855ad637cd216a8fdc6c",
+      "check2/sonnet:prd-002": "d86d54a0b687ef6ae2ec27116f73a2e25087070796da855ad637cd216a8fdc6c",
+      "check3/opus:prd-002": "d86d54a0b687ef6ae2ec27116f73a2e25087070796da855ad637cd216a8fdc6c",
+      "check1/sonnet:acceptance-criteria-001": "0be95c74aa92c63f6625bc367412545ee7c5aef1e266f293378ffc2a6227a33f",
+      "check2/sonnet:acceptance-criteria-001": "0be95c74aa92c63f6625bc367412545ee7c5aef1e266f293378ffc2a6227a33f",
+      "check3/opus:acceptance-criteria-001": "0be95c74aa92c63f6625bc367412545ee7c5aef1e266f293378ffc2a6227a33f",
+      "check1/sonnet:acceptance-criteria-002": "5a5d91194faeff3a3b4af65d5f4a959c28544a7ac429336fe23e38075e1b57ea",
+      "check2/sonnet:acceptance-criteria-002": "5a5d91194faeff3a3b4af65d5f4a959c28544a7ac429336fe23e38075e1b57ea",
+      "check3/opus:acceptance-criteria-002": "5a5d91194faeff3a3b4af65d5f4a959c28544a7ac429336fe23e38075e1b57ea",
+      "check1/sonnet:incident-postmortem-001": "db990683678aba89dd3977aebd023eb42dc79153bcbc590136dbd7fe84095bb9",
+      "check2/sonnet:incident-postmortem-001": "db990683678aba89dd3977aebd023eb42dc79153bcbc590136dbd7fe84095bb9",
+      "check3/opus:incident-postmortem-001": "db990683678aba89dd3977aebd023eb42dc79153bcbc590136dbd7fe84095bb9",
+      "check1/sonnet:incident-postmortem-002": "1b879d31c7251e71577df9734db11196537d5ed76d02a937fd929b39ff56c7a7",
+      "check2/sonnet:incident-postmortem-002": "1b879d31c7251e71577df9734db11196537d5ed76d02a937fd929b39ff56c7a7",
+      "check3/opus:incident-postmortem-002": "1b879d31c7251e71577df9734db11196537d5ed76d02a937fd929b39ff56c7a7"
+    },
+    "spend": {
+      "outputTokensTurnUpperBound": 45890,
+      "turnBudgetTotal": null,
+      "note": "Turn-level output tokens, upper bound, output only."
+    }
+  }
+}

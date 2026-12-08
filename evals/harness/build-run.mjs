@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as lib from './eval-lib.mjs'
+import * as rlib from './review-lib.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..', '..')
@@ -37,10 +38,11 @@ function rel(p) {
 }
 
 // Read a file as UTF-8 with LF endings, and record its digest under its repository path.
-function reader(repo, digests) {
+function reader(repo, digests, readText) {
+  const readOne = readText || ((abs) => readFileSync(abs, 'utf8'))
   return (p) => {
     const abs = resolve(repo, p)
-    const text = lib.normalizeEol(readFileSync(abs, 'utf8'))
+    const text = lib.normalizeEol(readOne(abs))
     digests[relative(repo, abs).split('\\').join('/')] = sha256(text)
     return text
   }
@@ -49,6 +51,16 @@ function reader(repo, digests) {
 function git(repo, argv) {
   try {
     return execFileSync('git', argv, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return null
+  }
+}
+
+// A file as one commit holds it, untrimmed, or null when git cannot show it.
+function gitBlob(repo, commit, path) {
+  if (!commit) return null
+  try {
+    return execFileSync('git', ['show', commit + ':' + path], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
   } catch {
     return null
   }
@@ -64,10 +76,11 @@ function replaceRegion(source, start, end, body) {
 
 // The library, made pasteable: "export" comes off each top-level declaration. It must hold no backtick and no
 // import, which the build refuses rather than repairs.
-export function inlineLib(libSource) {
+export function inlineLib(libSource, name) {
+  const file = name || 'eval-lib.mjs'
   const text = lib.normalizeEol(libSource)
-  if (text.indexOf('`') >= 0) throw new Error('eval-lib.mjs holds a backtick, which the run script must not')
-  if (/^import\s/m.test(text)) throw new Error('eval-lib.mjs holds an import, which a Workflow script cannot run')
+  if (text.indexOf('`') >= 0) throw new Error(file + ' holds a backtick, which the run script must not')
+  if (/^import\s/m.test(text)) throw new Error(file + ' holds an import, which a Workflow script cannot run')
   return text.replace(/^export (const|function|let|class) /gm, '$1 ')
 }
 
@@ -233,6 +246,171 @@ export function expectedPrompts(inputs) {
     judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario }))
   }
   return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The review build: a third run kind, docs/internal/eval-blind-review-plan.md. It shares the readers and the byte
+// checks above and touches nothing an eval build reads, so an eval build's bytes do not move.
+
+const REVIEW_IN_START = '// ===== BUILD-INSERTED: REVIEW LIB ====='
+const REVIEW_IN_END = '// ===== END BUILD-INSERTED: REVIEW LIB ====='
+
+// Each reviewer's whole prompt, assembled by code from three files: the catalog, the scenario and nothing else.
+// What a reviewer must never see is refused here, after assembly, so a later edit to a scenario file cannot slip
+// a key past the build: an Expected cell, the distractor note, or the word itself.
+// A reviewer is sent the question column and the build refuses the Expected column, so each column must be the one
+// its heading names. probeRows reads cell one as the question whatever the heading says, so a table whose headings and
+// values were both swapped would send the key and refuse the question. The header must be exactly this, and every row
+// must hold exactly two cells, both filled. The rows are counted here with a strict divider test, a line of pipes,
+// colons, dashes and spaces only. The shared parser skips any row whose first cell starts with a minus sign, so a
+// question such as "-5 C or lower triggers which action?" would leave the ballot, and the two counts then disagree.
+export const PROBE_HEADER = '| Question | Expected |'
+
+export function checkProbeColumns(parsed, id, nProbes) {
+  // The shared parser reads only lines that open with a pipe at the margin, so an indented row, or one written
+  // without its opening pipe, would leave the ballot. The section holds only its note, blank lines and the table.
+  for (const l of parsed['Retrieval probes'].split('\n')) {
+    // A quoted table row is a note to both parsers, so a blockquoted table's probes would leave the ballot with the
+    // two counts still agreeing (Codex R4). No scenario in the bank quotes a table.
+    if (/^>\s*\|/.test(l)) {
+      throw new Error('scenario ' + id + ': the probe section holds a note line that opens a table row, so the shared parser would skip its probe')
+    }
+    if (l.trim() !== '' && !/^>/.test(l) && !/^\|/.test(l)) {
+      throw new Error('scenario ' + id + ': a line of the probe section is neither its note nor a flush-left table row, so the shared parser would skip it')
+    }
+  }
+  const lines = parsed['Retrieval probes'].split('\n').filter((l) => /^\|/.test(l))
+  if (lines[0] !== PROBE_HEADER) throw new Error('scenario ' + id + ': the probe table does not open with the header ' + PROBE_HEADER)
+  const rows = lines.slice(1).filter((l) => !/^[\s|:-]+$/.test(l)).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
+  for (const r of rows) {
+    if (r.length !== 2 || !r[0] || !r[1]) throw new Error('scenario ' + id + ': a probe row does not hold exactly a question and an expected answer')
+  }
+  if (rows.length !== nProbes) throw new Error('scenario ' + id + ': the probe table holds ' + rows.length + ' rows and the parser read ' + nProbes)
+}
+
+// The note every scenario's Distractors section opens with. No reviewer or checker is sent it.
+const DISTRACTOR_NOTE = 'Not shown to any writing arm'
+
+// A checker is sent the keys and must be: its prompt holds each Expected cell. It must hold no distractor, so it
+// holds neither the Distractors section's note nor the word. Checked after assembly, as a reviewer prompt is.
+export function assertCheckerPrompt(prompt, probes, id) {
+  for (const r of probes) {
+    if (prompt.indexOf('   Scored as correct: ' + r.expected) < 0) throw new Error('scenario ' + id + ': a checker prompt does not hold an Expected cell')
+  }
+  if (/distractor/i.test(prompt)) throw new Error('scenario ' + id + ': a checker prompt holds the word "distractor"')
+  if (prompt.indexOf(DISTRACTOR_NOTE) >= 0) throw new Error('scenario ' + id + ': a checker prompt holds the distractor note')
+}
+
+export function buildReviewInputs(opts) {
+  const o = opts || {}
+  const repo = o.repo || REPO
+  const digests = {}
+  const read = reader(repo, digests, o.readText)
+  const catalog = read(rlib.CATALOG_PATH)
+  const scenarios = lib.SCENARIO_BANK.map((s) => {
+    const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
+    const probes = checkProbeSection(parsed, s.id)
+    checkProbeColumns(parsed, s.id, probes.length)
+    // Rule R2 reads a vote on one fact as a vote on a distractor. One held by two facts has no single fact to vote on.
+    if (rlib.distractorMap(parsed).some((d) => d.place === 'shared')) throw new Error('scenario ' + s.id + ': a distractor is held by more than one fact')
+    const facts = rlib.briefFacts(parsed)
+    const c = rlib.catalogEntry(catalog, s.type)
+    const prompt = rlib.reviewPrompt({
+      schema: c.schema,
+      entry: c.entry,
+      brief: lib.writerBrief(parsed),
+      questions: probes.map((r) => r.question),
+      facts: facts,
+    })
+    for (const r of probes) {
+      // Anywhere in the prompt, in any form: an Expected cell quoted inside the brief is as much a key as a table cell.
+      if (prompt.indexOf(r.expected) >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds an Expected cell')
+    }
+    if (/distractor/i.test(prompt)) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the word "distractor"')
+    if (prompt.indexOf(DISTRACTOR_NOTE) >= 0) throw new Error('scenario ' + s.id + ': a reviewer prompt holds the distractor note')
+    // The key check (plan section 3.7): the writer brief and each probe's question and key, and nothing else.
+    const checkPrompt = rlib.checkPrompt({ brief: lib.writerBrief(parsed), keyed: probes })
+    assertCheckerPrompt(checkPrompt, probes, s.id)
+    return { id: s.id, type: s.type, prompt: prompt, checkPrompt: checkPrompt, questions: probes.length, facts: facts.length }
+  })
+  const sortedDigests = {}
+  for (const k of Object.keys(digests).sort()) sortedDigests[k] = digests[k]
+  // The report admits a run only when its raw rows hold a digest for each of these files, so the two lists are one.
+  if (Object.keys(sortedDigests).join(',') !== rlib.reviewInputPaths(lib.SCENARIO_BANK).join(',')) throw new Error('the review build read other files than its input list names')
+  return { kind: rlib.REVIEW_KIND, harnessVersion: lib.HARNESS_VERSION, scenarios: scenarios, digests: sortedDigests }
+}
+
+// A review takes no eval option. Each one is refused by name rather than ignored, so "--review --smoke" stops.
+const EVAL_ONLY = ['scenarios', 'generations', 'wordCap', 'smoke']
+
+export function buildReview(opts) {
+  const o = opts || {}
+  for (const k of EVAL_ONLY) {
+    if (o[k] !== undefined && o[k] !== null && o[k] !== false) throw new Error('a review run takes no ' + k + ' option; it reviews every scenario in the bank')
+  }
+  const repo = o.repo || REPO
+  const inputs = buildReviewInputs(o)
+  const commit = git(repo, ['rev-parse', 'HEAD'])
+  const status = git(repo, ['status', '--porcelain'])
+  // A clean status read after the inputs does not show a file edited while the build read it and restored since. So
+  // each input's digest is held to the committed file's too, and the launcher refuses a build where one differs.
+  const inputsCommitted = Object.keys(inputs.digests).every((p) => {
+    const blob = gitBlob(repo, commit, p)
+    return blob !== null && sha256(lib.normalizeEol(blob)) === inputs.digests[p]
+  })
+  const libSource = readFileSync(join(HERE, 'eval-lib.mjs'), 'utf8')
+  const reviewLibSource = readFileSync(join(HERE, 'review-lib.mjs'), 'utf8')
+  // The two libraries' digests ride in the script's inputs, so they reach the raw rows. The report applies its rules
+  // with the libraries it imports, and admits a run only when those still hash as the ballot's build recorded.
+  inputs.build = {
+    commit: commit,
+    clean: status === '',
+    inputsCommitted: inputsCommitted,
+    kind: rlib.REVIEW_KIND,
+    scenarios: inputs.scenarios.map((s) => s.id),
+    libSha256: sha256(lib.normalizeEol(libSource)),
+    reviewLibSha256: sha256(lib.normalizeEol(reviewLibSource)),
+  }
+
+  const harnessSource = lib.normalizeEol(readFileSync(join(HERE, 'review.workflow.mjs'), 'utf8'))
+  let script = replaceRegion(harnessSource, LIB_START, LIB_END, inlineLib(libSource).trim())
+  script = replaceRegion(script, REVIEW_IN_START, REVIEW_IN_END, inlineLib(reviewLibSource, 'review-lib.mjs').trim())
+  script = replaceRegion(script, IN_START, IN_END, 'const INPUTS = ' + embedJson(inputs))
+  assertRunBytes(script)
+
+  const roster = rlib.reviewRoster(inputs.scenarios.map((s) => s.id), lib.JUDGE_SEATS, { label: lib.PREFLIGHT_LABEL, model: lib.PREFLIGHT_MODEL })
+  const reviewerPromptHashes = {}
+  const checkerPromptHashes = {}
+  for (const e of roster) {
+    const s = inputs.scenarios.find((x) => x.id === e.scenario)
+    if (e.role === rlib.REVIEW_ROLE) reviewerPromptHashes[e.label] = sha256(s.prompt)
+    if (e.role === rlib.CHECK_ROLE) checkerPromptHashes[e.label] = sha256(s.checkPrompt)
+  }
+  const record = {
+    kind: rlib.REVIEW_KIND,
+    harnessVersion: lib.HARNESS_VERSION,
+    script: rlib.REVIEW_SCRIPT,
+    scriptSha256: sha256(script),
+    libSha256: sha256(lib.normalizeEol(libSource)),
+    reviewLibSha256: sha256(lib.normalizeEol(reviewLibSource)),
+    harnessSha256: sha256(harnessSource),
+    policySha256: sha256(lib.normalizeEol(readFileSync(join(HERE, 'launch.json'), 'utf8'))),
+    build: inputs.build,
+    inputDigests: inputs.digests,
+    rosterSize: roster.length,
+    preflightPromptSha256: sha256(lib.PREFLIGHT_PROMPT),
+    reviewerPromptHashes: reviewerPromptHashes,
+    // Each scenario's answer schema, as the script offers it. Its lengths differ by scenario, so the check sets the
+    // schema aside when it compares reviewers' tool definitions and holds each reviewer to its own scenario's here.
+    reviewSchemas: Object.fromEntries(inputs.scenarios.map((s) => [s.id, rlib.reviewSchema(s.questions, s.facts)])),
+    expectedRowKeys: roster.filter((e) => e.role === rlib.REVIEW_ROLE).map(rlib.reviewRowKey).sort(),
+    // The key check's half (plan section 3.7), held as the reviewers' is. A checker's rows go in a list of their own,
+    // checks, because they share the reviewers' scenario|seat keys.
+    checkerPromptHashes: checkerPromptHashes,
+    checkSchemas: Object.fromEntries(inputs.scenarios.map((s) => [s.id, rlib.checkSchema(s.questions)])),
+    expectedCheckKeys: roster.filter((e) => e.role === rlib.CHECK_ROLE).map(rlib.reviewRowKey).sort(),
+  }
+  return { script: script, roster: roster, record: record, inputs: inputs }
 }
 
 // The bytes a Workflow runtime will load: UTF-8, LF only, no byte-order mark.

@@ -15,6 +15,16 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { cleanEnv, claudeArgs, isInside, parseArgs, plan, policyProvisional, publicEnvNames, publicVersion, runEval, sessionSummary, AGENTS_FILE, DEFAULT_TIMEOUT_MINUTES, RESULT_SUBTYPES } from './run-eval.mjs'
+import { buildReview } from './build-run.mjs'
+
+// A review build as a clean checkout makes it. The launcher refuses one that read uncommitted changes, and these
+// tests run in whatever state the working tree is in.
+const cleanReviewBuild = (o) => {
+  const b = buildReview(o)
+  b.record.build.clean = true
+  b.record.build.inputsCommitted = true
+  return b
+}
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
@@ -55,6 +65,7 @@ function fakeSession(root, opts) {
       const record = { runId: 'wf_fake', args: null, script: 'x' }
       const note = opts.note !== undefined ? opts.note(o) : opts.leakyNote ? 'see ' + o.cwd : 'fine'
       if (!opts.unfinished) record.result = { summary: { gates: 'stub' }, rows: [{ scenario: 's', arm: 'C', notes: note }], meta: { harnessVersion: 2, complete: true } }
+      if (!opts.unfinished && opts.checks) record.result.checks = opts.checks
       writeFileSync(join(dir, 'wf_fake.json'), opts.recordText !== undefined ? opts.recordText : opts.badRecord ? '{"runId": "wf_fake", ' : JSON.stringify(record), 'utf8')
     }
     if (opts.stdout !== undefined) return { status: 0, stdout: opts.stdout }
@@ -190,6 +201,7 @@ test('a smoke run starts one clean session and writes its three files and the lo
     assert.equal(prov.reportedCostUsd, 1.25)
     assert.equal(prov.build.smoke, true)
     assert.equal(prov.policyProvisional, true)
+    assert.ok(!('kind' in prov) && !('checks' in prov), 'an eval run\'s provenance keeps its shape')
     assert.ok(prov.envRemoved.includes('CLAUDE_CODE_USER_EMAIL'))
     // Nothing that identifies this machine or this session goes into the provenance record.
     for (const secret of [sessionId, 'wf_fake', 'someone@example.com', 'C--somewhere'].concat(forms(root))) {
@@ -577,4 +589,125 @@ test('analyze output on the October file is unchanged (AC-13)', () => {
   const r = analyze(['evals/results/2026-10-23_four-scenario_raw.json'], REPO)
   assert.equal(r.status, 0)
   assert.equal(sha(r.stdout), 'eb0fdd8e636f5e095db2931a50f1456642be17d9606064c8328118df76f454f3')
+})
+
+// ----- the review run, docs/internal/eval-blind-review-plan.md -----
+
+test('R-7: a review run may launch while the policy is provisional, and refuses a dirty tree and every eval option', () => {
+  const root = tempRoot()
+  try {
+    assert.equal(parseArgs(['--out', '2027-01-15_r', '--review']).review, true)
+    const d = deps(root, { launch: PROV, reviewsDir: join(root, 'reviews') })
+    const p = plan({ name: '2027-01-15_r', review: true }, d)
+    assert.equal(p.outDir, join(root, 'reviews'))
+    assert.throws(() => plan({ name: '2027-01-15_r' }, d), /provisional/, 'an eval run is still refused')
+    assert.throws(() => plan({ name: '2027-01-15_r', review: true }, deps(root, { launch: PROV, reviewsDir: join(root, 'reviews'), gitStatus: () => ' M a.md' })), /uncommitted/)
+    for (const extra of [{ smoke: true }, { scenarios: ['prd-001'] }, { generations: 2 }, { wordCap: 900 }]) {
+      assert.throws(() => plan(Object.assign({ name: '2027-01-15_r', review: true }, extra), d), /review run takes no/, JSON.stringify(extra))
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('R-7: a review run launches the review script and publishes its three files to the reviews folder', () => {
+  const root = tempRoot()
+  try {
+    const s = fakeSession(root, { checks: [{ scenario: 's', seat: 1 }, { scenario: 's', seat: 2 }] })
+    const c = fakeCheck(true)
+    const r = runEval({ name: '2027-01-15_review', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: cleanReviewBuild, spawnClaude: s.spawnClaude, runCheck: c.runCheck }))
+    assert.equal(r.verdict, 'pass', r.problems.join('; '))
+    assert.equal(s.calls.length, 1)
+    assert.deepEqual(s.calls[0].cwdFiles, [LAUNCH.scriptName])
+    const built = readFileSync(join(root, 'build', '2027-01-15_review', 'review.run.workflow.mjs'), 'utf8')
+    assert.equal(s.calls[0].script, built)
+    assert.ok(built.indexOf('const INPUTS = {"kind":"review"') >= 0)
+    for (const f of ['_raw.json', '_check.json', '_provenance.json']) assert.ok(existsSync(join(root, 'reviews', '2027-01-15_review' + f)), f)
+    assert.ok(!existsSync(join(root, 'results')) || readdirSync(join(root, 'results')).length === 0, 'nothing goes to the results folder')
+    const prov = JSON.parse(readFileSync(join(root, 'reviews', '2027-01-15_review_provenance.json'), 'utf8'))
+    assert.equal(prov.kind, 'review')
+    assert.equal(prov.build.kind, 'review')
+    assert.equal(prov.policyProvisional, true)
+    assert.match(prov.hashes.reviewLib, /^[0-9a-f]{64}$/)
+    assert.equal(prov.checks, 2, 'a review run counts its checkers\' rows, which sit in a list of their own')
+    const buildRecord = JSON.parse(readFileSync(join(root, 'build', '2027-01-15_review', 'build.json'), 'utf8'))
+    assert.equal(buildRecord.kind, 'review')
+    const argv = c.calls[0]
+    assert.equal(argv[argv.indexOf('--build') + 1], join(root, 'build', '2027-01-15_review'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('Codex R2: a review build that read uncommitted changes is refused before anything is reserved or launched', () => {
+  const root = tempRoot()
+  try {
+    const s = fakeSession(root, {})
+    const c = fakeCheck(true)
+    // The status check before the build saw a clean tree; a scenario changed before the build read it.
+    const dirty = (o) => {
+      const b = buildReview(o)
+      b.record.build.clean = false
+      return b
+    }
+    assert.throws(() => runEval({ name: '2027-01-15_dirty', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: dirty, spawnClaude: s.spawnClaude, runCheck: c.runCheck })), /uncommitted/)
+    assert.equal(s.calls.length, 0, 'no session started')
+    assert.ok(!existsSync(join(root, 'reviews')) || readdirSync(join(root, 'reviews')).length === 0, 'nothing reserved or published')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('Codex R3: a review build whose inputs differ from its commit is refused before anything is reserved or launched', () => {
+  const root = tempRoot()
+  try {
+    const s = fakeSession(root, {})
+    const c = fakeCheck(true)
+    // A scenario edited while the build read it and restored before git status: the tree reads clean, the ballot not.
+    const transient = (o) => {
+      const b = cleanReviewBuild(o)
+      b.record.build.inputsCommitted = false
+      return b
+    }
+    assert.throws(() => runEval({ name: '2027-01-15_transient', review: true }, deps(root, { reviewsDir: join(root, 'reviews'), buildReview: transient, spawnClaude: s.spawnClaude, runCheck: c.runCheck })), /differ from the commit/)
+    assert.equal(s.calls.length, 0, 'no session started')
+    assert.ok(!existsSync(join(root, 'reviews')) || readdirSync(join(root, 'reviews')).length === 0, 'nothing reserved or published')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('R-10: analyze refuses a review file, and a review check report or provenance beside an eval file', () => {
+  const root = tempRoot()
+  try {
+    const rawPath = join(root, '2027-01-15_r_raw.json')
+    const review = { rows: [{ scenario: 'prd-001', seat: 1, model: 'sonnet', answer: {} }], meta: { kind: 'review', harnessVersion: 2, complete: true } }
+    writeFileSync(rawPath, JSON.stringify(review, null, 2) + '\n', 'utf8')
+    let r = analyze([rawPath])
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /"review" run, which measures nothing/)
+    // The same file with a passing, final, measured check report and provenance beside it is refused for the same
+    // reason, so no unrelated rejection can make this test pass.
+    const reviewSha = sha(JSON.stringify(review, null, 2) + '\n')
+    writeFileSync(join(root, '2027-01-15_r_check.json'), JSON.stringify({ verdict: 'pass', policyProvisional: false, smoke: false, rawSha256: reviewSha }), 'utf8')
+    writeFileSync(join(root, '2027-01-15_r_provenance.json'), JSON.stringify({ verdict: 'pass', policyProvisional: false, build: { smoke: false }, rawSha256: reviewSha }), 'utf8')
+    r = analyze([rawPath])
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /"review" run, which measures nothing/)
+
+    const rawText = JSON.stringify(v2Rows(), null, 2) + '\n'
+    writeFileSync(rawPath, rawText, 'utf8')
+    const goodReport = { verdict: 'pass', policyProvisional: false, smoke: false, rawSha256: sha(rawText) }
+    const goodProv = { verdict: 'pass', policyProvisional: false, build: { smoke: false }, rawSha256: sha(rawText) }
+    writeFileSync(join(root, '2027-01-15_r_check.json'), JSON.stringify(Object.assign({ kind: 'review' }, goodReport)), 'utf8')
+    assert.match(analyze([rawPath]).stderr, /check report is for a "review" run/)
+    writeFileSync(join(root, '2027-01-15_r_check.json'), JSON.stringify(goodReport), 'utf8')
+    writeFileSync(join(root, '2027-01-15_r_provenance.json'), JSON.stringify(Object.assign({ kind: 'review' }, goodProv)), 'utf8')
+    assert.match(analyze([rawPath]).stderr, /provenance is for a "review" run/)
+    writeFileSync(join(root, '2027-01-15_r_provenance.json'), JSON.stringify(goodProv), 'utf8')
+    r = analyze([rawPath])
+    assert.equal(r.status, 0, r.stderr)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

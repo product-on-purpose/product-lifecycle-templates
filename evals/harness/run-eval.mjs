@@ -12,14 +12,17 @@
 // Usage:
 //   node evals/harness/run-eval.mjs --out NAME [--smoke] [--scenarios id,id] [--generations N] [--word-cap N]
 //                                   [--timeout-minutes N] [--claude PATH] [--python PATH]
+//   node evals/harness/run-eval.mjs --out NAME --review [--timeout-minutes N] [--claude PATH] [--python PATH]
 // NAME is the results prefix, for example 2027-01-15_two-scenario. A measured run writes NAME_raw.json,
 // NAME_check.json and NAME_provenance.json into evals/results/. A smoke run writes the same three files into
-// _local/eval-runs/NAME/, because it tests the launcher and measures nothing. Either way the session and workflow
-// ids, and the check's private report, go only into _local/eval-runs/, which git ignores: they are handles to this
-// machine's transcripts and mean nothing anywhere else.
+// _local/eval-runs/NAME/, because it tests the launcher and measures nothing. A review run, which checks the
+// scenarios' keys with blind reviewers (docs/internal/eval-blind-review-plan.md), writes them into evals/reviews/.
+// Every kind puts the session and workflow ids, and the check's private report, only into _local/eval-runs/, which
+// git ignores: they are handles to this machine's transcripts and mean nothing anywhere else.
 //
 // It refuses: a name that is malformed or already used; a working tree with uncommitted changes, unless --smoke;
-// and any run but a smoke run while evals/harness/launch.json does not say "provisional": false. Once the build
+// an eval option given with --review; and any run but a smoke run or a review run while
+// evals/harness/launch.json does not say "provisional": false. Once the build
 // succeeds, the name is reserved by creating its ids file, and it stays used even if the launch then fails: a void
 // run still writes its provenance, so the attempt is on record.
 // Exit status: 0 when the run completed and its transcript check passed, 1 otherwise, 2 on a usage error.
@@ -31,7 +34,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildRun, writeBuild, strictInt, REPO } from './build-run.mjs'
+import { buildReview, buildRun, writeBuild, strictInt, REPO } from './build-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const AGENTS_FILE = join(HERE, 'eval-agents.json')
@@ -64,6 +67,7 @@ export function parseArgs(argv) {
     }
     if (a === '--out') o.name = next()
     else if (a === '--smoke') o.smoke = true
+    else if (a === '--review') o.review = true
     else if (a === '--scenarios') o.scenarios = next().split(',').map((s) => s.trim()).filter(Boolean)
     else if (a === '--generations') o.generations = strictInt(a, next())
     else if (a === '--word-cap') o.wordCap = strictInt(a, next())
@@ -227,11 +231,13 @@ function defaultDeps(o) {
   return {
     repo: REPO,
     resultsDir: join(REPO, 'evals', 'results'),
+    reviewsDir: join(REPO, 'evals', 'reviews'),
     localDir: join(REPO, '_local', 'eval-runs'),
     buildRoot: join(HERE, 'build'),
     configDir: process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
     env: process.env,
     makeCwd: () => mkdtempSync(join(tmpdir(), 'plt-eval-')),
+    buildReview: buildReview,
     gitStatus: () => {
       try {
         return execFileSync('git', ['status', '--porcelain'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
@@ -267,9 +273,20 @@ export function plan(o, deps) {
   if (o.timeoutMinutes !== undefined && (!Number.isSafeInteger(o.timeoutMinutes) || o.timeoutMinutes < 1 || o.timeoutMinutes > DEFAULT_TIMEOUT_MINUTES)) {
     throw new Error('--timeout-minutes must be a whole number from 1 to ' + DEFAULT_TIMEOUT_MINUTES)
   }
+  // A review run measures nothing and reviews every scenario, so it takes none of an eval run's options. Each is
+  // refused by name rather than ignored.
+  if (o.review) {
+    for (const [k, flag] of [['smoke', '--smoke'], ['scenarios', '--scenarios'], ['generations', '--generations'], ['wordCap', '--word-cap']]) {
+      if (o[k] !== undefined) throw new Error('a review run takes no ' + flag + ' option')
+    }
+  }
   const launch = deps.launch || JSON.parse(readFileSync(LAUNCH_FILE, 'utf8'))
-  if (policyProvisional(launch) && !o.smoke) {
-    throw new Error('the launch policy in launch.json is provisional; only a smoke run may launch until a reviewed smoke run has set it')
+  // While the policy is provisional, a smoke run or a review run may launch, and nothing else. A review run is not a
+  // measured run, and the transcript check judges a review build as final whatever the flag says, so every format
+  // difference the provisional policy would record fails it instead. This exemption is decision D1 in
+  // docs/internal/eval-blind-review-plan.md.
+  if (policyProvisional(launch) && !o.smoke && !o.review) {
+    throw new Error('the launch policy in launch.json is provisional; only a smoke run or a review run may launch until a reviewed smoke run has set it')
   }
   // This launcher only starts headless sessions, which relay the launch sentence to no agent. A policy that expects
   // a relay describes some other launch, and one typo from 0 to 1 would otherwise demand it.
@@ -277,7 +294,7 @@ export function plan(o, deps) {
   const status = deps.gitStatus()
   if (status === null) throw new Error('cannot read git status')
   if (status !== '' && !o.smoke) throw new Error('the working tree has uncommitted changes; commit them, or launch a smoke run')
-  const outDir = o.smoke ? join(deps.localDir, o.name) : deps.resultsDir
+  const outDir = o.smoke ? join(deps.localDir, o.name) : o.review ? deps.reviewsDir : deps.resultsDir
   const files = {
     raw: join(outDir, o.name + '_raw.json'),
     check: join(outDir, o.name + '_check.json'),
@@ -316,7 +333,17 @@ export function runEval(o, depsIn) {
   const deps = Object.assign(defaultDeps(o), depsIn || {})
   const p = plan(o, deps)
   // The build runs first, so a bad option stops here with nothing reserved and nothing written to the results.
-  const built = buildRun({ smoke: o.smoke, scenarios: o.scenarios, generations: o.generations, wordCap: o.wordCap, repo: deps.repo })
+  const built = o.review
+    ? deps.buildReview({ repo: deps.repo })
+    : buildRun({ smoke: o.smoke, scenarios: o.scenarios, generations: o.generations, wordCap: o.wordCap, repo: deps.repo })
+  // The status check in plan() ran before the build read its inputs, so a file changed in between would reach the
+  // reviewers. The review build records what it saw, and a ballot read from uncommitted files is not launched.
+  if (o.review && !(built.record.build && built.record.build.clean === true)) {
+    throw new Error('the review build read a working tree with uncommitted changes; commit them, then launch again')
+  }
+  if (o.review && built.record.build.inputsCommitted !== true) {
+    throw new Error('the review build read inputs that differ from the commit it names; launch again from an unchanged tree')
+  }
   reserve(p.files.ids, { name: o.name, reservedAt: deps.now() })
 
   const problems = []
@@ -461,7 +488,7 @@ function writeIds(path, name, state) {
 function provenanceOf(o, p, deps, state, problems, verdict) {
   const built = state.built
   const flags = (state.args || []).map((a) => (a === state.sessionId ? '<session id>' : a === AGENTS_FILE ? 'evals/harness/eval-agents.json' : a))
-  return {
+  const record = {
     name: o.name,
     verdict: verdict,
     problems: problems,
@@ -492,6 +519,14 @@ function provenanceOf(o, p, deps, state, problems, verdict) {
     session: sessionSummary(state.out),
     finishedAt: deps.now(),
   }
+  // A review run says so, names its second library, and counts the checkers' rows, which it returns in a list of
+  // their own (docs/internal/eval-blind-review-plan.md section 3.7). An eval run's record keeps its shape.
+  if (built && built.record.kind) {
+    record.kind = built.record.kind
+    record.hashes.reviewLib = built.record.reviewLibSha256
+    record.checks = state.record && state.record.result && Array.isArray(state.record.result.checks) ? state.record.result.checks.length : null
+  }
+  return record
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
@@ -505,6 +540,7 @@ if (isMain) {
   }
   if (o.help) {
     console.log('Usage: node evals/harness/run-eval.mjs --out NAME [--smoke] [--scenarios id,id] [--generations N] [--word-cap N] [--timeout-minutes N] [--claude PATH] [--python PATH]')
+    console.log('       node evals/harness/run-eval.mjs --out NAME --review [--timeout-minutes N] [--claude PATH] [--python PATH]')
     process.exit(0)
   }
   try {

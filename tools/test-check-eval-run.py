@@ -80,17 +80,31 @@ def reminder_text(names):
     return TOOLS_REMINDER["prefix"] + TOOLS_REMINDER["separator"].join(names) + TOOLS_REMINDER["suffix"]
 
 
+def tool_offer(s, offered, wire):
+    """The tool definitions one record offers. An agent with a schema is offered StructuredOutput in the shapes the
+    smoke-3 transcripts hold: on the wire with its input_schema, and in a prompt snapshot nested under schema."""
+    out = []
+    for n in offered:
+        if n == "StructuredOutput" and "schema" in s:
+            d = {"name": n, "description": "Return your answer.", "input_schema": copy.deepcopy(s["schema"]), "eager_input_streaming": True}
+            out.append(d if wire else {"name": n, "description": "Return your answer.", "schema": d})
+        else:
+            out.append({"name": n})
+    return out
+
+
 def agent_records(s):
-    role_type = LAUNCH["agentTypes"][s["role"]]
+    cls = chk.POLICY_CLASS.get(s["role"], s["role"])
+    role_type = LAUNCH["agentTypes"][cls]
     sentence = AGENTS[role_type]["prompt"]
-    offered = LAUNCH["offeredTools"][s["role"]]
+    offered = LAUNCH["offeredTools"][cls]
     recs = [
         {"type": "attachment", "attachment": {"type": "session_context", "context": {}}, "rendered": None},
         {"type": "user", "agentId": s["id"], "isSidechain": True, "message": {"role": "user", "content": TASK_HEAD + "\n" + indent(s["prompt"])}},
         {"type": "attachment", "attachment": {"type": "date", "date": "2026-12-05"}, "rendered": None},
         {"type": "attachment", "attachment": {"type": "environment", "snapshot": {"cwd": "C:/Temp/plt-eval-1"}}, "rendered": None},
-        {"type": "attachment", "attachment": {"type": "prompt_snapshot", "systemPrompt": ["preamble", sentence], "tools": [{"name": n} for n in offered]}, "rendered": None},
-        {"type": "api-request-shape", "agentId": s["id"], "shape": {"system": [{"type": "text", "text": "preamble"}, {"type": "text", "text": sentence}], "tools": [{"name": n} for n in offered]}},
+        {"type": "attachment", "attachment": {"type": "prompt_snapshot", "systemPrompt": ["preamble", sentence], "tools": tool_offer(s, offered, False)}, "rendered": None},
+        {"type": "api-request-shape", "agentId": s["id"], "shape": {"system": [{"type": "text", "text": "preamble"}, {"type": "text", "text": sentence}], "tools": tool_offer(s, offered, True)}},
     ]
     if s["role"] == "writer":
         recs.append({"type": "assistant", "message": {"role": "assistant", "model": s["resp"], "content": [{"type": "text", "text": s["answer"]}]}})
@@ -168,6 +182,154 @@ def clean_state():
     }
 
 
+# A review run's fixture, docs/internal/eval-blind-review-plan.md: the same five agent ids, so most defects above run
+# against it unchanged. a002, a003 and a005 review one scenario from seats 1, 2 and 3, and a004 reviews a second from
+# seat 1. Every reviewer runs as the judge's agent type and returns a structured answer, as a judge does.
+SCENARIO_2 = "fixture-002"
+REVIEW_SCRIPT = "export const meta = { name: 'review fixture' }\nreturn { rows: [], meta: {} }\n"
+
+
+def review_prompt(scenario):
+    return ("You are reviewing one scenario used to evaluate documents.\n\n# The brief\n\nfacts of " + scenario +
+            "\n\n# Questions\n\n1. What is the target?\n\n# Facts\n\n1. The target is October.")
+
+
+# The two scenarios hold different numbers of facts, so their answer schemas differ, as the real bank's do.
+REVIEW_FACTS = {SCENARIO: 1, SCENARIO_2: 2}
+
+
+def review_schema(n_facts):
+    return {"type": "object", "properties": {"questions": {"type": "array", "minItems": 1, "maxItems": 1},
+                                             "facts": {"type": "array", "minItems": n_facts, "maxItems": n_facts}}}
+
+
+def review_answer(seat, scen):
+    # Each seat answers differently, so a vote moved from one seat's row to another's changes what the row holds.
+    return {"questions": [{"n": 1, "settled": seat != 2, "answer": "October, by seat %d" % seat, "cites": [1]}],
+            "facts": [{"n": i + 1, "verdict": "include", "reason": "seat %d keeps fact %d" % (seat, i + 1)} for i in range(REVIEW_FACTS[scen])],
+            "missing": ""}
+
+
+def review_spec(aid, seat, model, scen):
+    return {"id": aid, "label": "review%d/%s:%s" % (seat, model, scen), "role": "reviewer", "model": model, "seat": seat,
+            "scenario": scen, "resp": "claude-%s-5-5" % model, "prompt": review_prompt(scen), "answer": review_answer(seat, scen),
+            "schema": review_schema(REVIEW_FACTS[scen])}
+
+
+# The key check, plan section 3.7: one checker per seat per scenario beside the reviewers. A checker reads each key
+# against the brief and answers yes or no. The fixture's schemas are stand-ins, and only their equality matters to the
+# check, so the two scenarios' checker schemas differ by how many entries they ask for, as the real bank's do.
+def check_prompt(scenario):
+    return ("You are checking one scenario used to evaluate documents.\n\n# The brief\n\nfacts of " + scenario +
+            "\n\n# Questions and the answers scored as correct\n\n1. What is the target?\n   Scored as correct: October.")
+
+
+CHECK_PROBES = {SCENARIO: 1, SCENARIO_2: 2}
+
+
+def check_schema(n_probes):
+    return {"type": "object", "properties": {"answers": {"type": "array", "minItems": n_probes, "maxItems": n_probes}}}
+
+
+def check_answer(seat, scen):
+    # Each seat answers differently, as each reviewer does.
+    return {"answers": [{"n": i + 1, "fully": seat != 2, "reason": "seat %d reads key %d" % (seat, i + 1)} for i in range(CHECK_PROBES[scen])]}
+
+
+def check_spec(aid, seat, model, scen):
+    return {"id": aid, "label": "check%d/%s:%s" % (seat, model, scen), "role": "checker", "model": model, "seat": seat,
+            "scenario": scen, "resp": "claude-%s-5-5" % model, "prompt": check_prompt(scen), "answer": check_answer(seat, scen),
+            "schema": check_schema(CHECK_PROBES[scen])}
+
+
+# What each review role's defects reach for: its spec, prompt and schema makers, the result list its rows go in, the
+# build fields it is held to, and the flag and list inside its answer that a defect turns into the number 1.
+KITS = {
+    "reviewer": {"spec": review_spec, "prompt": review_prompt, "schema": lambda scen: review_schema(REVIEW_FACTS[scen]),
+                 "list": "rows", "hashes": "reviewerPromptHashes", "schemas": "reviewSchemas", "keys": "expectedRowKeys",
+                 "items": "questions", "flag": "settled"},
+    "checker": {"spec": check_spec, "prompt": check_prompt, "schema": lambda scen: check_schema(CHECK_PROBES[scen]),
+                "list": "checks", "hashes": "checkerPromptHashes", "schemas": "checkSchemas", "keys": "expectedCheckKeys",
+                "items": "answers", "flag": "fully"},
+}
+
+# The four seats a defect targets, a002 to a005, and the ids the other role's four take. Seats 1, 2 and 3 on one
+# scenario and seat 1 on a second, for each role, so each role holds the rows of the same seats and scenarios.
+SEATING = (("a002", 1, "sonnet", SCENARIO), ("a003", 2, "sonnet", SCENARIO), ("a004", 1, "sonnet", SCENARIO_2), ("a005", 3, "opus", SCENARIO))
+OTHER_ID = {"a002": "a006", "a003": "a007", "a004": "a008", "a005": "a009"}
+
+
+def review_specs(focus="reviewer"):
+    """The preflight, then the focus role on a002 to a005, where every defect lands, then the other role."""
+    other = "checker" if focus == "reviewer" else "reviewer"
+    return ([AGENT_SPECS[0]] + [KITS[focus]["spec"](*a) for a in SEATING] +
+            [KITS[other]["spec"](OTHER_ID[a[0]], *a[1:]) for a in SEATING])
+
+
+REVIEW_SPECS = review_specs("reviewer")
+
+
+def kit(st):
+    return KITS[st.get("focus", "reviewer")]
+
+
+def spec_of(st, agent_id):
+    return next(s for s in st["specs"] if s["id"] == agent_id)
+
+
+def review_state(specs=None, focus="reviewer"):
+    st = clean_state()
+    specs = copy.deepcopy(specs or review_specs(focus))
+    lists = {k["list"]: [{"scenario": s["scenario"], "seat": s["seat"], "model": s["model"], "answer": copy.deepcopy(s["answer"])}
+                         for s in specs if s["role"] == role] for role, k in KITS.items()}
+    rows = lists["rows"]
+    st["specs"] = specs
+    st["focus"] = focus
+    st["rows_follow_returns"] = True
+    st["records"] = {s["id"]: agent_records(s) for s in specs}
+    # Each response and each call has an id of its own across the run, as smoke-3's eleven responses and seven calls do.
+    for s in specs:
+        for r in st["records"][s["id"]]:
+            m = r.get("message") if isinstance(r.get("message"), dict) else {}
+            if r.get("type") == "assistant":
+                m["id"] = "m-" + s["id"]
+            for b in m.get("content") if isinstance(m.get("content"), list) else []:
+                if b.get("id") == "t1":
+                    b["id"] = "t-" + s["id"]
+                if b.get("tool_use_id") == "t1":
+                    b["tool_use_id"] = "t-" + s["id"]
+            att = r.get("attachment") if isinstance(r.get("attachment"), dict) else {}
+            if att.get("toolUseID") == "t1":
+                att["toolUseID"] = "t-" + s["id"]
+    st["meta"] = {s["id"]: {"agentType": LAUNCH["agentTypes"][chk.POLICY_CLASS.get(s["role"], s["role"])], "description": s["label"],
+                            "model": s["model"]} for s in specs}
+    st["roster"] = [{"label": s["label"], "role": s["role"], "model": s["model"], "seat": s.get("seat"), "scenario": s.get("scenario")}
+                    for s in specs]
+    st["workflow"]["script"] = REVIEW_SCRIPT
+    # The script embeds the build's input digests and build record, and returns both in its meta.
+    digests = {"docs/internal/catalog.md": sha("catalog")}
+    digests.update({"evals/scenarios/%s.md" % scen: sha(scen) for scen in (SCENARIO, SCENARIO_2)})
+    build_record = {"kind": "review", "scenarios": [SCENARIO, SCENARIO_2], "clean": True, "inputsCommitted": True}
+    st["workflow"]["result"] = {"rows": rows, "checks": lists["checks"],
+                                "meta": {"kind": "review", "harnessVersion": 2, "complete": True,
+                                         "promptHashes": {s["label"]: sha(s["prompt"]) for s in specs},
+                                         "inputDigests": copy.deepcopy(digests), "build": copy.deepcopy(build_record)}}
+    st["build"] = {
+        "kind": "review",
+        "scriptSha256": sha(REVIEW_SCRIPT),
+        "policySha256": POLICY_SHA,
+        "build": build_record,
+        "inputDigests": digests,
+        "preflightPromptSha256": sha(specs[0]["prompt"]),
+    }
+    for role, k in KITS.items():
+        st["build"][k["hashes"]] = {s["label"]: sha(s["prompt"]) for s in specs if s["role"] == role}
+        st["build"][k["schemas"]] = {scen: k["schema"](scen) for scen in (SCENARIO, SCENARIO_2)}
+        st["build"][k["keys"]] = sorted(chk.review_row_key(r) for r in lists[k["list"]])
+    st["answers"] = {s["id"]: copy.deepcopy(s["answer"]) for s in specs}
+    return st
+
+
 def write_fixture(root, st):
     session = root / "session"
     build = root / "build"
@@ -175,6 +337,19 @@ def write_fixture(root, st):
     wf = session / "subagents" / "workflows" / "wf_fixture"
     wf.mkdir(parents=True)
     build.mkdir()
+    if st.get("rows_follow_returns"):
+        # A review script builds each row from what its agent returned, so a review fixture's rows follow the
+        # journal's returns. A defect that edits the rows themselves does so afterwards, through row_edits.
+        for role, k in KITS.items():
+            by_key = {(s["scenario"], s["seat"]): s["id"] for s in st["specs"] if s.get("role") == role}
+            listed = st["workflow"]["result"].get(k["list"])
+            for r in listed if isinstance(listed, list) else []:
+                aid = by_key.get((r.get("scenario"), r.get("seat"))) if isinstance(r, dict) else None
+                if aid is not None and "answer" in r:
+                    r["answer"] = copy.deepcopy(st["answers"][aid])
+        # A row defect lands on the list of the role the fixture puts on a002 to a005.
+        for edit in st.get("row_edits", []):
+            edit(st["workflow"]["result"][kit(st)["list"]])
     if not st["no_workflow"]:
         (session / "workflows" / "wf_fixture.json").write_text(json.dumps(st["workflow"]), encoding="utf-8")
     for i in range(st["extra_workflows"]):
@@ -196,7 +371,14 @@ def write_fixture(root, st):
     for s in st["specs"]:
         if s["id"] in st["no_transcript"]:
             continue
-        (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in st["records"][s["id"]]) + "\n", encoding="utf-8")
+        out_recs = st["records"][s["id"]]
+        if st.get("rows_follow_returns"):
+            # The runtime stamps every record with its agent's id, and every record but a wire request's with an id of
+            # its own, as smoke-3's are. A record that already carries either keeps it, so a defect can plant another.
+            out_recs = [dict({"agentId": s["id"]} if str(r.get("type", "")).startswith("api-request") else
+                             {"agentId": s["id"], "uuid": "u-%s-%d" % (s["id"], i)}, **r) if isinstance(r, dict) else r
+                        for i, r in enumerate(out_recs)]
+        (wf / ("agent-" + s["id"] + ".jsonl")).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in out_recs) + "\n", encoding="utf-8")
         (wf / ("agent-" + s["id"] + ".meta.json")).write_text(json.dumps(st["meta"][s["id"]]), encoding="utf-8")
     if st["outside_agent"]:
         (session / "subagents" / "agent-zzz.jsonl").write_text(json.dumps({"type": "user", "message": {"content": "x"}}) + "\n", encoding="utf-8")
@@ -206,6 +388,8 @@ def write_fixture(root, st):
     result = copy.deepcopy(st["workflow"]["result"])
     if st["raw"] == "edited":
         result["rows"][0]["overall"] = 5
+    for edit in st.get("raw_edits", []):
+        edit(result)
     raw.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     return session, build, raw
 
@@ -874,6 +1058,525 @@ CASES = [
 ]
 
 
+# ----- the review run, docs/internal/eval-blind-review-plan.md -----
+
+def eval_reviewer_role(st):
+    # A reviewer belongs to a review run only. On an eval roster it is no role at all.
+    st["roster"] = [dict(e, role="reviewer") if e["label"] == AGENT_SPECS[4]["label"] else e for e in st["roster"]]
+
+
+def eval_checker_role(st):
+    # A checker, like a reviewer, belongs to a review run only.
+    st["roster"] = [dict(e, role="checker") if e["label"] == AGENT_SPECS[4]["label"] else e for e in st["roster"]]
+
+
+def eval_meta_kind(st):
+    # An eval script returns no kind; a run that reports one is not the script its build made.
+    st["workflow"]["result"]["meta"]["kind"] = "review"
+
+
+def review_stranger(st):
+    st["roster"] = [r for r in st["roster"] if r["label"] != spec_of(st, "a004")["label"]]
+
+
+def review_unfamilied(st):
+    # Seat 3 requested on a model with no family, with its label, row and hashes consistent, so only the models rule
+    # can catch it. The agent answers from an Opus model, as in the eval version of this defect. Seat 3 moves in both
+    # roles, because a seat is one model across both, and the roster rule would otherwise catch it first.
+    specs = [dict(KITS[s["role"]]["spec"](s["id"], 3, "fable", s["scenario"]), resp="claude-opus-5-5") if s.get("seat") == 3 else s
+             for s in st["specs"]]
+    fresh = review_state(specs, st["focus"])
+    st.clear()
+    st.update(fresh)
+
+
+def review_prompt_miswired(st):
+    # A reviewer sent the other scenario's prompt, with its hash reported faithfully: only the build's hash catches it.
+    set_task(st, "a002", kit(st)["prompt"](SCENARIO_2))
+
+
+def review_meta_no_kind(st):
+    del st["workflow"]["result"]["meta"]["kind"]
+
+
+def review_rows_eval_keyed(st):
+    # Rows that carry no seat: their keys cannot be the scenario|seat keys the build expects.
+    for r in st["workflow"]["result"][kit(st)["list"]]:
+        r.pop("seat")
+
+
+def review_writer_role(st):
+    # A writer belongs to an eval run only. On a review roster it is no role at all.
+    st["roster"] = [dict(e, role="writer") if e["label"] == spec_of(st, "a002")["label"] else e for e in st["roster"]]
+
+
+def review_schema_other(st):
+    # The second scenario's reviewer offered the first scenario's answer schema, in its snapshot and on the wire. The
+    # group comparison sets the schema aside, so only the pin to its own scenario's schema catches it.
+    for r in st["records"]["a004"]:
+        for t in (r.get("attachment") or {}).get("tools") or (r.get("shape") or {}).get("tools") or []:
+            if t.get("name") == "StructuredOutput":
+                (t["schema"] if "schema" in t else t)["input_schema"] = kit(st)["schema"](SCENARIO)
+
+
+def review_no_schema_recorded(st):
+    del st["build"][kit(st)["schemas"]]
+
+
+def review_votes_swapped(st):
+    # Seats 1 and 2 on one scenario trade answers. Every row key stays right.
+    def edit(rows):
+        a, b = [r for r in rows if r["scenario"] == SCENARIO and r["seat"] in (1, 2)]
+        a["answer"], b["answer"] = b["answer"], a["answer"]
+    st["row_edits"] = [edit]
+
+
+def review_vote_copied(st):
+    # Seat 1's answer is copied into seat 2's row, which makes a majority out of one vote. Every row key stays right.
+    def edit(rows):
+        one = [r for r in rows if r["scenario"] == SCENARIO and r["seat"] == 1][0]
+        two = [r for r in rows if r["scenario"] == SCENARIO and r["seat"] == 2][0]
+        two["answer"] = copy.deepcopy(one["answer"])
+    st["row_edits"] = [edit]
+
+
+def review_row_extra_field(st):
+    st["row_edits"] = [lambda rows: rows[0].__setitem__("note", "set aside")]
+
+
+def review_seat_two_models(st):
+    # Seat 1 is Sonnet on one scenario and Opus on the other, with every label, model and hash consistent.
+    specs = [kit(st)["spec"]("a004", 1, "opus", SCENARIO_2) if s["id"] == "a004" else s for s in st["specs"]]
+    fresh = review_state(specs, st["focus"])
+    st.clear()
+    st.update(fresh)
+
+
+# Codex's second review, on the code, found each of the next eight passing every rule.
+def review_copied_transcript(st):
+    # Seat 2's transcript is a copy of seat 1's, and its return and row hold seat 1's answer. One vote counts twice,
+    # and every key, prompt and model still matches. The copied records still carry seat 1's agent id.
+    st["records"]["a003"] = copy.deepcopy(st["records"]["a002"])
+    st["answers"]["a003"] = copy.deepcopy(st["answers"]["a002"])
+
+
+def review_copied_renamed(st):
+    # The same copy with every agent id rewritten, so only the records' own ids show it: they repeat across transcripts.
+    for i, r in enumerate(st["records"]["a002"]):
+        r["uuid"] = "u-a002-%d" % i
+    st["records"]["a003"] = [dict(copy.deepcopy(r), agentId="a003") for r in st["records"]["a002"]]
+    st["answers"]["a003"] = copy.deepcopy(st["answers"]["a002"])
+
+
+def review_labels_crossed(st):
+    # The journal starts seats 1 and 2 under each other's labels and their rows follow. The transcripts' own
+    # descriptions still name the seats they ran.
+    one, two = [s for s in st["specs"] if s["id"] in ("a002", "a003")]
+    one["label"], two["label"] = two["label"], one["label"]
+    review_votes_swapped(st)
+
+
+def review_row_without_reviewer(st):
+    # Seat 2 never ran and the roster no longer lists it, but the build still expects its row, which holds seat 1's
+    # answer.
+    st["roster"] = [e for e in st["roster"] if e["label"] != spec_of(st, "a003")["label"]]
+    st["unstarted"].add("a003")
+    st["no_transcript"].add("a003")
+    review_vote_copied(st)
+
+
+def review_text_seat(st):
+    # A seat recorded as the text "1" in the roster and the row alike, so every label and row key still reads the same.
+    st["roster"][1]["seat"] = "1"
+    st["row_edits"] = [lambda rows: rows[0].update(seat="1")]
+
+
+def review_settled_number(st):
+    # A row's settled flag is the number 1 where its reviewer returned true. Python's == holds the two equal. On a
+    # checker, the flag is its fully flag.
+    k = kit(st)
+    st["row_edits"] = [lambda rows: rows[0]["answer"][k["items"]][0].update({k["flag"]: 1})]
+
+
+def review_wire_schema_dropped(st):
+    # One reviewer's wire request offers the answer tool with no schema. Its snapshot still records the right one.
+    st["records"]["a002"][SHAPE]["shape"]["tools"][0].pop("input_schema")
+
+
+def review_schema_number_as_bool(st):
+    st["records"]["a002"][SHAPE]["shape"]["tools"][0]["input_schema"]["properties"][kit(st)["items"]]["minItems"] = True
+
+
+def review_wire_order_differs(st):
+    # Every reviewer gets two wire requests whose answer tool reads "Form A" in one and "Form B" in the other, and one
+    # reviewer gets them in the other order, so its last request before answering differs from its peers'.
+    for s in st["specs"]:
+        if s["role"] != st["focus"]:
+            continue
+        recs = st["records"][s["id"]]
+        first = recs[SHAPE]
+        second = copy.deepcopy(first)
+        first["shape"]["tools"][0]["description"] = "Form A"
+        second["shape"]["tools"][0]["description"] = "Form B"
+        recs[SHAPE:SHAPE + 1] = [second, first] if s["id"] == "a002" else [first, second]
+
+
+# Codex's third review, on the fixes at abba3159, found each of the next nine passing every rule. The first three copy
+# seat 1's accepted call and recorded answer into seat 2's transcript and rename what a copy would otherwise show.
+# Each fails on the one field left unrenamed, so a copier who renames every field still passes: these raise the cost
+# of a copy and do not stop one, which plan section 10 records.
+def copy_answer(st, uuid, call_id, message_id):
+    for pos in (ANSWER, SO_ATT):
+        r = copy.deepcopy(st["records"]["a002"][pos])
+        r["agentId"] = "a003"
+        r["uuid"] = uuid(pos)
+        if pos == ANSWER:
+            r["message"]["id"] = message_id
+            r["message"]["content"][0]["id"] = call_id
+        else:
+            r["attachment"]["toolUseID"] = call_id
+        st["records"]["a003"][pos] = r
+    st["records"]["a003"][SO_RESULT]["message"]["content"][0]["tool_use_id"] = call_id
+    st["answers"]["a003"] = copy.deepcopy(st["answers"]["a002"])
+
+
+def review_copied_no_uuid(st):
+    copy_answer(st, lambda pos: None, "t-a003", "m-a003")
+
+
+def review_copied_call_id(st):
+    copy_answer(st, lambda pos: "u-fresh-%d" % pos, "t-a002", "m-a003")
+
+
+def review_copied_response_id(st):
+    copy_answer(st, lambda pos: "u-fresh-%d" % pos, "t-a003", "m-a002")
+
+
+def review_wire_bare_names(st):
+    # Every reviewer's wire request offers the answer tool by name alone. The snapshots still hold the right schema.
+    for s in st["specs"]:
+        if s["role"] == st["focus"]:
+            st["records"][s["id"]][SHAPE]["shape"]["tools"] = ["StructuredOutput"]
+
+
+def review_wire_description_differs(st):
+    # Every reviewer's wire request describes the answer tool otherwise than its snapshot does, so the group compares
+    # alike while each reviewer read two instructions.
+    for s in st["specs"]:
+        if s["role"] == st["focus"]:
+            st["records"][s["id"]][SHAPE]["shape"]["tools"][0]["description"] = "Form A"
+
+
+def review_digests_rewritten(st):
+    # The run's result names another digest for a scenario than its build embedded. The raw file follows the result.
+    st["workflow"]["result"]["meta"]["inputDigests"]["evals/scenarios/%s.md" % SCENARIO] = sha("another scenario")
+
+
+def review_build_record_rewritten(st):
+    st["workflow"]["result"]["meta"]["build"]["scenarios"] = [SCENARIO]
+
+
+def review_attachment_number_flag(st):
+    # The recorded answer holds the number 1 where the call it records held true.
+    k = kit(st)
+    st["records"]["a002"][SO_ATT]["attachment"]["data"][k["items"]][0][k["flag"]] = 1
+
+
+def review_raw_number_flag(st):
+    # Only the raw file the launcher wrote holds the number 1 where the run returned true.
+    k = kit(st)
+    st["raw_edits"] = [lambda result: result[k["list"]][0]["answer"][k["items"]][0].update({k["flag"]: 1})]
+
+
+def review_envelope_user_text(st):
+    # Codex R4: a record whose outer type is assistant and whose message is the user's, carrying another seat's
+    # answer, placed before the call. Read by its type alone it is the agent's own prose; read as a message, the agent
+    # received it. Every record of smoke-2's and smoke-3's 22 transcripts has a message role equal to its type.
+    recs(st, "a002").insert(ANSWER, {"type": "assistant", "message": {"role": "user", "content": [{"type": "text", "text": "Grounded in the brief, by seat 2."}]}})
+
+
+def review_call_role_user(st):
+    # Codex R4: the accepted call recorded under an assistant envelope with a user message role.
+    recs(st, "a002")[ANSWER]["message"]["role"] = "user"
+
+
+def review_task_after_answer(st):
+    # Codex R4: the agent's one task record moved after its accepted call, recorded answer and acknowledgement, ids and
+    # contents kept. The vote then came before the task it answers. In every smoke-2 and smoke-3 transcript the task
+    # comes before the agent's first response.
+    r = recs(st, "a002")
+    r.append(r.pop(TASKREC))
+
+
+def review_ack_before_task(st):
+    # Codex R5: the accepted call's acknowledgement moved before the task, ids and text kept. The check tied a result to
+    # its call by id alone, so a vote stood on a transcript whose call was answered before the agent was given its task.
+    # In every smoke-2 and smoke-3 transcript each tool result comes after its call.
+    r = recs(st, "a002")
+    r.insert(TASKREC, r.pop(SO_RESULT))
+
+
+def review_wire_before_task(st):
+    # Codex R5: the wire request moved before the task. A request recorded before the task did not carry it. In every
+    # smoke-2 and smoke-3 transcript the task comes before every wire request.
+    r = recs(st, "a002")
+    r.insert(TASKREC, r.pop(SHAPE))
+
+
+def review_message_on_attachment(st):
+    # Codex R5: another seat's answer as a top-level message on a date attachment, a record type no rule reads as a
+    # message. No attachment, wire request or wire shape in smoke-2 or smoke-3 carries a message field.
+    recs(st, "a002")[DATE]["message"] = {"role": "user", "content": [{"type": "text", "text": "Grounded in the brief, by seat 2."}]}
+
+
+def review_message_on_wire_shape(st):
+    # Codex R5: the same message on the wire request's shape record.
+    recs(st, "a002")[SHAPE]["message"] = {"role": "user", "content": [{"type": "text", "text": "Grounded in the brief, by seat 2."}]}
+
+
+CASES += [
+    ("roster", "a reviewer on an eval roster", eval_reviewer_role),
+    ("roster", "a checker on an eval roster", eval_checker_role),
+    ("result", "an eval run that reports a kind", eval_meta_kind),
+]
+
+# Every eval defect runs against the review fixture too, except seven. Two name an eval label, so on the review
+# fixture they change nothing or only half apply, and review versions replace them below. Two fail the tools rule as
+# well as the system-prompt rule on a reviewer, rightly, and review_special_cases holds each to both: emptying a wire
+# request withholds the structured return, and deleting a snapshot drops the tool definitions it recorded, which a
+# reviewer's peers still have. (A writer is offered no tools, so the eval fixture's snapshot and wire definitions hash
+# alike and the drop shows nothing.) The last three test an eval run's own kind and roles.
+REVIEW_REPLACED = (stranger, unfamilied_model, empty_wire_request, system_prompt_missing, eval_reviewer_role, eval_checker_role,
+                   eval_meta_kind)
+REVIEW_CASES = [c for c in CASES if c[2] not in REVIEW_REPLACED] + [
+    ("roster", "a reviewer the roster does not hold", review_stranger),
+    ("models", "a reviewer requested on a model with no family", review_unfamilied),
+    ("prompt", "a reviewer sent another scenario's prompt, reported faithfully", review_prompt_miswired),
+    ("result", "a review run that does not report its kind", review_meta_no_kind),
+    ("result", "review rows that carry no seat", review_rows_eval_keyed),
+    ("roster", "a writer on a review roster", review_writer_role),
+    ("tools", "a reviewer offered another scenario's answer schema", review_schema_other),
+    ("tools", "a review build that records no answer schemas", review_no_schema_recorded),
+    ("result", "two seats' answers swapped between their rows", review_votes_swapped),
+    ("result", "one seat's answer copied into another seat's row", review_vote_copied),
+    ("result", "a review row with a field beyond the four", review_row_extra_field),
+    ("roster", "one seat held by two models across scenarios", review_seat_two_models),
+    ("roster", "seat 2's transcript copied from seat 1's, so one vote counts twice", review_copied_transcript),
+    ("roster", "a copied transcript whose agent ids were rewritten", review_copied_renamed),
+    ("roster", "two seats started under each other's labels, with their rows following", review_labels_crossed),
+    ("roster", "a row whose reviewer the roster no longer lists and never ran", review_row_without_reviewer),
+    ("roster", "a seat recorded as text in the roster and the row alike", review_text_seat),
+    ("result", "a row whose settled flag is the number 1 where its reviewer returned true", review_settled_number),
+    ("tools", "a wire request offering the answer tool with no schema", review_wire_schema_dropped),
+    ("tools", "an answer schema with a number changed to true", review_schema_number_as_bool),
+    ("tools", "a reviewer whose wire requests offer differing tool definitions", review_wire_order_differs),
+    ("roster", "a copied answer whose records carry no record id", review_copied_no_uuid),
+    ("roster", "a copied answer that keeps the other seat's call id", review_copied_call_id),
+    ("roster", "a copied answer that keeps the other seat's response id", review_copied_response_id),
+    ("tools", "every reviewer's wire request offering the answer tool by name alone", review_wire_bare_names),
+    ("tools", "every reviewer's wire request describing the answer tool otherwise than its snapshot", review_wire_description_differs),
+    ("result", "a result naming other input digests than its build embedded", review_digests_rewritten),
+    ("result", "a result naming another build record than its build embedded", review_build_record_rewritten),
+    ("tools", "a recorded answer holding the number 1 where its call held true", review_attachment_number_flag),
+    ("result", "a raw file holding the number 1 where the run returned true", review_raw_number_flag),
+    ("extra-messages", "an assistant record whose message is the user's, carrying another seat's answer", review_envelope_user_text),
+    ("extra-messages", "an accepted call recorded with a user message role", review_call_role_user),
+    ("prompt", "a task record moved after the answer it should have come before", review_task_after_answer),
+    ("tools", "an accepted call's acknowledgement moved before the task", review_ack_before_task),
+    ("prompt", "a wire request moved before the task", review_wire_before_task),
+    ("extra-messages", "a date attachment carrying another seat's answer as a message", review_message_on_attachment),
+    ("extra-messages", "a wire request's shape carrying another seat's answer as a message", review_message_on_wire_shape),
+]
+
+
+def review_defect(fn):
+    st = review_state()
+    fn(st)
+    return st
+
+
+def check_defect(fn):
+    """A review defect made on a checker (plan section 3.7, R-16): this fixture puts the checkers on a002 to a005,
+    where every defect lands, and the reviewers on a006 to a009."""
+    st = review_state(focus="checker")
+    fn(st)
+    return st
+
+
+# Formats the smoke run has yet to confirm under -p. An eval run records each while the policy is provisional and fails
+# it once final; a review run fails each under either policy. a004 is a judge in the eval fixture and a reviewer in the
+# review fixture, and both return a structured answer.
+FORMATS = [
+    ("parent", "a notification that is only the opening tag", lambda s: s["parent"][4]["message"].__setitem__("content", "<task-notification>")),
+    ("parent", "a notification for another task", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
+    ("parent", "a notification with a second, conflicting status", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status>failed</status>\n<summary>"))),
+    # Added after the fifth review. Under a final policy at f829f1ab, the three status cases passed, the frame
+    # opened twice failed (it pins the frame tag in the count), and the null-text acknowledgement crashed.
+    ("parent", "a notification with a second status spelled with a space", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status >failed</status>\n<summary>"))),
+    ("parent", "a notification with an extra closing status tag", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("</summary>", "</summary>\n</status>"))),
+    ("parent", "a notification with an extra opening status tag spelled with a space", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status >\n<summary>"))),
+    ("parent", "a notification that opens its frame twice", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<task-notification><summary>"))),
+    ("tools", "a structured return acknowledged by a text block whose text is null", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", [{"type": "text", "text": None}])),
+    ("parent", "a Workflow result with no task id", lambda s: s["parent"][2]["message"]["content"][0].__setitem__("content", "Workflow launched in background.")),
+    ("tools", "a structured return acknowledged with other text", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", "ok")),
+]
+REVIEW_FORMATS = FORMATS
+
+
+def review_special_cases(check):
+    """R-8 and R-9 of the review plan: what a review build changes in the check, beyond the single defects."""
+    # A review build is judged as final under a provisional policy, and says so; the policy's own flag is reported.
+    rep, facts = run(review_state(), with_facts=True)
+    out = chk.payload(rep, facts)
+    check(rep.ok() and facts.get("judgedFinal") is True and out.get("kind") == "review" and out.get("policyProvisional") is True,
+          "the clean review fixture passes under a provisional policy, judged as final, and its report names its kind",
+          "the clean review fixture: ok %s, judgedFinal %s, kind %s, policyProvisional %s" % (rep.ok(), facts.get("judgedFinal"), out.get("kind"), out.get("policyProvisional")))
+    rep, facts = run(clean_state(), with_facts=True)
+    out = chk.payload(rep, facts)
+    check("kind" not in out and "kind" not in facts and "judgedFinal" not in facts,
+          "an eval report carries no kind and no judged-final fact, so existing reports keep their keys",
+          "an eval report carries %s" % sorted(k for k in ("kind",) if k in out))
+    rep = run(review_state(), launch=FINAL)
+    check(rep.ok(), "the clean review fixture passes under a final policy too",
+          "the clean review fixture under a final policy: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
+
+    # R-9: each format a provisional policy records for an eval run fails a review run under the same policy.
+    other_head = TASK_HEAD.replace("carries no user authority", "carries no authority of the user")
+    head_defect = ("prompt", "a different task-frame header",
+                   lambda s: [r[TASKREC]["message"].__setitem__("content", other_head + "\n" + indent(x["prompt"]))
+                              for x in s["specs"] for r in [s["records"][x["id"]]]])
+    for rule, desc, fn in [head_defect] + REVIEW_FORMATS:
+        rep_eval = run(defect(fn))
+        rep_review = run(review_defect(fn))
+        others = sorted(k for k, v in rep_review.status.items() if v != "PASS" and k != rule)
+        check(rep_eval.ok() and rep_review.status[rule] == "FAIL" and not others,
+              "%s is recorded in an eval run and fails %s in a review run, under one provisional policy" % (desc, rule),
+              "%s: eval ok %s; review %s, others failing %s" % (desc, rep_eval.ok(), rep_review.status[rule], others))
+
+    # A build that names a kind the check does not know is not checked as either kind: args-and-script fails.
+    rep = run(review_defect(lambda s: s["build"].__setitem__("kind", "audit")))
+    check(rep.status["args-and-script"] == "FAIL", "a build naming an unknown run kind fails args-and-script",
+          "an unknown run kind: args-and-script %s" % rep.status["args-and-script"])
+
+    # The two eval defects that trip a second rule on a reviewer trip exactly those two.
+    for desc, fn in (("an emptied wire request", empty_wire_request), ("no recorded system prompt", system_prompt_missing)):
+        rep = run(review_defect(fn))
+        failing = sorted(k for k, v in rep.status.items() if v != "PASS")
+        check(failing == ["system-prompt", "tools"], "%s on a reviewer fails the system-prompt and tools rules" % desc,
+              "%s on a reviewer: failing %s" % (desc, failing))
+
+    # A review build stripped of its kind is checked as an eval run, and fails: a reviewer is no role there, the
+    # build records no eval prompts, and the run reports a kind its build does not name.
+    rep = run(review_defect(lambda s: s["build"].pop("kind")))
+    failing = sorted(k for k, v in rep.status.items() if v != "PASS")
+    check(not rep.ok() and {"roster", "prompt", "result"} <= set(failing),
+          "a review build stripped of its kind fails as an eval run", "a kind-stripped review build: failing %s" % failing)
+
+    # A roster entry whose seat its label does not carry fails the roster rule, whatever else it trips.
+    rep = run(review_defect(lambda s: s["roster"].__setitem__(1, dict(s["roster"][1], seat=3))))
+    check(rep.status["roster"] == "FAIL", "a reviewer whose label names another seat fails the roster rule",
+          "a label that names another seat: roster %s" % rep.status["roster"])
+
+    # The pin compares each answer schema the reviewers were offered, so the two scenarios' schemas differ and the
+    # tool-definition groups still pass: the clean fixture above is the proof that set-aside works.
+    check(review_schema(1) != review_schema(2), "the review fixture's two scenarios have different answer schemas",
+          "the review fixture's answer schemas are equal, so it cannot show the group comparison sets them aside")
+
+    # Codex's second review: the label shapes a legacy check shows had gained the reviewer's, so a legacy report
+    # printed a review-shaped label that it hid before review runs existed. A legacy run is always an eval run.
+    st = clean_state()
+    st["specs"][1]["label"] = "review1/sonnet:" + SCENARIO
+    rep, facts = run(st, legacy=True, with_facts=True)
+    check("review1/sonnet:" + SCENARIO not in json.dumps(chk.payload(rep, facts)),
+          "a legacy report hides a review-shaped label, as it did before review runs existed",
+          "a legacy report prints a review-shaped label")
+
+    # Codex's third review: an honest run must not fail for how a number is spelled. JavaScript reads 1 and 1.0 as one
+    # number, so the check does too, while true stays apart from 1 (the single defects above hold that).
+    def call_number_spelled(s):
+        s["records"]["a002"][ANSWER]["message"]["content"][0]["input"]["questions"][0]["n"] = 1.0
+
+    def wire_number_spelled(s):
+        s["records"]["a002"][SHAPE]["shape"]["tools"][0]["input_schema"]["properties"]["questions"]["minItems"] = 1.0
+
+    for desc, fn in (("a question number spelled 1.0 in the accepted call", call_number_spelled),
+                     ("a schema bound spelled 1.0 on the wire", wire_number_spelled)):
+        rep = run(review_defect(fn))
+        check(rep.ok(), "%s passes, as JavaScript reads the same number" % desc,
+              "%s: failing %s" % (desc, sorted(k for k, v in rep.status.items() if v != "PASS")))
+    check(chk.same(1, 1.0) and not chk.same(1, True) and not chk.same(0, False) and not chk.same(1.5, 1),
+          "same() holds 1 equal to 1.0 and apart from true, and 1.5 apart from 1",
+          "same() compares numbers and flags wrongly")
+
+
+def checker_offered_reviewer_schema(st):
+    # A checker offered its scenario's reviewer schema in its snapshot and on the wire, so its offered tools compare
+    # alike with its peers' once the schema is set aside. Only the pin to its own scenario's checker schema catches it.
+    for r in st["records"]["a002"]:
+        for t in (r.get("attachment") or {}).get("tools") or (r.get("shape") or {}).get("tools") or []:
+            if t.get("name") == "StructuredOutput":
+                (t["schema"] if "schema" in t else t)["input_schema"] = review_schema(REVIEW_FACTS[SCENARIO])
+
+
+def checker_row_in_rows(st):
+    # One checker's row is put in the reviewers' list. The two lists share scenario|seat keys, so one list would give
+    # two rows one key.
+    def edit(checks):
+        st["workflow"]["result"]["rows"].append(checks.pop(0))
+    st["row_edits"] = [edit]
+
+
+def seat_across_roles(st):
+    # Seat 1 is Opus as a checker on both scenarios and Sonnet as a reviewer, with every label, model and hash
+    # consistent. Each role alone holds seat 1 to one model, so only a comparison across both roles catches it.
+    specs = [check_spec(s["id"], 1, "opus", s["scenario"]) if s["role"] == "checker" and s["seat"] == 1 else s for s in st["specs"]]
+    fresh = review_state(specs, st["focus"])
+    st.clear()
+    st.update(fresh)
+
+
+def check_special_cases(check):
+    """R-16 of the review plan: a checker is held as a reviewer is, through one table, and in a list of its own."""
+    for focus in ("reviewer", "checker"):
+        st = review_state(focus=focus)
+        roles = sorted(s["role"] for s in st["specs"])
+        rep = run(st)
+        check(rep.ok() and roles == ["checker"] * 4 + ["preflight"] + ["reviewer"] * 4,
+              "the clean review fixture with the %ss on the defect seats holds both roles and passes every rule" % focus,
+              "the clean review fixture with the %ss on the defect seats: roles %s, failing %s"
+              % (focus, roles, {k: rep.details[k][:2] for k, v in rep.status.items() if v != "PASS"}))
+    check(check_schema(1) != check_schema(2) and check_schema(1) != review_schema(1),
+          "the review fixture's checker schemas differ by scenario and from the reviewers'",
+          "the review fixture's checker schemas cannot show a schema offered to the wrong scenario or role")
+    cross = [
+        ("tools", "a checker offered its scenario's reviewer schema", checker_offered_reviewer_schema),
+        ("result", "a checker's row in the reviewers' list", checker_row_in_rows),
+        ("result", "a run with no list of checks", lambda s: s["workflow"]["result"].pop("checks")),
+        ("result", "a run whose checks are not a list", lambda s: s["workflow"]["result"].__setitem__("checks", {})),
+        ("prompt", "a checker sent its scenario's reviewer prompt, reported faithfully", lambda s: set_task(s, "a002", review_prompt(SCENARIO))),
+        ("prompt", "a review build that records no checker prompts", lambda s: s["build"].pop("checkerPromptHashes")),
+        ("result", "a review build that records no expected checks", lambda s: s["build"].pop("expectedCheckKeys")),
+        ("roster", "seat 1 held by Opus as a checker and Sonnet as a reviewer", seat_across_roles),
+    ]
+    for rule, desc, fn in cross:
+        rep = run(check_defect(fn))
+        failing = sorted(k for k, v in rep.status.items() if v != "PASS")
+        check(failing == [rule], "%s fails exactly %s" % (desc, rule),
+              "%s: failing %s, %s" % (desc, failing, {k: rep.details[k][:2] for k in failing}))
+    # The formats a review run fails under either policy, and the two eval defects that trip a second rule on a
+    # reviewer, made on a checker.
+    for rule, desc, fn in REVIEW_FORMATS:
+        rep = run(check_defect(fn))
+        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != rule)
+        check(rep.status[rule] == "FAIL" and not others, "%s fails %s on a checker" % (desc, rule),
+              "%s on a checker: %s, others failing %s" % (desc, rep.status[rule], others))
+    for desc, fn in (("an emptied wire request", empty_wire_request), ("no recorded system prompt", system_prompt_missing)):
+        rep = run(check_defect(fn))
+        failing = sorted(k for k, v in rep.status.items() if v != "PASS")
+        check(failing == ["system-prompt", "tools"], "%s on a checker fails the system-prompt and tools rules" % desc,
+              "%s on a checker: failing %s" % (desc, failing))
+
+
 def no_agents(st):
     st["specs"] = []
     st["roster"] = []
@@ -1136,21 +1839,7 @@ def special_cases():
           "an identical wire request recorded twice fails: %s" % {k: v for k, v in rep.status.items() if v != "PASS"})
 
     # Formats the smoke run has yet to confirm under -p: recorded while provisional, failed once final.
-    formats = [
-        ("parent", "a notification that is only the opening tag", lambda s: s["parent"][4]["message"].__setitem__("content", "<task-notification>")),
-        ("parent", "a notification for another task", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("tk1", "tk9"))),
-        ("parent", "a notification with a second, conflicting status", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status>failed</status>\n<summary>"))),
-        # Added after the fifth review. Under a final policy at f829f1ab, the three status cases passed, the frame
-        # opened twice failed (it pins the frame tag in the count), and the null-text acknowledgement crashed.
-        ("parent", "a notification with a second status spelled with a space", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status >failed</status>\n<summary>"))),
-        ("parent", "a notification with an extra closing status tag", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("</summary>", "</summary>\n</status>"))),
-        ("parent", "a notification with an extra opening status tag spelled with a space", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<status >\n<summary>"))),
-        ("parent", "a notification that opens its frame twice", lambda s: s["parent"][4]["message"].__setitem__("content", NOTICE.replace("<summary>", "<task-notification><summary>"))),
-        ("tools", "a structured return acknowledged by a text block whose text is null", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", [{"type": "text", "text": None}])),
-        ("parent", "a Workflow result with no task id", lambda s: s["parent"][2]["message"]["content"][0].__setitem__("content", "Workflow launched in background.")),
-        ("tools", "a structured return acknowledged with other text", lambda s: s["records"]["a004"][SO_RESULT]["message"]["content"][0].__setitem__("content", "ok")),
-    ]
-    for rule, desc, fn in formats:
+    for rule, desc, fn in FORMATS:
         st = defect(fn)
         rep, facts = run(st, with_facts=True)
         rep_final = run(st, launch=FINAL)
@@ -1228,11 +1917,53 @@ def main():
     if untested:
         failures += 1
         print("  FAIL  rules with no defect fixture: %s" % untested)
+
+    # The review run: its own clean fixture, its special cases, and every single defect again on review records.
+    def check(ok, good, bad):
+        nonlocal failures
+        if ok:
+            print("  ok    " + good)
+        else:
+            failures += 1
+            print("  FAIL  " + bad)
+    review_special_cases(check)
+    for rule, desc, fn in REVIEW_CASES:
+        rep = run(review_defect(fn))
+        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != rule)
+        if rep.status[rule] == "FAIL" and not others and not rep.ok():
+            print("  ok    review %-16s fails on %s" % (rule, desc))
+        else:
+            failures += 1
+            print("  FAIL  review %-16s did not fail cleanly on %s: %s, others failing %s" % (rule, desc, rep.status[rule], others))
+            for k in [rule] + others:
+                for line in rep.details[k][:3]:
+                    print("        %s: %s" % (k, line))
+    untested = sorted({k for k, _ in chk.RULES} - {rule for rule, _, _ in REVIEW_CASES})
+    if untested:
+        failures += 1
+        print("  FAIL  rules with no review defect fixture: %s" % untested)
+
+    # The key check (plan section 3.7, R-16): its special cases, and every review defect again, made on a checker.
+    check_special_cases(check)
+    for rule, desc, fn in REVIEW_CASES:
+        rep = run(check_defect(fn))
+        others = sorted(k for k, v in rep.status.items() if v != "PASS" and k != rule)
+        if rep.status[rule] == "FAIL" and not others and not rep.ok():
+            print("  ok    checker %-16s fails on %s" % (rule, desc))
+        else:
+            failures += 1
+            print("  FAIL  checker %-16s did not fail cleanly on %s: %s, others failing %s" % (rule, desc, rep.status[rule], others))
+            for k in [rule] + others:
+                for line in rep.details[k][:3]:
+                    print("        %s: %s" % (k, line))
     print()
     if failures:
         print("FAIL  %d self-test case(s) failed" % failures)
         return 1
-    print("OK  the clean fixture passes, the special cases hold, and each of %d single defects fails exactly its rule" % len(CASES))
+    total = len(CASES) + 2 * len(REVIEW_CASES)
+    print("OK  the clean fixtures pass, the special cases hold, and each of %d single defects fails exactly its rule, "
+          "%d of them on an eval run, %d on a review run's reviewers and %d on its checkers"
+          % (total, len(CASES), len(REVIEW_CASES), len(REVIEW_CASES)))
     return 0
 
 
