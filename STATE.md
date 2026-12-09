@@ -1024,12 +1024,14 @@ until WP-61 lands.
 
 ## The claim, and what it is currently worth
 
-The front door states an aim: a **governed, agent-native reference implementation**. As of today: *(Changed 2026-12-08: this sentence read "The front door claims a governed, best-in-class, agent-native reference implementation". That day the README dropped "best-in-class" and "reach for first", which asserted what no evaluation has shown, and now states the rest as an aim.)*
+The front door states an aim: a **governed, agent-native reference implementation**. As of today:
 
 - **Earned:** researched, dual-reader, nesting-disciplined, provenance-stamped content that the named competitors (curated awesome-lists) do not attempt.
 - **Now true, as of M0:** licensed, decision-recorded, CI-enforced (the gate runs on every push and PR, and branch protection requires it before merge), and living at an address that describes it (`templates/`, not `_local/templates/`).
 - **Still on credit:** "reference implementation", for a library that covers a minority of its own catalog. Efficacy has been measured rather than argued since 2026-08-08. Every run but one has returned **VOID**, and the one valid run (2026-09-03, two scenarios of `prd`) found no difference in what a reader could answer ([`evals/results/`](evals/results/)). That is a weaker position than "unmeasured", not a stronger one.
 - **Newly earned, and narrower than it sounds:** "agent-native". [`manifest.json`](manifest.json) is the deterministic selection surface (2026-07-17), and the skill installs: `npx skills add product-on-purpose/product-lifecycle-templates` was run for the first time on 2026-08-08 and rerun 2026-08-21 with both skills present, succeeding both times. **What it installs today is four skills, about 107 KB of instructions, and none of the library**, so the install works and the installed artifact is not yet useful on its own. See the retest record in [`docs/internal/roadmap.md`](docs/internal/roadmap.md).
+
+*(Changed 2026-12-08: the sentence above this list read "The front door claims a governed, best-in-class, agent-native reference implementation". That day the README dropped "best-in-class" and "reach for first", claims the library cannot show, and now states the rest as an aim.)*
 
 Keep this section honest. It is the fastest way to tell whether the roadmap is working.
 

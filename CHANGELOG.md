@@ -104,15 +104,16 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
-- **The README no longer claims what the library cannot show, and three stale counts are gone.** The first line
+- **The README no longer claims what the library cannot show, and its stale counts are gone.** The first line
   said humans and agents "reach for first" this library, and a later line called it "the indisputable
-  best-in-class reference implementation". No evaluation supports either, so the first line now says what a
+  best-in-class reference implementation". The library can show neither, so the first line now says what a
   bundle holds, and the second states the reference implementation as an aim with a link to the section that
   grades it. The heading "What makes a bundle best-in-class" is now "What a bundle is", with both in-page links
   and `AGENTS.md`'s pointer updated, and the closing tagline no longer asks to be trusted. `STATE.md`'s sentence
   quoting the old front-door claim is corrected with a dated note. The README, `docs/how-to/installing.md` and
   `STATE.md` said 112 template variants when the tree has 114, and the install guide said 60 bundles when it has
-  61. Each now names no number, because only the MCP self-test asserts the variant count. The README quick start
+  61. Each now names no number, because no gated marker sits beside any of them, and only the MCP self-test
+  asserts the variant count. The README quick start
   now gives the `mcp<2` pin the optional MCP server needs, which only the install guide gave before.
 - **The 2026-09-03 and 2026-10-23 eval write-ups now record what their agents received and what their judges
   saw, measured from the run transcripts.** In September, 6 of 8 treatment drafts carried frontmatter naming their
