@@ -243,8 +243,8 @@ verify each are in [`docs/how-to/installing.md`](docs/how-to/installing.md).
 
 ## See also
 
-- [`README.md`](README.md) - the human-facing entry point: quick start, what makes a bundle
-  best-in-class, and the full library table by family.
+- [`README.md`](README.md) - the human-facing entry point: quick start, what a bundle
+  is, and the full library table by family.
 - [`skills/plt-fill-template/SKILL.md`](skills/plt-fill-template/SKILL.md) - the same library packaged for an agent framework that discovers and loads
   skills by convention, with a fill-and-grade workflow. It is one of four skills: `plt-fill-template` and
   `plt-grade-doc` cover product documents, and `plt-fill-engineering-doc` and `plt-grade-engineering-doc`,

@@ -2,11 +2,11 @@
 
 # product-lifecycle-templates
 
-**The template layer that humans and AI agents both reach for first: governed, self-describing, sized to context, and traceable.**
+**Researched templates for the documents product and engineering teams write, each with a guide, a worked example and the sources behind it.**
 
 A curated library of product-management and software-lifecycle document templates. Anyone can publish a folder of Markdown files. What makes this one different is that every template ships as a **governed bundle**: a blank shape you fill in, a researched explainer of why it is shaped that way, a fast operator card, a fully worked example, and machine-readable metadata. Coverage is not the product; correct-by-construction reuse is.
 
-[**Quick start**](#quick-start) &nbsp;·&nbsp; [**What a bundle is**](#what-makes-a-bundle-best-in-class) &nbsp;·&nbsp; [**The claim**](#the-claim-and-what-it-is-worth) &nbsp;·&nbsp; [**Library**](#what-is-in-the-library-today) &nbsp;·&nbsp; [**Quality gate**](#quality-gate) &nbsp;·&nbsp; [**Status**](#status)
+[**Quick start**](#quick-start) &nbsp;·&nbsp; [**What a bundle is**](#what-a-bundle-is) &nbsp;·&nbsp; [**The claim**](#the-claim-and-what-it-is-worth) &nbsp;·&nbsp; [**Library**](#what-is-in-the-library-today) &nbsp;·&nbsp; [**Quality gate**](#quality-gate) &nbsp;·&nbsp; [**Status**](#status)
 
 <p>
   <img src="https://img.shields.io/badge/status-experimental-yellow?style=flat-square" alt="Status: experimental">
@@ -19,7 +19,7 @@ A curated library of product-management and software-lifecycle document template
   <a href="#quality-gate"><img src="https://img.shields.io/badge/Skill%20Library%20Standard-Gold%20(advanced)-success?style=flat-square" alt="Advanced Skill Library Standard: Gold, measured in CI"></a>
 </p>
 
-The north star is simple and demanding: be the indisputable best-in-class reference implementation of a template library, not a folder of templates.
+The aim is a governed, agent-native reference implementation of a template library rather than a folder of templates. [The claim, and what it is worth](#the-claim-and-what-it-is-worth) says how much of that aim is earned today.
 
 ---
 
@@ -27,7 +27,7 @@ The north star is simple and demanding: be the indisputable best-in-class refere
 <summary><strong>Table of Contents</strong></summary>
 
 - [Quick start](#quick-start)
-- [What makes a bundle best-in-class](#what-makes-a-bundle-best-in-class)
+- [What a bundle is](#what-a-bundle-is)
 - [The claim, and what it is worth](#the-claim-and-what-it-is-worth)
 - [What is in the library today](#what-is-in-the-library-today)
 - [Anatomy of a bundle](#anatomy-of-a-bundle)
@@ -73,6 +73,8 @@ cd product-lifecycle-templates
 /plugin install product-lifecycle-templates
 ```
 
+The plugin also brings an optional MCP server, which needs the `mcp` Python package pinned below version 2: run `python3 -m pip install "mcp<2"`. A plain `pip install mcp` installs version 2, which the server cannot use. Every skill and template works without the server. Details are in [`docs/how-to/installing.md`](docs/how-to/installing.md#the-mcp-server-comes-with-it).
+
 ```bash
 # Or install just the skills, for a non-Claude agent. NOTE: this installs the
 # four skills and NOT the 61 bundles, so a skill fetches what it needs on demand
@@ -114,7 +116,7 @@ Strip the `<!-- ... -->` blocks once each section is written. Keep the `source_t
 
 ---
 
-## What makes a bundle best-in-class
+## What a bundle is
 
 Each document type produces one **bundle**. The blank template is only one file in it. The bundle is what earns trust:
 
@@ -141,7 +143,7 @@ The full authoring process, the citation standard, and the per-bundle Definition
 
 ## The claim, and what it is worth
 
-The pitch above is the ambition. Here is the same thing with the credit separated from the cash, which is the fastest way to judge whether this library is worth your time:
+The aim stated at the top is the ambition. Here is the same thing with the credit separated from the cash, which is the fastest way to judge whether this library is worth your time:
 
 - **Earned today.** Researched, dual-reader, nesting-disciplined, provenance-stamped bundles, with citations verified against raw sources and every correction recorded in the open. A gate that runs in CI and blocks merges. Decision records for every non-obvious choice.
 - **Mostly earned now: "agent-native".** The machine layer landed 2026-07-17. Every bundle's metadata validates against a published schema in CI ([`tools/meta.schema.json`](tools/meta.schema.json), gate check J, [ADR 0016](docs/internal/decisions/0016-adopt-machine-checkable-metadata-schema.md)), and [`manifest.json`](manifest.json) exposes every bundle's selectable fields as structured data an agent reads instead of parsing prose, regenerated and freshness-checked by the gate ([ADR 0018](docs/internal/decisions/0018-machine-catalog-generated-manifest.md)). **What is still on credit is installability**, though less than it was. Decisions D2/D3 (resolved 2026-07-17) established that both `npx skills add` and agentskills.io take exactly one unit, the *skill*, and that this repo shipped none. It now ships four: [`plt-fill-template`](skills/plt-fill-template/SKILL.md) and [`plt-grade-doc`](skills/plt-grade-doc/SKILL.md) for product documents, and [`plt-fill-engineering-doc`](skills/plt-fill-engineering-doc/SKILL.md) and [`plt-grade-engineering-doc`](skills/plt-grade-engineering-doc/SKILL.md) for engineering documents, all under `skills/`, in the location the Agent Skills specification and the Claude Code plugin loader both read ([ADR 0036](docs/internal/decisions/0036-library-prefix-and-skill-under-skills.md)). **The install was finally run on 2026-08-08, and it works** - which closed the oldest open question here and immediately opened two smaller ones. It shipped a maintainer-internal skill alongside the real one (fixed, and now gated by [`tools/check-export-surface.py`](tools/check-export-surface.py) so it cannot recur), and **the `npx skills add` route installs the skill without the bundles it indexes**, so the skill now checks for the library and stops rather than improvising. The plugin route clones the whole repository and never had that problem. Both routes, and how to verify each, are in [`docs/how-to/installing.md`](docs/how-to/installing.md); the retest is recorded in full on the [roadmap](docs/internal/roadmap.md).
@@ -384,7 +386,7 @@ All sixty-one bundles currently pass. GitHub Actions runs these on every push to
 | **Tier-1 floor** | **Complete: 25 of 25 templatable.** The catalog names 27 "must-have" types ([ADR 0021](docs/internal/decisions/0021-complete-the-tier-1-floor.md)); two of them, `wireframe` and `interactive-prototype`, are artifacts this library does not template and are named out of scope with reasons ([ADR 0030](docs/internal/decisions/0030-templating-scope-markdown-documents.md)). So the reachable floor is 25, and all 25 are built. The other thirty-six bundles are thirty-five Tier-2 types and one Tier-3 type, and [`STATE.md`](STATE.md)'s Bundles row names them. *(Corrected 2026-12-02: after `value-proposition-canvas` landed, this cell said "the other thirty-four bundles are thirty-four Tier-2 types", which had already been one bundle short since `business-model-canvas` landed.)* *(Corrected 2026-11-22: after `competitive-analysis` landed, this cell said "the other thirty-three bundles are thirty-two Tier-2 types".)* *(Corrected 2026-11-22: this cell said "the other thirty-one bundles are thirty Tier-2 types", stale from the two principles bundles' landings on 2026-11-20.)* *(Corrected 2026-11-13: this cell said "the other twenty-nine bundles are Tier-2 types", stale from `requirements-traceability-matrix`'s landing, which was Tier 3, and from `platform-device-support-matrix`'s, which raised the Tier-2 count to thirty.)* *(Corrected 2026-10-15: this cell said "the other ten" and named ten, which was true at `change-request`'s landing on 2026-09-25 and stale from `change-log` onward. Corrected again 2026-10-20: this cell said "the other twenty", stale from `trade-study`'s landing, then "the other twenty-three", stale from `test-strategy`'s landing.)* |
 | **Catalog** | 215 researched artifact types across 19 categories ([`docs/internal/catalog.md`](docs/internal/catalog.md)) |
 | **Gate** | 35 CI steps: 11 bundle checks in one step, plus link, manifest / atlas / section-schema / skill-description / build-report-index freshness, ADR-index, changelog, research-log-contract, self-reported-counts, example independence and chronology, rubric scope, workflow prompt strings, eval arm parity, published skill surface, version agreement, a repo-wide dash check, **eleven self-tests** (including the MCP server's and the eval harness's), and the Advanced Skill Library Standard's own conformance gate; four more are checkout, runtime setup and dependency install. `main` branch-protected. Run them all with `python tools/run-gate.py` |
-| **Agent surface** | 4 skills (a fill and a grade skill for product documents and for engineering documents, [ADR 0093](docs/internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)), 3 generated artifacts (`manifest.json`, `sections.json`, `bundle-builds/INDEX.md`), and an MCP server with 5 tools ([ADR 0045](docs/internal/decisions/0045-the-mcp-server-is-python-and-lives-in-this-repository.md)); 112 template variants addressable |
+| **Agent surface** | 4 skills (a fill and a grade skill for product documents and for engineering documents, [ADR 0093](docs/internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md)), 3 generated artifacts (`manifest.json`, `sections.json`, `bundle-builds/INDEX.md`), and an MCP server with 5 tools ([ADR 0045](docs/internal/decisions/0045-the-mcp-server-is-python-and-lives-in-this-repository.md)); every template variant (each size and format of every bundle) addressable |
 | **Decision records** | 96 ADRs in [MADR v4](https://github.com/adr/madr) ([`docs/internal/decisions/`](docs/internal/decisions/)), all accepted except [0068](docs/internal/decisions/0068-define-means-problem-framing.md), which [0077](docs/internal/decisions/0077-define-ends-with-a-chosen-concept.md) supersedes, and [0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), which is proposed until a smoke run passes its transcript check and the maintainer reads it. *(Corrected 2026-11-29: this cell also excepted [0093](docs/internal/decisions/0093-skill-triggers-split-by-family-group-and-generated-from-the-manifest.md) as proposed; it was accepted that day with the four-skill split.)* |
 | **Real usage** | Not published as a count ([ADR 0055](docs/internal/decisions/0055-retire-the-zero-fills-disclosure.md)). Coverage is not validation, and no page calls a bundle proven |
 | **License** | [Apache-2.0](LICENSE) |
@@ -476,7 +478,7 @@ Built and maintained by **Jonathan Prisant** ([@jprisant](https://github.com/jpr
 
 <p align="center">
   <strong>Built with purpose by <a href="https://github.com/product-on-purpose">Product on Purpose</a></strong><br>
-  <sub>Governed, self-describing templates a human or an agent can actually trust</sub>
+  <sub>Document templates with their research, guidance and worked examples, for people and agents</sub>
 </p>
 
 <div align="right"><a href="#readme-top">Back to top ↑</a></div>
