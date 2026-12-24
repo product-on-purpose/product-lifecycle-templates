@@ -176,7 +176,7 @@ most.
 A fill has worked when five things are true of the file you are about to ship. You can check all five
 by reading it, with no tools:
 
-1. **No `{{` is left anywhere.** Search the file for two opening braces. Every placeholder is replaced.
+1. **Every placeholder is replaced.** Search the file for two opening braces and check each match.
    Where a section does not apply, its blank content is replaced by "N/A" and one line of why; an "N/A"
    written above a leftover placeholder still leaves the placeholder in the file.
 2. **No `<!--` is left anywhere.** Every guidance comment is gone, including the preamble at the top.
@@ -189,13 +189,12 @@ by reading it, with no tools:
 5. **You ran the guide's rubric against the text.** Each item you ticked points at a sentence you can
    find.
 
-The first four are about shape, and a script can check them. The fifth is about whether the document
-says anything worth reading, and only you or a reviewer can check it.
+The tools below check the document's shape. Use the guide's rubric to assess what the sections say.
 
 ### The optional check, if you have the repository and Python
 
-The clone ships two tools that do checks 1 to 4 for you. Run them from the repository root, against
-your file wherever it lives:
+The clone ships two tools that help with checks 1 to 4. Run them from the repository root, using
+the path to your filled Markdown file in place of `~/my-project/docs/my-feature-prd.md`.
 
 ```bash
 python tools/strip-template.py ~/my-project/docs/my-feature-prd.md --filled-by "Your Name"
@@ -203,8 +202,8 @@ python tools/validate-fill.py ~/my-project/docs/my-feature-prd.stripped.md
 ```
 
 `strip-template.py` removes every guidance comment and writes the result beside your file, as
-`my-feature-prd.stripped.md`. It refuses to finish while any placeholder is left. It also stamps three
-frontmatter fields: `filled_by`, `fill_method` and `fill_date`. `validate-fill.py` finds the template
+`my-feature-prd.stripped.md`. It refuses while placeholders or unterminated comments remain. It stamps
+three frontmatter fields, `filled_by`, `fill_method` and `fill_date`. `validate-fill.py` finds the template
 your document came from through its frontmatter, then checks the document against it. A document that
 has worked looks like this, and the command exits with status 0:
 
@@ -227,8 +226,11 @@ it:
 
 - It matches a heading by a simplified form of its text, so `### SUMMARY!` counts as `## Summary`.
   Keep each heading's level and wording as the template gave it, even though the tool does not insist.
-- It finds placeholders written in lower case, such as `{{owner}}`, and comments that open and close.
-  A stray `{{Owner}}` or an unclosed `<!--` gets past it, and a search for `{{` and `<!--` does not.
+- Both tools recognize `{{owner}}`, `{{Owner}}` and `{{OWNER}}`. A placeholder name can contain ASCII
+  letters, digits and underscores. The tools scan Markdown source, including frontmatter and code,
+  and ignore placeholder examples inside closed comments. Other brace expressions, such as
+  `{{ first + second }}`, can appear in the document. To display a literal opener in rendered prose,
+  write `&lt;!--` in the source.
 - Of the provenance fields, it insists on `source_template` and the three fill fields. It does not
   insist on `source_template_version`, which check 4 still asks you to keep.
 - Where a template's heading is itself a placeholder, as the ADR's `{{title}}` is, any heading at the
@@ -262,6 +264,7 @@ worse than an empty section, because it looks finished.
 | `NOTE  extra section(s) not in the template: ...` | A heading in your document matches no section the template declares. It may be one you added, or the new name of one you renamed. | Nothing, if you added it: adding a section is allowed. If it is a renamed heading, a `missing` line will name the original; restore that name. |
 | `13 unfilled placeholder(s): date, doc_version, ...` | A `{{placeholder}}` is still in the text. | Replace each one, or replace its section's blank content with "N/A" and a reason. |
 | `8 guidance comment(s) remain` | Guidance comments are still in the file. | Run `strip-template.py`, or delete them by hand. |
+| `unterminated guidance comment at line 42` | A comment opener has no closing `-->` before the next opener or the end of the file. | Go to that line and close the comment or remove the unfinished guidance. |
 | `provenance incomplete, missing filled_by, fill_method, fill_date` | Nobody stamped who filled the document and when. | Run `python tools/strip-template.py <your file> --filled-by "Your Name"`, then check the `.stripped.md` file it writes. |
 | `no YAML frontmatter, so there is nothing to say where this came from` | The frontmatter block at the top was deleted. | Rebuild it with your own values for title, owner and dates, and copy `source_template`, `source_template_version`, `size` and any `format` exactly from the template. Pasting the template's blank block back in brings its placeholders back too. |
 | `frontmatter carries no source_template, so this is not a document filled from this library` | The `source_template` line was removed. | Restore it from the template you copied. |
@@ -269,14 +272,17 @@ worse than an empty section, because it looks finished.
 | `ERROR  no such file` | The path is wrong. | Check the path. A relative path is read from the folder you run the command in, which is the repository root. |
 | `sections.json is missing` | Your clone is incomplete or was edited. | Run `git status` in the clone, or clone it again. |
 
-**`strip-template.py` prints `REFUSED`.** It found placeholders left in the file, and it lists them.
-Fill them, or replace their sections' blank content with "N/A" and a reason.
+**`strip-template.py` prints `REFUSED` and exits 2.** The message identifies placeholders, an
+unterminated comment, or markup that would appear after stripping and stamping. Repair the reported
+issue and run the command again. If it points to `--filled-by`, use an identity without template
+syntax. The refusal leaves the input and any existing output file untouched.
 
 **Saving a half-finished document.** Keep the draft as the file you are editing, with its guidance
 comments in place, and run `strip-template.py` only when you are ready to ship. If a workflow needs the
-tool to write a draft anyway, `--allow-placeholders` does that: while placeholders remain, it writes the
-document back with every guidance comment kept and stamps nothing, and it prints `partial save`. Once no
-placeholder is left, the flag changes nothing, and the tool strips and stamps as usual. Before 2026-11-30
+tool to write a draft, pass `--allow-placeholders`. When placeholders remain and comments are well
+formed, it copies the draft byte for byte, adds no fill stamps and prints `partial save`. Once you fill
+the placeholders, the tool strips and stamps as usual. An unterminated comment still causes refusal.
+Before 2026-11-30
 this flag stripped the comments, so a draft saved with it before then has lost its guidance; copy the
 missing comments back from the template you started from.
 

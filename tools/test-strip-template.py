@@ -26,6 +26,9 @@ import os
 import re
 import shutil
 import tempfile
+from pathlib import Path
+
+from fill_completion import PLACEHOLDER_RE, scan_comments
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(SCRIPT_DIR, ".."))
@@ -96,10 +99,29 @@ def main():
     code, out = run(doc("## Alpha\n\n" + GUIDANCE + "\nreal content\n"))
     check("a fully filled document is accepted", code == 0, code)
 
+    for tail in ("{{OWNER}}", "<!-- WHAT  unfinished", "<!-- unfinished\n" + GUIDANCE):
+        raw = doc("## Alpha\n\n" + GUIDANCE + "\nfilled\n" + tail).replace("\n", "\r\n").encode()
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / "doc.md"
+            output = Path(d) / "out.md"
+            source.write_bytes(raw)
+            output.write_bytes(b"existing\r\n")
+            options = [str(source), "--filled-by", "X"]
+            in_place = strip.main(options + ["--in-place"])
+            separate = strip.main(options + ["--out", str(output)])
+            name = tail.splitlines()[0]
+            check(f"{name} refuses without changing the input or existing output",
+                  in_place == separate == 2 and source.read_bytes() == raw
+                  and output.read_bytes() == b"existing\r\n")
+            if tail.startswith("<!--"):
+                code = strip.main(options + ["--allow-placeholders", "--in-place"])
+                check("  draft mode also refuses malformed guidance",
+                      code == 2 and source.read_bytes() == raw)
+
     print("\n" + DIM + "2. Guidance comments name placeholders; that must not refuse a good doc" + OFF)
     # The preamble literally contains {{placeholder}} and GOOD contains {{example_token}}.
     # A scan of the RAW file sees two placeholders in a document that has none.
-    raw_hits = sorted(set(strip.PLACEHOLDER_RE.findall(doc("## Alpha\n\n" + GUIDANCE + "\ndone\n"))))
+    raw_hits = set(PLACEHOLDER_RE.findall(doc("## Alpha\n\n" + GUIDANCE + "\ndone\n")))
     check("  the raw file does contain placeholder-shaped guidance text",
           "placeholder" in raw_hits and "example_token" in raw_hits, raw_hits)
     code, out = run(doc("## Alpha\n\n" + GUIDANCE + "\ndone\n"))
@@ -130,6 +152,13 @@ def main():
     check("  the pre-existing provenance is untouched",
           "source_template: prd" in out and "source_template_version: 0.1.0" in out, out)
 
+    for body, identity in [("done", "{{Owner}}"), ("done", "QA<!--"),
+                           ("<!<!-- guidance -->-- retained prose", "tester"),
+                           ("<!<!-- guidance -->-- retained prose -->", "tester")]:
+        code, out = run(doc(body + "\n"), ["--filled-by", identity])
+        check("refuses when stripping or stamping would introduce unfinished syntax",
+              code == 2 and out is None, (body, identity))
+
     print("\n" + DIM + "5. Re-stamping replaces; it never duplicates" + OFF)
     once = doc("## Alpha\n\n" + GUIDANCE + "\nbody\n")
     code, out = run(once, ["--filled-by", "First"])
@@ -150,6 +179,13 @@ def main():
     check("  and a partial save stamps nothing, even with --filled-by", code == 0
           and "filled_by:" not in out and "fill_date:" not in out, (code, out))
     check("  so the partial save is the input, byte for byte", out == partial, out)
+    with tempfile.TemporaryDirectory() as d:
+        source = Path(d) / "doc.md"
+        raw = partial.replace("{{later}}", "{{Later}}").replace("\n", "\r\n").encode()
+        source.write_bytes(raw)
+        code = strip.main([str(source), "--in-place", "--allow-placeholders", "--filled-by", "Draft"])
+        check("  mixed-case placeholder saves a CRLF draft byte for byte",
+              code == 0 and source.read_bytes() == raw)
     code, out = run(doc("## Alpha\n\n" + GUIDANCE + "\nfilled\n"), ["--allow-placeholders", "--filled-by", "X"])
     check("  and with nothing left unfilled, the flag changes nothing: it strips and stamps",
           code == 0 and "<!--" not in out and 'filled_by: "X"' in out, (code, out))
@@ -166,8 +202,8 @@ def main():
     code, out = run(text, name="prd_template-lean.md")
     check("an UNFILLED real template refuses", code == 2, code)
     filled = text
-    body = strip.COMMENT_RE.sub("", text)
-    for n in sorted(set(strip.PLACEHOLDER_RE.findall(body))):
+    body, _, _ = scan_comments(text)
+    for n in sorted(set(PLACEHOLDER_RE.findall(body))):
         filled = filled.replace("{{" + n + "}}", "X_" + n)
     code, out = run(filled, ["--filled-by", "tester"], name="prd_template-lean.md")
     check("  a FILLED real template strips clean", code == 0, code)

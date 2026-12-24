@@ -150,20 +150,23 @@ Once every section is filled, the guidance comments are meant to be stripped bef
 Keep the `source_template` and `source_template_version` frontmatter fields: they are the only record of
 which bundle and which version produced the document.
 
-**Check a fill before you report it done.** `python tools/strip-template.py FILE --filled-by <identity>`
-strips the comments, refuses while any `{{placeholder}}` remains, and stamps `filled_by`, `fill_method` and
-`fill_date`. `python tools/validate-fill.py FILE --json` then checks the stripped file against its current
-template and exits 0 when every declared section's heading is present, no lowercase placeholder or closed
-comment remains, and `source_template` plus the three fill fields are set. The MCP server's `stamp_and_strip`
-and `validate_fill` tools wrap the same two scripts. A pass is structural and loose: headings match by slug,
-so a changed level or case still passes, and an uppercase `{{Placeholder}}` or an unclosed `<!--` gets
-through. Search the file for `{{` and `<!--` yourself, and report the rubric result beside the pass rather than
-instead of it. Two traps: the check compares against the bundle's **current** template, so a document
-stamped with an older `source_template_version` can report a section added since as missing; and no worked
-example passes it, because no example carries a fill stamp, so never use an example to test the check. For a
-draft you mean to resume, `--allow-placeholders` writes the document back with every guidance comment kept
-and stamps nothing; it strips and stamps only once no placeholder is left. (Before 2026-11-30 it stripped
-the comments; a document saved that way has lost its resume state.) [`docs/how-to/filling-a-template.md`](docs/how-to/filling-a-template.md#when-it-does-not-work)
+**Check a fill before you report it done.** Run `python tools/strip-template.py FILE --filled-by <identity>`
+to remove closed guidance comments and stamp `filled_by`, `fill_method` and `fill_date`.
+Run `python tools/validate-fill.py FILE.stripped.md --json` on the resulting copy. The MCP server's
+`stamp_and_strip` and `validate_fill` tools wrap the same scripts. Both checks recognize
+`{{placeholder}}` names made of ASCII letters, digits or underscores, in any case, including in
+frontmatter and Markdown code. They ignore examples inside closed comments. An unterminated `<!--`
+is a failure with a source line number. Repair or remove the unfinished comment before retrying.
+Validation checks that the declared headings and fill provenance are present and that no guidance
+remains. Headings match by slug, so a changed level or case can still pass. Review any other brace
+syntax in the file and report the rubric result alongside the structural check.
+
+The validator compares against the bundle's **current** template. A document stamped with an older
+`source_template_version` can report a section added since as missing. Worked examples lack fill
+stamps, so use a freshly stamped fill to test the check. For a draft you mean to resume,
+`--allow-placeholders` copies the original bytes when placeholders remain and the comments are
+well formed. It adds no fill stamps. The strip command refuses malformed guidance even in draft
+mode. [Filling a template](docs/how-to/filling-a-template.md#when-it-does-not-work)
 maps each failure line to its fix.
 
 ## Families and the two axes

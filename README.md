@@ -60,6 +60,8 @@ Six steps, start to finished document. No install, no tooling, no account.
 
 **1. Get the library.** Three routes, and **they do not give you the same thing**. Full comparison, and how to check that it worked, in [`docs/how-to/installing.md`](docs/how-to/installing.md).
 
+If you are following the quick start by hand or want to run the Python fill checks, start with the clone.
+
 ```bash
 # Clone it. Everything: 61 bundles, the research logs, the gate. Best for reading.
 git clone https://github.com/product-on-purpose/product-lifecycle-templates.git
@@ -84,17 +86,14 @@ npx skills add product-on-purpose/product-lifecycle-templates
 
 **2. Pick your document type.** One folder per type under [`templates/`](templates/). Not sure which? Open [`atlas/atlas.html`](atlas/atlas.html) in a browser, or read the one-line descriptions in [the table below](#what-is-in-the-library-today).
 
-**3. Read the guide first. It takes a minute, and it is the highest-value minute.**
-
-```bash
-templates/prd/prd_guide.md
-```
+**3. Open the bundle's guide.** For the PRD, open [`prd_guide.md`](templates/prd/prd_guide.md).
 
 It tells you when this document is the right tool, when it is **not**, and the anti-patterns that most often wreck it. If the guide says do not use it, stop here: that is the guide working.
 
 **4. Copy the variant you need into your own project.**
 
 ```bash
+mkdir -p ~/my-project/docs
 cp templates/prd/prd_template-lean.md ~/my-project/docs/my-feature-prd.md
 ```
 
@@ -104,11 +103,20 @@ cp templates/prd/prd_template-lean.md ~/my-project/docs/my-feature-prd.md
 
 Each section carries an HTML comment with what it wants, why it matters, guiding questions, a strong-versus-weak example, and the anti-pattern to avoid. It is visible while you write and invisible when the document renders. Stuck on *why* a section exists? The comment deep-links into the companion (`templates/prd/prd_companion.md`). Want to see one finished? Every bundle ships a real worked example (`prd_example.md`).
 
-**6. Delete the guidance comments, and ship.**
+**6. Check the finished copy.** Once every section is written, use the guide's rubric. Keep
+`source_template` and `source_template_version` so a reader can trace the document to its template.
+If you are working by hand, remove the guidance comments. With Python available, run the two tools
+from the repository root to remove guidance, stamp the copy and validate it.
 
-Strip the `<!-- ... -->` blocks once each section is written. Keep the `source_template` and `source_template_version` frontmatter: it is how anyone (including you, in six months) can tell where the document came from and which version of the shape it used.
+```bash
+python tools/strip-template.py ~/my-project/docs/my-feature-prd.md --filled-by "Your Name"
+python tools/validate-fill.py ~/my-project/docs/my-feature-prd.stripped.md
+```
 
-**How you know it worked:** no `{{` and no `<!--` are left, every heading the template gave you is still there under its own name, and you ran the guide's rubric against the text. If you have Python, `python tools/validate-fill.py <your file>` checks the shape for you, and `python tools/strip-template.py` does the stripping and stamps who filled it. Neither judges the content. [Filling a template](docs/how-to/filling-a-template.md#how-to-tell-it-worked) shows a passing run, and lists each failure and its fix.
+The validator reports `OK` and exits 0 when the structural checks pass. If stripping reports
+`REFUSED`, fill the named placeholders or repair the comment at the reported line before retrying.
+[Filling a template](docs/how-to/filling-a-template.md#how-to-tell-it-worked) shows the full output and
+other fixes.
 
 > **Filling one with an agent?** Point it at the bundle folder, not just the template. The `_guide.md` tells it when the type applies; the `_example.md` shows it what good looks like. To pick the right bundle in the first place, an agent reads [`manifest.json`](manifest.json), the machine catalog of every bundle's selectable fields (phase or classification, family, tags, sizes, aliases), generated from the metas and kept fresh by the gate. Installing the library as a unit **is** possible, and which route you pick decides whether the bundles come with it: see [`docs/how-to/installing.md`](docs/how-to/installing.md).
 

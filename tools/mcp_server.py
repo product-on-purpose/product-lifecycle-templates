@@ -601,8 +601,8 @@ def stamp_and_strip(path, filled_by, fill_method="manual", out=None, allow_place
     """Remove the guidance comments from a filled template and stamp who filled it, when, and how.
 
     Wraps `tools/strip-template.py` by calling its `main()`, so its refusal rules ARE the rules here.
-    In particular the placeholder refusal scans the STRIPPED body, because guidance comments name
-    placeholders as instruction and scanning raw text would refuse every document forever.
+    An unterminated guidance comment causes refusal. The placeholder check scans the document
+    outside closed comments, because guidance comments name placeholders as instruction.
     With `allow_placeholders` and placeholders left, it is a partial save: the document is written back
     with its guidance comments kept and nothing stamped (fixed 2026-11-30; it used to strip them).
     """
@@ -635,7 +635,7 @@ def stamp_and_strip(path, filled_by, fill_method="manual", out=None, allow_place
     # reusing the word at two levels is what made the old shape a trap.
     return _ok({"exit_code": code, "refused": code == 2, "output": output,
                 "note": "exit 2 means it refused and wrote nothing, which is the intended outcome "
-                        "for a document that still carries an unfilled placeholder."})
+                        "for a document with an unfilled placeholder or an unterminated guidance comment."})
 
 
 def _strip_ansi(s):
