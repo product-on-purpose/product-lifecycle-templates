@@ -398,7 +398,7 @@ jobs:
       # any error. A warning does not change the exit code.
       - name: Standard conformance gate (G2, self-hosting)
         env:
-          TOOLKIT_REF: v1.22.0
+          TOOLKIT_REF: v1.24.0
         run: |
           set -euo pipefail
           git clone --depth 1 --branch "$TOOLKIT_REF" --filter=blob:none --sparse \
