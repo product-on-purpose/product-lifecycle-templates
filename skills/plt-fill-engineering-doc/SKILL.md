@@ -142,18 +142,18 @@ python tools/strip-template.py DOC --filled-by "Name" --fill-method interview --
 python tools/validate-fill.py SHIPPED.md
 ```
 
-**`strip-template.py`** removes every guidance comment, collapses the gaps they leave, and stamps
+**`strip-template.py`** removes closed guidance comments, collapses the gaps they leave, and stamps
 `filled_by`, `fill_method` and `fill_date` after the `source_template` pair the template already
 carries. **Pick `--fill-method` by where the content came from, not by who ran the command:**
 `interview` if a person was asked section by section and the document records what they said (the
 default path this skill walks), `batch` if an agent filled it in one pass from material it already had,
 `manual` if a person typed it themselves. When two apply, stamp the one that supplied the most content;
-when that is unclear, stamp `manual` rather than inventing precision. The full definitions are in
-`tools/strip-template.py`'s module docstring, beside the list the tool enforces. **It exits 2 rather than writing a file if any `{{placeholder}}` is left**, because a document
-that ships with a placeholder in it looks complete and is not. **For a partial save, keep the draft file
-itself and do not run the strip step until you ship;** the comments are the resume state. If you must write
-a draft through the tool, `--allow-placeholders` keeps every comment and stamps nothing while placeholders
-remain (it stripped them before 2026-11-30, so a draft saved with it earlier has lost its guidance).
+when that is unclear, use `manual`. The full definitions are in `tools/strip-template.py`'s module
+docstring. **Exit 2 means the tool refused and wrote nothing.** Fill the reported placeholders
+(including uppercase and mixed-case names), or close or remove the unfinished comment at the reported
+line. For a partial save, keep the draft file with its guidance. If the workflow needs the tool to
+write the draft, `--allow-placeholders` copies the draft byte for byte and adds no fill stamps while
+placeholders remain and comments are well formed.
 
 **`validate-fill.py`** answers four questions against
 [`sections.json`](../../sections.json): is every section the template declared still present, is

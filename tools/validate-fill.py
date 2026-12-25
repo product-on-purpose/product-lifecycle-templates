@@ -39,6 +39,8 @@ import os
 import re
 import sys
 
+from fill_completion import remaining_placeholders, scan_comments, unclosed_comment_message
+
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(SCRIPT_DIR, ".."))
 SECTIONS_PATH = os.path.join(ROOT, "sections.json")
@@ -51,7 +53,7 @@ OFF = "\033[0m"
 
 FRONTMATTER_RE = re.compile(r"^---\r?\n(.*?)\r?\n---[ \t]*\r?\n", re.S)
 HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.*\S)[ \t]*$", re.M)
-COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+# The generated heading IDs use the spelling of placeholders in the blank template.
 PLACEHOLDER_RE = re.compile(r"\{\{([a-z0-9_]+)\}\}")
 
 
@@ -106,7 +108,7 @@ def validate(path):
     with open(path, encoding="utf-8") as f:
         text = f.read()
     out = []
-    fields, body = frontmatter(text)
+    fields, _ = frontmatter(text)
 
     if fields is None:
         return False, [("fail", "no YAML frontmatter, so there is nothing to say where this came from")]
@@ -124,6 +126,9 @@ def validate(path):
     if err:
         return False, [("fail", err)]
 
+    without_comments, comments, unclosed_line = scan_comments(text)
+    _, body = frontmatter(without_comments)
+
     # 1. Completeness. Headings present in the document, by the same slug the schema uses.
     #
     # Only headings at a level the schema actually declares are candidates for "extra". Most
@@ -139,7 +144,7 @@ def validate(path):
     # headings carry no placeholders, so the whole suite passed over a validator that could not pass
     # two of the twenty-seven bundles. Those sections are satisfied by a heading at the same LEVEL.
     declared_levels = {s["level"] for s in declared}
-    seen = [(len(m.group(1)), slug(m.group(2))) for m in HEADING_RE.finditer(COMMENT_RE.sub("", body))]
+    seen = [(len(m.group(1)), slug(m.group(2))) for m in HEADING_RE.finditer(body)]
     present = {sid for level, sid in seen}
 
     by_id = [s for s in declared if not PLACEHOLDER_RE.search(s["title"])]
@@ -173,7 +178,7 @@ def validate(path):
         out.append(("note", note))
 
     # 2. Placeholders, counted after comments are stripped, for the reason strip-template states.
-    left = sorted(set(PLACEHOLDER_RE.findall(COMMENT_RE.sub("", text))))
+    left = remaining_placeholders(without_comments)
     if left:
         out.append(("fail", str(len(left)) + " unfilled placeholder(s): " + ", ".join(left[:8])
                     + ("..." if len(left) > 8 else "")))
@@ -181,11 +186,12 @@ def validate(path):
         out.append(("pass", "no unfilled placeholders"))
 
     # 3. Guidance comments.
-    comments = len(COMMENT_RE.findall(text))
+    if unclosed_line is not None:
+        out.append(("fail", unclosed_comment_message(unclosed_line)))
     if comments:
         out.append(("fail", str(comments) + " guidance comment(s) remain; run "
                     "python tools/strip-template.py before shipping"))
-    else:
+    elif unclosed_line is None:
         out.append(("pass", "no guidance comments remain"))
 
     # 4. Provenance. source_template got us here, so it exists; the fill record is what may not.

@@ -190,9 +190,32 @@ def main():
     check("an unfilled placeholder fails",
           not ok and any("placeholder" in m for m in fails(f)), fails(f))
 
+    ok, f = run(GOOD.replace("Something.", "`{{OWNER}}`", 1))
+    check("an uppercase placeholder fails even when written as inline code",
+          not ok and "1 unfilled placeholder(s): OWNER" in fails(f), fails(f))
+
+    ok, f = run(GOOD.replace('title: "A Real PRD"', 'title: "{{Title}}"', 1))
+    check("a mixed-case frontmatter placeholder fails",
+          not ok and "1 unfilled placeholder(s): Title" in fails(f), fails(f))
+
+    literals = "Text with `{{ first + second }}` and &lt;!--.\n\n~~~\n{{ some-value }}\n~~~\n"
+    ok, f = run(GOOD + literals)
+    check("brace expressions outside placeholder syntax and encoded openers pass",
+          ok, fails(f))
+
     ok, f = run(GOOD.replace("# A Real PRD", "# A Real PRD\n\n<!-- WHAT  leftover guidance. -->"))
     check("a leftover guidance comment fails",
           not ok and any("guidance comment" in m for m in fails(f)), fails(f))
+
+    for tail, closed in [("<!-- WHAT unfinished\n", 0),
+                         ("<!-- WHAT closed -->\n<!-- WHAT unfinished\n", 1),
+                         ("<!-- WHAT unfinished\n<!-- WHAT closed -->\n", 1)]:
+        ok, f = run(GOOD + tail)
+        line = GOOD.count("\n") + 1 + tail[:tail.index("<!-- WHAT unfinished")].count("\n")
+        check("an unterminated comment fails at its source line, even beside closed guidance",
+              not ok and any(f"unterminated guidance comment at line {line}." in m for m in fails(f))
+              and any("guidance comment(s) remain" in m for m in fails(f)) == bool(closed),
+              fails(f))
 
     ok, f = run(GOOD.replace('filled_by: "tester"\n', ""))
     check("missing provenance fails", not ok and any("provenance" in m for m in fails(f)), fails(f))

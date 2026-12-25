@@ -104,6 +104,11 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
+- **Fill checks catch uppercase and mixed-case placeholders and unterminated guidance comments.**
+  The CLI and MCP identify the unfinished name or the comment's source line. Stripping refuses before
+  writing either file. A partial save with well-formed guidance preserves the draft bytes and adds no
+  fill stamps. See [Filling a template](docs/how-to/filling-a-template.md#when-it-does-not-work).
+
 - **The README no longer claims what the library cannot show, and its stale counts are gone.** The first line
   said humans and agents "reach for first" this library, and a later line called it "the indisputable
   best-in-class reference implementation". The library can show neither, so the first line now says what a

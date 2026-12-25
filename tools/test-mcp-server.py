@@ -359,6 +359,23 @@ def main():
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
+    for tail, diagnostic in [("{{OWNER}}", "OWNER"),
+                             ("<!-- WHAT unfinished", "unterminated guidance comment at line")]:
+        d, p = tmpdoc(build_filled(stamped=True) + "\n" + tail + "\n")
+        try:
+            validation = srv.validate_fill(p)
+            finding = any(f["level"] == "fail" and diagnostic in f["message"]
+                          for f in D(validation)["findings"])
+            check(f"validate_fill reports {diagnostic} in a successful call",
+                  validation["ok"] is True and D(validation)["valid"] is False and finding)
+            stamping = srv.stamp_and_strip(p, filled_by="agent:test")
+            got = D(stamping)
+            check(f"stamp_and_strip reports refusal with {diagnostic} and writes nothing",
+                  stamping["ok"] is True and got["exit_code"] == 2 and got["refused"] is True
+                  and diagnostic in got["output"] and os.listdir(d) == ["doc.md"])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     check("a path that does not exist is an error, not a crash",
           E(srv.validate_fill(os.path.join(ROOT, "no-such.md")))["code"] == srv.ERR_NO_SUCH_FILE)
 

@@ -65,21 +65,22 @@ Usage:
     python tools/strip-template.py FILE --filled-by agent:claude --fill-method batch --out ship.md
     python tools/strip-template.py FILE --in-place --allow-placeholders   # partial save
 
-Exit 0 stripped; 1 on a usage or file error; 2 if placeholders remain and were not allowed.
+Exit 0 stripped or saved a partial draft; 1 on a usage or file error; 2 on refusal.
 """
 import argparse
 import datetime
 import os
 import re
 import sys
+from pathlib import Path
+
+from fill_completion import remaining_placeholders, scan_comments, unclosed_comment_message
 
 GREEN = "\033[32m"
 RED = "\033[31m"
 DIM = "\033[2m"
 OFF = "\033[0m"
 
-COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-PLACEHOLDER_RE = re.compile(r"\{\{([a-z0-9_]+)\}\}")
 FRONTMATTER_RE = re.compile(r"^(---\r?\n)(.*?)(\r?\n---[ \t]*\r?\n)", re.S)
 # The provenance pair every variant already carries; the fill keys are appended after it.
 ANCHOR_RE = re.compile(r"^source_template_version:.*$", re.M)
@@ -87,28 +88,11 @@ ANCHOR_RE = re.compile(r"^source_template_version:.*$", re.M)
 FILL_METHODS = ["interview", "batch", "manual"]
 
 
-def read(path):
-    with open(path, encoding="utf-8") as f:
-        return f.read()
-
-
 def write(path, text):
     # newline="\n" because .gitattributes pins *.md to LF and a filled document is committed like
     # any other. Writing platform newlines here would rewrite the whole file on the next commit.
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-
-
-def strip_comments(text):
-    """Every HTML comment removed, then runs of 3+ blank lines collapsed to 2.
-
-    Stripping a block comment leaves the blank lines that surrounded it, so a document that was
-    readable becomes one with four-line gaps under every heading. Collapsing is not cosmetic; it is
-    what makes the output look like a document somebody wrote.
-    """
-    out = COMMENT_RE.sub("", text)
-    out = re.sub(r"(\r?\n)[ \t]*(\r?\n)[ \t]*(\r?\n)+", r"\1\2", out)
-    return out
 
 
 def stamp(front, filled_by, fill_method, today):
@@ -161,13 +145,16 @@ def main(argv=None):
         print(RED + "ERROR" + OFF + "  --out and --in-place are mutually exclusive")
         return 1
 
-    text = read(args.file)
+    original = Path(args.file).read_bytes()
+    text = original.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
-    # Placeholders are counted in the BODY, after comments are removed: guidance prose names
-    # placeholders as instruction (the preamble says "Replace each {{placeholder}}"), and counting
-    # those would refuse every document forever.
-    stripped = strip_comments(text)
-    remaining = sorted(set(PLACEHOLDER_RE.findall(stripped)))
+    # Resolve guidance before scanning for placeholders. A malformed block must not
+    # consume the next block's closing delimiter and silently remove intervening content.
+    stripped, removed, unclosed_line = scan_comments(text)
+    if unclosed_line is not None:
+        print(RED + "REFUSED" + OFF + "  " + unclosed_comment_message(unclosed_line))
+        return 2
+    remaining = remaining_placeholders(stripped)
     if remaining and not args.allow_placeholders:
         print(RED + "REFUSED" + OFF + "  " + str(len(remaining))
               + " placeholder(s) still unfilled: " + ", ".join(remaining[:8])
@@ -177,19 +164,11 @@ def main(argv=None):
               "\n        for a partial save (which keeps the guidance comments as resume state)." + OFF)
         return 2
 
-    # A PARTIAL SAVE writes the document back with every guidance comment in place and stamps nothing.
-    # Until 2026-11-30 this path stripped the comments anyway, while this module's docstring, the refusal
-    # message above, the 0.6.0 changelog and both fill skills all said it kept them: a "saved" draft came
-    # back with its placeholders and without the guidance that says what each one wants, so it could be
-    # neither shipped nor resumed. No test checked it. The fill stamps are skipped too, because a draft
-    # that still carries placeholders has not been filled, and `fill_date` would record a fill that did
-    # not happen. A document with no placeholders left takes the normal path whether or not the flag is set.
+    target = args.file if args.in_place else (args.out or _default_out(args.file))
     if remaining:
-        target = args.file if args.in_place else (args.out or _default_out(args.file))
-        write(target, text)
-        kept = len(COMMENT_RE.findall(text))
+        Path(target).write_bytes(original)
         print(GREEN + "OK" + OFF + "  " + os.path.basename(target) + ": partial save, "
-              + str(kept) + " guidance comment(s) kept as resume state, " + str(len(remaining))
+              + str(removed) + " guidance comment(s) kept as resume state, " + str(len(remaining))
               + " placeholder(s) remaining, nothing stamped.")
         print(DIM + "      Placeholders still unfilled: " + ", ".join(remaining[:8])
               + ("..." if len(remaining) > 8 else "")
@@ -197,6 +176,8 @@ def main(argv=None):
                  if args.filled_by else "") + OFF)
         return 0
 
+    # Collapse the blank lines left by stripping block comments.
+    stripped = re.sub(r"\n[ \t]*\n[ \t]*\n+", "\n\n", stripped)
     today = datetime.date.today().isoformat()
     m = FRONTMATTER_RE.match(stripped)
     stamped_keys = []
@@ -208,8 +189,21 @@ def main(argv=None):
         print(RED + "ERROR" + OFF + "  --filled-by given but the file has no YAML frontmatter to stamp")
         return 1
 
-    removed = len(COMMENT_RE.findall(text))
-    target = args.file if args.in_place else (args.out or _default_out(args.file))
+    # Removal can join fragments of a delimiter, and stamping adds user-supplied text.
+    # Check the document that will actually be written before touching the destination.
+    if "<!--" in stripped:
+        _, _, unclosed_line = scan_comments(stripped)
+        detail = (f"an unterminated guidance comment at output line {unclosed_line}"
+                  if unclosed_line is not None else "a guidance comment")
+        print(RED + "REFUSED" + OFF + "  the resulting document would contain " + detail
+              + ". Check comment boundaries and --filled-by, then retry.")
+        return 2
+    added_placeholders = remaining_placeholders(stripped)
+    if added_placeholders:
+        print(RED + "REFUSED" + OFF + "  --filled-by would leave an unfilled placeholder: "
+              + ", ".join(added_placeholders[:8]))
+        return 2
+
     write(target, stripped)
 
     summary = (str(removed) + " comment(s) removed, " + str(len(remaining))
