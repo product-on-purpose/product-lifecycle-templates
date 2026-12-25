@@ -37,7 +37,7 @@ to prevent.
 
 **INDEX.md.** Covered by the Standard's own G4 (index-drift), which fails on a hand-edited generated
 file. Verified by mutation on 2026-08-08: setting the version line to a wrong value makes the Standard's
-gate exit non-zero and drop the tier from advanced to convergent.
+gate exit non-zero. askit.config.json keeps G4 switched on for this reason.
 
 **That a tag matching the declared version exists.** Tempting and wrong. The version is bumped inside
 the release PR, and the tag is created after that PR merges. A check requiring the tag would fail the

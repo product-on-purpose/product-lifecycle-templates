@@ -139,7 +139,10 @@ by itself, most of them opened by a real defect that shipped past a green gate f
   to checks that already exist rather than duplicated here.
 - **The Standard's conformance gate** (`node scripts/check.mjs`, from a pinned checkout of
   `agent-skills-toolkit`, which also supplies the README version-badge guard `check-readme-version.mjs`
-  run in the same step). See below: it is the only step whose rules were written elsewhere.
+  run in the same step). Checked in CI by agent-skills-toolkit, 0 errors: it runs the 13 core rules, plus the
+  house rules G4, S3 and S8 that [`askit.config.json`](../../askit.config.json) names, and that file keeps
+  U4 as an error. See below: it is
+  the only step whose rules were written elsewhere.
 
 <!-- counts: cisteps=35 -->
 Thirty-five CI steps run in total, and they are not all the same kind of thing. **Four** are checkout,

@@ -16,7 +16,7 @@ A curated library of product-management and software-lifecycle document template
   <a href="#what-is-in-the-library-today"><img src="https://img.shields.io/badge/Tier--1%20floor-25%20%2F%2025-brightgreen?style=flat-square" alt="Tier-1 floor: 25 of 25 templatable, complete"></a>
   <a href="#what-is-in-the-library-today"><img src="https://img.shields.io/badge/families-11-brightgreen?style=flat-square" alt="Families: 11"></a>
   <a href="#quality-gate"><img src="https://img.shields.io/badge/gate-11%20checks%20in%20CI-success?style=flat-square" alt="Gate: 11 checks in CI"></a>
-  <a href="#quality-gate"><img src="https://img.shields.io/badge/Skill%20Library%20Standard-Gold%20(advanced)-success?style=flat-square" alt="Advanced Skill Library Standard: Gold, measured in CI"></a>
+  <a href="#quality-gate"><img src="https://img.shields.io/badge/checked%20by-agent--skills--toolkit-6b4fa8?style=flat-square" alt="Checked in CI by agent-skills-toolkit"></a>
 </p>
 
 The aim is a governed, agent-native reference implementation of a template library rather than a folder of templates. [The claim, and what it is worth](#the-claim-and-what-it-is-worth) says how much of that aim is earned today.
@@ -381,7 +381,7 @@ All sixty-one bundles currently pass. GitHub Actions runs these on every push to
 
 `v0.30.0` - **public, with the Tier-1 floor complete at 25 of 25 templatable types, thirty-five Tier-2 types and one Tier-3 type built, an MCP server with a uniform envelope, and measured per-bundle build-cost reports.** Build order is set by maintainer preference rather than by a plan ([ADR 0041](docs/internal/decisions/0041-maintainer-preference-sets-the-build-order.md)); how a request for an unbuilt type is weighed is stated at [`docs/reference/pull-queue.md`](docs/reference/pull-queue.md). [`STATE.md`](STATE.md) is the single source of truth and outranks every plan and this README.
 
-- **Tier**: Advanced (Gold), pinned to Standard `0.17`.
+- **Structure check**: Checked in CI by agent-skills-toolkit, 0 errors. It runs the 13 core rules, with U4 kept as an error, plus the house rules G4, S3 and S8. The Standard is pinned to `0.18`.
 
 ### At a glance
 
