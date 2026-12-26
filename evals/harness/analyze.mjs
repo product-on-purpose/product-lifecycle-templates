@@ -24,6 +24,7 @@
 
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
+import { probeShare } from './eval-lib.mjs'
 
 const argv = process.argv.slice(2)
 const path = argv.find((a) => !a.startsWith('--'))
@@ -125,6 +126,29 @@ if (!preV2) {
 // writers receive, so its session A is not comparable with the pilot and is not labelled as if it were.
 const SESSION_A = preV2 ? 'pilot-comparable' : 'session A, unmatched treatment'
 
+// The probe score. A version-2 row names how many probes its scenario asked, and its score is the share answered, so
+// every scenario counts equally whatever number it holds (protocol section 3). The six earlier files hold counts out of
+// five and no total. They keep their counts, so every published number still recomputes.
+const PROBE_FIELD = preV2 ? 'probes' : 'probeShare'
+const PROBE_LABEL = preV2 ? 'Probe gap, ' : 'Probe gap as a share, '
+const asked = new Map()
+if (!preV2) {
+  const stop = (why) => {
+    console.error('FAIL: ' + why)
+    console.error('      A probe gap needs the number of probes each scenario asked. See eval-protocol.md section 3.')
+    process.exit(1)
+  }
+  for (const r of rows) {
+    try {
+      r.probeShare = probeShare(r)
+    } catch (e) {
+      stop(e.message)
+    }
+    if (asked.has(r.scenario) && asked.get(r.scenario) !== r.probesAsked) stop('scenario ' + r.scenario + ' has rows with more than one probe count')
+    asked.set(r.scenario, r.probesAsked)
+  }
+}
+
 // mulberry32. Small, seeded, and adequate for a percentile bootstrap; nothing here is cryptographic.
 function rng(seed) {
   let a = seed >>> 0
@@ -179,11 +203,11 @@ function bootstrap(spec) {
 const COMPARISONS = [
   { key: 'matched.rubricGap', label: 'Rubric gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'rubric' },
   { key: 'matched.heldOutGap', label: 'Held-out gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'heldOut' },
-  { key: 'matched.probeGap', label: 'Probe gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'probes' },
+  { key: 'matched.probeGap', label: PROBE_LABEL + 'matched (T+ vs C)', arm: 'Tplus', session: 'B', field: PROBE_FIELD },
   { key: 'matched.overallGap', label: 'Overall gap, matched (T+ vs C)', arm: 'Tplus', session: 'B', field: 'overall' },
   { key: 'pilot.rubricGap', label: 'Rubric gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'rubric' },
   { key: 'pilot.heldOutGap', label: 'Held-out gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'heldOut' },
-  { key: 'pilot.probeGap', label: 'Probe gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'probes' },
+  { key: 'pilot.probeGap', label: PROBE_LABEL + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: PROBE_FIELD },
   { key: 'pilot.overallGap', label: 'Overall gap, ' + SESSION_A + ' (T vs C)', arm: 'T', session: 'A', field: 'overall' },
 ]
 
@@ -196,6 +220,7 @@ console.log('  input       ' + path)
 console.log('  rows        ' + rows.length)
 console.log('  clusters    ' + scenarios.length + ' scenario(s): ' + scenarios.join(', '))
 console.log('  iterations  ' + ITERATIONS + ', seed ' + SEED)
+if (!preV2) console.log('  probes asked  ' + scenarios.map((s) => s + ': ' + asked.get(s)).join(', '))
 console.log('')
 console.log('| Comparison | Point | 95% interval | Lower bound |')
 console.log('|---|---|---|---|')

@@ -46,7 +46,8 @@ it is the evidence that the authors attacked their own number first.
 
 - [`scenarios/`](scenarios/) - the input briefs. Each is authored from the document type's description
   alone, by an agent instructed not to open this library's templates, so a brief cannot be shaped like the
-  thing it is meant to test. Each carries deliberate distractor facts and five retrieval probes
+  thing it is meant to test. Each carries retrieval probes, and deliberate distractor facts unless a review run
+  removed them. A probe score is the share of a scenario's own probes that a document answers
 - [`rubrics/`](rubrics/) - per-type scoring criteria, split into **rubric criteria** derived from the
   bundle's own guide and **held-out criteria** that appear in neither the template nor the guide. The split
   is the circularity control: a large rubric gap beside a null held-out gap means the template is teaching

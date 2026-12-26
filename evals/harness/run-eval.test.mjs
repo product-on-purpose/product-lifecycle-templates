@@ -494,7 +494,7 @@ function v2Rows() {
   const rows = []
   for (const scenario of ['a-001', 'a-002']) {
     for (const [arm, session, v] of [['C', 'A', 3], ['T', 'A', 4], ['C', 'B', 3], ['Tplus', 'B', 4]]) {
-      rows.push({ scenario: scenario, arm: arm, session: session, rubric: v, heldOut: v, probes: 1, overall: v })
+      rows.push({ scenario: scenario, arm: arm, session: session, rubric: v, heldOut: v, probes: 1, probesAsked: 2, overall: v })
     }
   }
   return { summary: {}, rows: rows, meta: { harnessVersion: 2, complete: true } }
@@ -548,6 +548,41 @@ test('analyze refuses a version-2 file unless a passing, final, measured check a
     const odd = join(root, 'rows.json')
     writeFileSync(odd, rawText, 'utf8')
     assert.match(analyze([odd]).stderr, /must be named NAME_raw.json/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('A1: analyze reads a version-2 probe gap as a share, and refuses rows that cannot give one', () => {
+  const root = tempRoot()
+  try {
+    const run = (name, change) => {
+      const body = v2Rows()
+      body.rows.forEach(change)
+      const text = JSON.stringify(body, null, 2) + '\n'
+      const at = (suffix) => join(root, '2027-01-15_' + name + suffix)
+      writeFileSync(at('_raw.json'), text, 'utf8')
+      writeFileSync(at('_check.json'), JSON.stringify({ verdict: 'pass', policyProvisional: false, smoke: false, rawSha256: sha(text) }), 'utf8')
+      writeFileSync(at('_provenance.json'), JSON.stringify({ verdict: 'pass', policyProvisional: false, build: { smoke: false }, rawSha256: sha(text) }), 'utf8')
+      return analyze([at('_raw.json')])
+    }
+    // T+ answers all of each scenario's probes and C half of them: 2 of 2 against 1 of 2, and 4 of 4 against 2 of 4.
+    // The counts differ by 1 and by 2, and the shares by 0.50 in both.
+    const good = run('share', (r) => {
+      r.probesAsked = r.scenario === 'a-001' ? 2 : 4
+      r.probes = r.arm === 'C' ? r.probesAsked / 2 : r.probesAsked
+    })
+    assert.equal(good.status, 0, good.stderr)
+    assert.match(good.stdout, /Probe gap as a share, matched \(T\+ vs C\) \| \+0\.50 \| \+0\.50 to \+0\.50/)
+    assert.match(good.stdout, /probes asked\s+a-001: 2, a-002: 4/)
+    const missing = run('missing', (r) => { delete r.probesAsked })
+    assert.equal(missing.status, 1)
+    assert.match(missing.stderr, /probe/)
+    const over = run('over', (r) => { r.probes = 3 })
+    assert.equal(over.status, 1)
+    const mixed = run('mixed', (r, i) => { r.probesAsked = i === 0 ? 3 : 2 })
+    assert.equal(mixed.status, 1)
+    assert.match(mixed.stderr, /more than one probe count/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
