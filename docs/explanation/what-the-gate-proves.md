@@ -156,7 +156,8 @@ toolkit's README version-badge guard, from a pinned checkout of a separate repos
 that this library has stopped meeting a published external standard. Every other step can only report
 that this library disagrees with itself. On 2026-08-08 it earned that description twice over: it caught a
 frontmatter violation in a release note that all twelve local checks, four self-tests and both generators
-had passed.
+had passed. The rule that caught it (G7, docs page headers) is no longer switched on, so this step does not
+check a release note's header today.
 
 None of the twenty-seven, individually or together, can tell you whether a sentence in a companion is true.
 
