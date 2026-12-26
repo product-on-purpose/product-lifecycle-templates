@@ -12,6 +12,23 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-25
+
+A patch release that removes the plugin's quality tier. The skills behave the same. Release note:
+[`docs/releases/v0.30.1.md`](docs/releases/v0.30.1.md).
+
+### Removed
+
+- **The quality tier.** `library.json` no longer declares a tier for the plugin or for any component, and
+  the README no longer shows the Gold quality badge. The Standard edition moves to 0.18. CI now runs agent-skills-toolkit
+  v1.24.0, the first release that knows that edition, instead of v1.22.0. It checks the toolkit's 13 core
+  rules, plus three house rules that the new `askit.config.json` names: G4 (`INDEX.md` matches its sources),
+  S3 (the component list in `library.json` matches the disk) and S8 (a status in a skill's
+  own file matches `library.json`).
+  The same file keeps the core rule U4 (a skill's name matches its folder) as an error. The other house
+  rules that the tier switched on are no longer checked. The skills behave the same. No skill description
+  or instruction changed, and only the version number moved in each `SKILL.md`.
+
 ## [0.30.0] - 2026-12-03
 
 A minor release: two bundles, the Business Model Canvas (the 60th) and the Value Proposition Canvas (the 61st),
@@ -3819,7 +3836,8 @@ Named here because the release is `beta` and the gaps are the reason:
 - **The gate cannot check citation truth.** It proves a citation resolves, never that the source
   supports the claim. The 28 defects above were all invisible to it.
 
-[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.1...HEAD
+[0.30.1]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.0...v0.28.1

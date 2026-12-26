@@ -372,6 +372,8 @@ jobs:
       #    untracked directory readdirSync can see and a clean checkout cannot, is what made G8
       #    unsatisfiable here until the stale hook cache producing it was deleted on 2026-08-08.
       #    Putting the toolkit in RUNNER_TEMP is what stops this step from recreating that bug.
+      #    (askit.config.json does not name G8, so G8 no longer runs here. The checkout stays outside
+      #    the workspace anyway, so that no other check in this job can see it.)
       #
       # 3. THE CHECKOUT IS SPARSE because only scripts/ is ever executed. It is also the difference
       #    between a clone that works and one that does not: the toolkit's test fixtures nest deeply
@@ -379,12 +381,12 @@ jobs:
       #    machine while succeeding on this Linux runner. A recipe a maintainer cannot run locally
       #    is a recipe that gets debugged in CI.
       #
-      # The gate exits non-zero only on findings AT or BELOW the declared tier; anything above it is
-      # printed as informational and cannot affect the exit code. So this step going red means this
-      # repository stopped meeting the tier it claims, which is exactly when it should go red.
+      # The gate runs the toolkit's 13 core rules, plus the house rules that askit.config.json names
+      # (G4, S3 and S8). That file also keeps the core rule U4 as an error. The gate exits non-zero on
+      # any error. A warning does not change the exit code.
       - name: Standard conformance gate (G2, self-hosting)
         env:
-          TOOLKIT_REF: v1.22.0
+          TOOLKIT_REF: v1.24.0
         run: |
           set -euo pipefail
           git clone --depth 1 --branch "$TOOLKIT_REF" --filter=blob:none --sparse \

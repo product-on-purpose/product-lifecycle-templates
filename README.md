@@ -11,12 +11,12 @@ A curated library of product-management and software-lifecycle document template
 <p>
   <img src="https://img.shields.io/badge/status-experimental-yellow?style=flat-square" alt="Status: experimental">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="License: Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/version-0.30.0-blue?style=flat-square" alt="Version 0.30.0">
+  <img src="https://img.shields.io/badge/version-0.30.1-blue?style=flat-square" alt="Version 0.30.1">
   <a href="#what-is-in-the-library-today"><img src="https://img.shields.io/badge/bundles-61-brightgreen?style=flat-square" alt="Bundles: 61"></a>
   <a href="#what-is-in-the-library-today"><img src="https://img.shields.io/badge/Tier--1%20floor-25%20%2F%2025-brightgreen?style=flat-square" alt="Tier-1 floor: 25 of 25 templatable, complete"></a>
   <a href="#what-is-in-the-library-today"><img src="https://img.shields.io/badge/families-11-brightgreen?style=flat-square" alt="Families: 11"></a>
   <a href="#quality-gate"><img src="https://img.shields.io/badge/gate-11%20checks%20in%20CI-success?style=flat-square" alt="Gate: 11 checks in CI"></a>
-  <a href="#quality-gate"><img src="https://img.shields.io/badge/Skill%20Library%20Standard-Gold%20(advanced)-success?style=flat-square" alt="Advanced Skill Library Standard: Gold, measured in CI"></a>
+  <a href="#quality-gate"><img src="https://img.shields.io/badge/checked%20by-agent--skills--toolkit-6b4fa8?style=flat-square" alt="Checked in CI by agent-skills-toolkit"></a>
 </p>
 
 The north star is simple and demanding: be the indisputable best-in-class reference implementation of a template library, not a folder of templates.
@@ -369,9 +369,9 @@ All sixty-one bundles currently pass. GitHub Actions runs these on every push to
 
 ## Status
 
-`v0.30.0` - **public, with the Tier-1 floor complete at 25 of 25 templatable types, thirty-five Tier-2 types and one Tier-3 type built, an MCP server with a uniform envelope, and measured per-bundle build-cost reports.** Build order is set by maintainer preference rather than by a plan ([ADR 0041](docs/internal/decisions/0041-maintainer-preference-sets-the-build-order.md)); how a request for an unbuilt type is weighed is stated at [`docs/reference/pull-queue.md`](docs/reference/pull-queue.md). [`STATE.md`](STATE.md) is the single source of truth and outranks every plan and this README.
+`v0.30.1` - **public, with the Tier-1 floor complete at 25 of 25 templatable types, thirty-five Tier-2 types and one Tier-3 type built, an MCP server with a uniform envelope, and measured per-bundle build-cost reports.** Build order is set by maintainer preference rather than by a plan ([ADR 0041](docs/internal/decisions/0041-maintainer-preference-sets-the-build-order.md)); how a request for an unbuilt type is weighed is stated at [`docs/reference/pull-queue.md`](docs/reference/pull-queue.md). [`STATE.md`](STATE.md) is the single source of truth and outranks every plan and this README.
 
-- **Tier**: Advanced (Gold), pinned to Standard `0.17`.
+- **Structure check**: Checked in CI by agent-skills-toolkit, 0 errors. It runs the 13 core rules, and a skill whose name differs from its folder fails the check (U4). It also checks that `INDEX.md` matches its sources (G4), that the component list matches the disk (S3), and that each skill's status matches `library.json` (S8). The Standard is pinned to `0.18`.
 
 ### At a glance
 
@@ -379,7 +379,7 @@ All sixty-one bundles currently pass. GitHub Actions runs these on every push to
 
 |  |  |
 |---|---|
-| **Current version** | [v0.30.0](CHANGELOG.md) |
+| **Current version** | [v0.30.1](CHANGELOG.md) |
 | **Bundles** | 61, across 11 families, all complete (delivery-docs, decision-docs, governance-docs, qa-docs, strategy-docs, discovery-docs, standing-standards, process-docs, communication-docs, experimentation-docs, research-docs) |
 | **Tier-1 floor** | **Complete: 25 of 25 templatable.** The catalog names 27 "must-have" types ([ADR 0021](docs/internal/decisions/0021-complete-the-tier-1-floor.md)); two of them, `wireframe` and `interactive-prototype`, are artifacts this library does not template and are named out of scope with reasons ([ADR 0030](docs/internal/decisions/0030-templating-scope-markdown-documents.md)). So the reachable floor is 25, and all 25 are built. The other thirty-six bundles are thirty-five Tier-2 types and one Tier-3 type, and [`STATE.md`](STATE.md)'s Bundles row names them. *(Corrected 2026-12-02: after `value-proposition-canvas` landed, this cell said "the other thirty-four bundles are thirty-four Tier-2 types", which had already been one bundle short since `business-model-canvas` landed.)* *(Corrected 2026-11-22: after `competitive-analysis` landed, this cell said "the other thirty-three bundles are thirty-two Tier-2 types".)* *(Corrected 2026-11-22: this cell said "the other thirty-one bundles are thirty Tier-2 types", stale from the two principles bundles' landings on 2026-11-20.)* *(Corrected 2026-11-13: this cell said "the other twenty-nine bundles are Tier-2 types", stale from `requirements-traceability-matrix`'s landing, which was Tier 3, and from `platform-device-support-matrix`'s, which raised the Tier-2 count to thirty.)* *(Corrected 2026-10-15: this cell said "the other ten" and named ten, which was true at `change-request`'s landing on 2026-09-25 and stale from `change-log` onward. Corrected again 2026-10-20: this cell said "the other twenty", stale from `trade-study`'s landing, then "the other twenty-three", stale from `test-strategy`'s landing.)* |
 | **Catalog** | 215 researched artifact types across 19 categories ([`docs/internal/catalog.md`](docs/internal/catalog.md)) |

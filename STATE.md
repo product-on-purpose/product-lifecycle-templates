@@ -7,7 +7,11 @@
 > This file exists because of audit finding G-01: the implementation plan's progress table said "Not started" for all seven phases while two of them were demonstrably complete, and it went stale within a week of being written. A plan that lies about the tree is worse than no plan. The fix is not "remember to update the plan"; it is to have one short file that is cheap to keep honest and that outranks everything else.
 <!-- counts: bundles=61, tier1=25, tier1remaining=2, statebuilt=61, statecandidate=152, stateoutofscope=2, commoncandidates=46, adrs=95, cisteps=34, checkk=174, checkformats=150, checklogs=123, logsgated=55, sourcesgated=2193 -->
 
-**Last updated:** 2026-12-03 (**`v0.30.0` ships the two Strategyzer canvases**, `business-model-canvas` and
+**Last updated:** 2026-12-25 (**`v0.30.1` removes the plugin's quality tier**, as a patch release cut from the
+`v0.30.0` tag. `library.json` declares no tier and moves to Standard 0.18, and CI clones agent-skills-toolkit
+v1.24.0. It checks the 13 core rules, with U4 kept as an error, plus the house rules G4, S3 and S8 that
+`askit.config.json` names. The skills behave the same.)
+The previous entry read: 2026-12-03 (**`v0.30.0` ships the two Strategyzer canvases**, `business-model-canvas` and
 `value-proposition-canvas`, as a minor release that brings the library to 61 bundles. The release trigger run on
 2026-12-02 printed no block, and each canvas's fill request loaded the fill skill on 5 of 5 runs. Strategyzer's
 permission is still deferred, by ADR 0095. It also ships the `decision-docs` contract's corrected member list. No

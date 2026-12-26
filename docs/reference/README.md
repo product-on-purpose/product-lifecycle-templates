@@ -12,8 +12,7 @@ tags:
 
 Reference pages are organised for lookup. They describe what exists, not how to use it.
 
-This folder is one of the four [Diataxis](https://diataxis.fr/) quadrants the
-[Advanced Skill Library Standard](../../library.json) requires a published documentation tree to carry.
+This folder is one of the four [Diataxis](https://diataxis.fr/) quadrants that this documentation tree follows.
 
 ## Inventory
 

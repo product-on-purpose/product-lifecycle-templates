@@ -6,6 +6,16 @@ library's own `release-notes` template, read [`docs/releases/`](docs/releases/).
 
 Newest first.
 
+## v0.30.1
+
+**A patch: the plugin no longer declares a quality tier.** `library.json` names no tier, and the README no
+longer shows the Gold quality badge. CI still checks the plugin with agent-skills-toolkit. It runs the 13 core rules,
+and it checks that `INDEX.md`, the component list and each skill's status are current. The other rules that the tier
+switched on are no longer checked, and the [release note](docs/releases/v0.30.1.md) names what still is. The skills
+behave the same, and no template, MCP tool or install route changed.
+
+---
+
 ## v0.30.0
 
 **Two Strategyzer canvases bring the library to 61 bundles.** `business-model-canvas` describes how a business
