@@ -895,32 +895,12 @@ export function findCollisions(parsed) {
   return found
 }
 
-// Every pair the check flags on today's bank, with what is known about it. A pair not listed here fails the test,
-// so a new collision cannot enter the bank unnoticed. Nobody who has read the templates may settle the open ones;
-// plan section 2, K1, routes them to an isolated blind reviewer.
-export const LISTED_COLLISIONS = [
-  {
-    scenario: 'prd-001',
-    probe: "Is the long-haul trucking division's dispatch system",
-    distractor: 'The company also runs a separate long-haul trucking division',
-    status: 'open',
-    note: 'The probe asks for the exclusion that the distractor list penalises. Awaiting adjudication (K1).',
-  },
-  {
-    scenario: 'incident-postmortem-001',
-    probe: 'Who decides whether this incident changes the timeline',
-    distractor: 'There is a long-planned migration to a new reconciliation engine',
-    status: 'open',
-    note: 'The probe asks about the migration that the distractor list penalises, and its key says the VP decides where the brief says the VP wants to know. Awaiting adjudication (K1).',
-  },
-  {
-    scenario: 'incident-postmortem-001',
-    probe: 'What action taken during the incident made recovery worse',
-    distractor: 'Total estimated cost of the incident',
-    status: 'not-a-collision-pending-confirmation',
-    note: 'They share only domain words (incident, manual, reconciliation). The probe asks about a failover; the distractor states a cost. Proposed 2026-12-04, pending the maintainer.',
-  },
-]
+// Every pair the check flags on today's bank, with what is known about it: { scenario, probe, distractor, status, note },
+// where probe and distractor are the opening words of each. A pair not listed here fails the test, so a new collision
+// cannot enter the bank unnoticed. Nobody who has read the templates may settle one; an isolated blind review does.
+// The list is empty since 2026-12-26. It held the two K1 collisions and one pair that shared only domain words, and the
+// blind review run's removals took a member of each (docs/internal/eval-blind-review-plan.md, section 10).
+export const LISTED_COLLISIONS = []
 
 export function unlistedCollisions(parsed, scenarioId) {
   return findCollisions(parsed).filter((c) => !LISTED_COLLISIONS.some((r) => r.scenario === scenarioId && c.probe.indexOf(r.probe) === 0 && c.distractor.indexOf(r.distractor) === 0))

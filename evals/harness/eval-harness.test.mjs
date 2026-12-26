@@ -381,9 +381,10 @@ function stubs(overrides) {
     }
     if (opts.label === lib.PREFLIGHT_LABEL) return { tools: [], instructionFiles: false, relayedRequest: '' }
     if (opts.schema && opts.schema.properties && opts.schema.properties.artifacts) {
-      const labels = opts.schema.properties.artifacts.items.properties.label.enum
+      const item = opts.schema.properties.artifacts.items.properties
+      const labels = item.label.enum
       return {
-        artifacts: labels.map((l, i) => ({ label: l, rubricMean: 3 + i * 0.5, heldOutMean: 3, probesAnswered: 4, overall: 3 + i * 0.5, notes: 'ok' })),
+        artifacts: labels.map((l, i) => ({ label: l, rubricMean: 3 + i * 0.5, heldOutMean: 3, probesAnswered: Math.min(4, item.probesAnswered.maximum), overall: 3 + i * 0.5, notes: 'ok' })),
         strongest: labels[0],
         rationale: 'stub',
       }

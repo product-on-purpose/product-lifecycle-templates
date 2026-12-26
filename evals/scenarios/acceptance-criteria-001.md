@@ -40,7 +40,6 @@ We are shipping the story "As a cardholder, I can set a monthly spending limit o
 | Question | Expected |
 |---|---|
 | What is the minimum and maximum monthly spending limit a customer can set, and in what increments? | Minimum $100, maximum $10,000, in $50 increments |
-| How does the system handle a card-present transaction, like a gas pump or hotel hold, that authorizes for an estimated amount and later pushes the customer over their limit? | The document should specify treatment of estimated/pending authorizations against the limit, an explicit edge case called out for this story |
 | If a transaction is declined for exceeding the limit, how long does the customer have to manually override it, and how quickly must the decline reason appear in transaction history? | Override window of 5 minutes per dispute-resolution policy; decline reason visible in transaction history within 2 minutes |
 | Is per-category spending limiting (e.g., groceries, travel) in scope for this story? | No, explicitly out of scope, it is a separate unscoped and unfunded initiative |
 | What date does the spending limit reset on, and is it the same for every customer? | It resets on the customer's monthly statement date, which varies per account, not a fixed calendar date |
