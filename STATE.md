@@ -7,7 +7,11 @@
 > This file exists because of audit finding G-01: the implementation plan's progress table said "Not started" for all seven phases while two of them were demonstrably complete, and it went stale within a week of being written. A plan that lies about the tree is worse than no plan. The fix is not "remember to update the plan"; it is to have one short file that is cheap to keep honest and that outranks everything else.
 <!-- counts: bundles=61, tier1=25, tier1remaining=2, statebuilt=61, statecandidate=152, stateoutofscope=2, commoncandidates=46, adrs=96, cisteps=35, checkk=174, checkformats=150, checklogs=123, logsgated=55, sourcesgated=2193 -->
 
-**Last updated:** 2026-12-05 (**the efficacy eval harness is rebuilt as version 2**, by ADR 0096, which stays
+**Last updated:** 2026-12-25 (**`v0.30.1` removes the plugin's quality tier**, as a patch release cut from the
+`v0.30.0` tag. `library.json` declares no tier and moves to Standard 0.18, and CI clones agent-skills-toolkit
+v1.24.0. It checks the 13 core rules, with U4 kept as an error, plus the house rules G4, S3 and S8 that
+`askit.config.json` names. The skills behave the same.)
+The previous entry read: 2026-12-05 (**the efficacy eval harness is rebuilt as version 2**, by ADR 0096, which stays
 proposed. Each writer and judge now receives its inputs inside its prompt, with no tools, no instruction files and
 no advisor. A launcher starts each run from an empty folder, and a transcript check voids any run where an agent
 received more. A smoke run passed that check on 2026-12-05. The check fails the September and October runs, rule
