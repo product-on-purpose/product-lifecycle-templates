@@ -232,6 +232,7 @@ export function buildRun(opts) {
     judgeArtifactMark: lib.ARTIFACT_MARK,
     writerPromptHashes: expected.writers,
     judgeHeadHashes: expected.judgeHeads,
+    judgeSchemas: expected.judgeSchemas,
     expectedRowKeys: lib.expectedRowKeys(inputs.scenarios, inputs.generations),
   }
   return { script: script, roster: roster, record: record }
@@ -244,6 +245,7 @@ export function buildRun(opts) {
 export function expectedPrompts(inputs) {
   const writers = {}
   const judgeHeads = {}
+  const judgeSchemas = {}
   for (const s of inputs.scenarios) {
     const t = inputs.types[s.type]
     for (let gen = 1; gen <= inputs.generations; gen++) {
@@ -262,7 +264,15 @@ export function expectedPrompts(inputs) {
     }
     judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario, probes: s.probes, distractors: s.distractors }))
   }
-  return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads }
+  // A judge's answer schema lists its panel's labels and stops at its scenario's probe count, so judges do not all share
+  // one. The check compares each judge's with this, and never with another judge's.
+  for (const e of lib.rosterFor(inputs.scenarios, inputs.generations)) {
+    if (e.role !== 'judge') continue
+    const s = inputs.scenarios.find((x) => x.id === e.scenario)
+    const panel = lib.sessionArms(s, lib.SESSIONS.find((x) => x.id === e.session))
+    judgeSchemas[e.label] = lib.scoreSchema(lib.LABELS.slice(0, panel.length), s.probes)
+  }
+  return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads, judgeSchemas: judgeSchemas }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

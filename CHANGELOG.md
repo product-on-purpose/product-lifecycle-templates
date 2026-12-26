@@ -117,6 +117,10 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
+- **The eval transcript check no longer fails a clean full run for its judges' answer schemas.** Judges on panels of
+  two and three documents get different schemas, and so do judges of scenarios with different probe counts. The check
+  compared them all with each other. Now the build records each judge's schema and the check compares each judge with
+  its own. A run built before this is checked as it was.
 - **Fill checks catch uppercase and mixed-case placeholders and unterminated guidance comments.**
   The CLI and MCP identify the unfinished name or the comment's source line. Stripping refuses before
   writing either file. A partial save with well-formed guidance preserves the draft bytes and adds no

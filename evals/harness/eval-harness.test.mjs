@@ -451,6 +451,21 @@ test('AC-9: what the run sends matches what the build computed on its own, agent
   }
 })
 
+test('the build records the answer schema each judge is sent, by panel and by probe count', async () => {
+  for (const opts of [{ smoke: true }, {}]) {
+    const built = buildRun(opts)
+    const seen = {}
+    await dryRun(built.script, { agent: async (prompt, o) => { if (o.agentType === 'eval-judge' && o.label.indexOf('judge') === 0) seen[o.label] = o.schema } })
+    const judges = built.roster.filter((e) => e.role === 'judge').map((e) => e.label).sort()
+    assert.deepEqual(Object.keys(built.record.judgeSchemas).sort(), judges)
+    assert.deepEqual(Object.keys(seen).sort(), judges)
+    for (const label of judges) assert.deepEqual(built.record.judgeSchemas[label], seen[label], label)
+  }
+  // The full bank holds panels of two and three and more than one probe count, so its judges do not share one schema.
+  const kinds = new Set(Object.values(buildRun({}).record.judgeSchemas).map((x) => JSON.stringify(x)))
+  assert.ok(kinds.size > 1, 'every judge would share one schema')
+})
+
 test('AC-1 and AC-4 hold on every writer prompt a measured run sends, both drafts included', async () => {
   // The source-level tests above build draft-one prompts; this reads what the built measured script actually sends.
   const built = buildRun({})
