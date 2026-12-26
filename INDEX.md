@@ -4,7 +4,7 @@
 > drift-checked (G4). Edit the source, not this file. Overview and positioning are
 > in [`README.md`](README.md); agent guidance is in [`AGENTS.md`](AGENTS.md).
 
-Standard 0.18. Version 0.30.1. Self-validating: `npx agent-skills-toolkit .`.
+Standard 0.18. Version 0.31.0. Self-validating: `npx agent-skills-toolkit .`.
 
 ## Components
 
