@@ -12,8 +12,7 @@ tags:
 
 A how-to guide assumes you have a goal already. It is a recipe, not a lesson.
 
-This folder is one of the four [Diataxis](https://diataxis.fr/) quadrants the
-[Advanced Skill Library Standard](../../library.json) requires a published documentation tree to carry.
+This folder is one of the four [Diataxis](https://diataxis.fr/) quadrants that this documentation tree follows.
 
 ## Inventory
 

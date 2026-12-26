@@ -12,8 +12,7 @@ tags:
 
 A tutorial is for someone who has not done this before. It takes one path from start to finish and does not branch.
 
-This folder is one of the four [Diataxis](https://diataxis.fr/) quadrants the
-[Advanced Skill Library Standard](../../library.json) requires a published documentation tree to carry.
+This folder is one of the four [Diataxis](https://diataxis.fr/) quadrants that this documentation tree follows.
 
 ## Inventory
 

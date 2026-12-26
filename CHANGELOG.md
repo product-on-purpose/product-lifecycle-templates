@@ -18,9 +18,9 @@ people who want every change, release notes are for people who want to know what
   the README no longer shows a tier badge. The Standard edition moves to 0.18. CI now runs agent-skills-toolkit
   v1.24.0, the first release that knows that edition, instead of v1.22.0. It checks the toolkit's 13 core
   rules, plus three house rules that the new `askit.config.json` names: G4 (`INDEX.md` matches its sources),
-  S3 (the component list in `library.json` matches the disk) and S8 (a status in a component's own file
-  matches `library.json`).
-  The same file keeps the core rule U4 (a component's name matches its folder) as an error. The other house
+  S3 (the component list in `library.json` matches the disk) and S8 (a status in a skill's
+  own file matches `library.json`).
+  The same file keeps the core rule U4 (a skill's name matches its folder) as an error. The other house
   rules that the tier switched on are no longer checked. The skills behave the same, and no `SKILL.md`
   changed.
 

@@ -65,8 +65,8 @@ has never gone red is a report, not a gate.
 ## Conventions anything added here must follow
 
 - **Zero dependencies.** No `package.json` in this folder and no imports outside `node:*`.
-- **A docblock header** carrying `what-it-is`, `what-it-does`, `why` and `used-by`, per the family
-  standard's G9. The conformance gate fails without it.
+- **A docblock header** carrying `what-it-is`, `what-it-does`, `why` and `used-by`, following the family
+  standard's G9. This is a convention here: the conformance gate no longer checks it.
 - **The base path is never redeclared.** [`site-base.mjs`](site-base.mjs) holds the only literal;
   `site/astro.config.mjs`, the generator and the link checker all **import** it (clause 14.7,
   AC-5). A wrong base passes every local check and 404s on the live site, so the arrangement that
