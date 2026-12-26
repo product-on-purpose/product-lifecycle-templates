@@ -139,7 +139,10 @@ by itself, most of them opened by a real defect that shipped past a green gate f
   to checks that already exist rather than duplicated here.
 - **The Standard's conformance gate** (`node scripts/check.mjs`, from a pinned checkout of
   `agent-skills-toolkit`, which also supplies the README version-badge guard `check-readme-version.mjs`
-  run in the same step). See below: it is the only step whose rules were written elsewhere.
+  run in the same step). Checked in CI by agent-skills-toolkit, 0 errors: it runs the 13 core rules, plus the
+  house rules G4, S3 and S8 that [`askit.config.json`](../../askit.config.json) names, and that file keeps
+  U4 as an error. See below: it is
+  the only step whose rules were written elsewhere.
 
 <!-- counts: cisteps=35 -->
 Thirty-five CI steps run in total, and they are not all the same kind of thing. **Four** are checkout,
@@ -153,7 +156,8 @@ toolkit's README version-badge guard, from a pinned checkout of a separate repos
 that this library has stopped meeting a published external standard. Every other step can only report
 that this library disagrees with itself. On 2026-08-08 it earned that description twice over: it caught a
 frontmatter violation in a release note that all twelve local checks, four self-tests and both generators
-had passed.
+had passed. The rule that caught it (G7, docs page headers) is no longer switched on, so this step does not
+check a release note's header today.
 
 None of the twenty-seven, individually or together, can tell you whether a sentence in a companion is true.
 

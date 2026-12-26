@@ -17,7 +17,7 @@ knowledge lives in the bundles under [`templates/`](../../templates/); this skil
 
 The name matches this directory, which the
 [Agent Skills specification](https://agentskills.io/specification) requires, and carries the library's
-`plt-` prefix, which the Advanced Skill Library Standard requires at convergent tier. Both are recorded in
+`plt-` prefix, which `library.json` declares. Both are recorded in
 [ADR 0036 (the library prefix and the skill's path)](../../docs/internal/decisions/0036-library-prefix-and-skill-under-skills.md).
 The build spec this skill implements calls it `grade-doc`; the spec predates that ADR, and the deviation is
 stated in `SKILL.md` rather than left for a reader to notice.
