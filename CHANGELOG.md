@@ -12,7 +12,7 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
-## [0.31.0] - 2026-12-25
+## [0.31.0] - 2026-12-26
 
 A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).
 
