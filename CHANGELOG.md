@@ -66,12 +66,18 @@ people who want every change, release notes are for people who want to know what
 
 ### Changed
 
+- **The disputed scenario keys (K1) are settled: 10 of the 30 probes and 4 of the 17 distractors are removed.** The
+  blind review run of 2026-12-07 called for each removal under rules fixed before it ran. A test applies those rules
+  again to the published votes and holds the scenario files to the result. Every writer's brief is unchanged. Two
+  scenarios keep only two probes, so their probe scores are coarse, and `prd-001` and `incident-postmortem-001` keep
+  no distractor. Three known problems still block a sixth run: the gate calculations (K2), the probe measure (K3) and
+  the web-enabled blind author (K4b).
+
 - **An eval's probe score is now the share of a scenario's probes a document answers, not a count out of five.**
-  The K1 key removals will leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
+  The K1 key removals leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
   Each judge is asked about its own scenario's number of probes, and cannot report more than that. A scenario with no
   distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
-  would skip. Published results keep their counts, and their analysis output is unchanged. No scenario file changes
-  here. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
+  would skip. Published results keep their counts, and their analysis output is unchanged. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
 
 - **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**
   ([ADR 0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), proposed). A build

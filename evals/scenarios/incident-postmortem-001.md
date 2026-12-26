@@ -43,7 +43,6 @@ Last night's settlement batch blew its SLA again, third time in five months, and
 | What time did the settlement batch actually fail, and what triggered the failure? | It failed at 02:14 UTC when a schema validation step rejected 340,000 of 1.2 million rows after an unannounced bank file format change |
 | Why was the on-call engineer not paged until 04:50 UTC? | The alert routing rule pointed at a deprecated Slack channel, stale since a channel rename three weeks earlier |
 | What action taken during the incident made recovery worse, and by how long did it delay things? | A manual failover to the prior day's reconciliation logic, attempted by an engineer who wasn't the usual owner, corrupted the retry counter and added about 90 minutes to recovery |
-| Who decides whether this incident changes the timeline for the reconciliation engine migration, and by when? | The VP of Payments Ops, within 48 hours |
 | What is explicitly missing in terms of ownership that contributed to the incident or its risk going forward? | The engineer who built the schema validation step left four months ago and no one currently owns that code |
 
 ## Distractors
@@ -51,5 +50,3 @@ Last night's settlement batch blew its SLA again, third time in five months, and
 > Not shown to any writing arm. Facts that are true of the situation and do not belong in a good
 > document of this type. A document that includes them is not more complete, it is less disciplined.
 
-- Total estimated cost of the incident, including manual reconciliation labor and one merchant credit issued as a goodwill gesture, was approximately 42,000 dollars
-- There is a long-planned migration to a new reconciliation engine scheduled for next quarter that would replace this batch job entirely
