@@ -6,6 +6,12 @@ library's own `release-notes` template, read [`docs/releases/`](docs/releases/).
 
 Newest first.
 
+## v0.31.0
+
+**The fill tools catch unfinished placeholders and guidance before a document ships.** The release also adds checks on what agents receive in an efficacy run. [Read the release note](docs/releases/v0.31.0.md).
+
+---
+
 ## v0.30.1
 
 **A patch: the plugin no longer declares a quality tier.** `library.json` names no tier, and the README no
