@@ -66,6 +66,13 @@ people who want every change, release notes are for people who want to know what
 
 ### Changed
 
+- **An eval's probe score is now the share of a scenario's probes a document answers, not a count out of five.**
+  The K1 key removals will leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
+  Each judge is asked about its own scenario's number of probes, and cannot report more than that. A scenario with no
+  distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
+  would skip. Published results keep their counts, and their analysis output is unchanged. No scenario file changes
+  here. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
+
 - **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**
   ([ADR 0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), proposed). A build
   step embeds each role's inputs in the run script, so writers no longer read files and cannot reach the answer

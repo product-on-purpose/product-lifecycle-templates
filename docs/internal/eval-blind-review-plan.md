@@ -532,6 +532,12 @@ before admission is not caught. Swapping the code a report process runs is an ed
 - A regression test holds every listed probe and distractor collision, `LISTED_COLLISIONS` in `eval-lib.mjs`, to
   the current bank. Removing either member of a collision means updating that list in the same change.
 
+*(Done for the first, 2026-12-26: the maintainer approved the scoring amendment. A judge is asked about its own
+scenario's number of probes, its schema and the answer check stop at that number, and a probe score is a share.
+[The protocol](eval-protocol.md), sections 3 and 6, holds the text. The amendment also covers a case this list
+missed: R2 leaves `prd-001` and `incident-postmortem-001` with no distractor, so their judges are told nothing
+about distractors.)*
+
 Both belong to the later pull request and the sixth run, not to this one. Section 1c predicts that R8 makes the
 first of them larger than the three disputes alone would.
 
@@ -880,7 +886,10 @@ file, and the report reads it as JSON, so a fresh checkout gives the identical r
 
 **The table below is the record.** The report holds the six scenario files and `docs/internal/catalog.md` to the
 digests the ballot was built from, so any later edit to one of those seven files makes it refuse this run. It
-reproduces at `02cd2203`, the commit that published the run. A count is how many of the three seats cast that vote.
+reproduces at `02cd2203`, the commit that published the run. *(2026-12-26: use `2e06a1e1` instead, the merge of that
+pull request into `main`. The merge was a squash, so `02cd2203` is on no branch, and the seven files and both
+libraries are the same at both commits. The scoring amendment edits `eval-lib.mjs`, so from then on the report refuses
+this run at any later commit, as section 5 intends.)* A count is how many of the three seats cast that vote.
 
 | Scenario | Probe | Not settled (R1) | Needs a kept distractor (R3) | Key not fully supported (R8) | Outcome |
 |---|---|---|---|---|---|

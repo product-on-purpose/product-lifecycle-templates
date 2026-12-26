@@ -111,7 +111,7 @@ Never one number. Three, always together.
 |---|---|---|
 | **Rubric gap** | T minus C on the bundle's own rubric criteria | The headline, and the most gameable |
 | **Held-out gap** | T minus C on 3 to 4 decision-usefulness criteria that appear in **neither** the template nor the guide | The circularity control |
-| **Probe gap** | T minus C on per-scenario retrieval probes answered from the document alone | Format-insensitive, hardest to game |
+| **Probe gap** | T minus C on the share of each scenario's retrieval probes answered from the document alone | Format-insensitive, hardest to game |
 
 **A large rubric gap beside a null held-out gap is the circularity signature.** The treatment arm has read
 the answer key: it can win by *mentioning* rubric items rather than by being better. That pattern is
@@ -122,6 +122,12 @@ the document.
 practitioner would not touch; solid, shippable-with-a-nitpick work is a 4. Judges score conservatively and
 break ties downward. The scale is hardened because the sibling's first proof of concept hit a perfect 5.0
 and left no headroom to detect a regression.
+
+**A probe score is a share, not a count.** Scenarios hold different numbers of probes, so a document's probe score is
+the number it answers divided by the number its scenario asks. Every scenario then counts equally. Results published
+before this rule used counts out of five, and they are not restated. A scenario with two probes moves by 0.50 for one
+answer, so a report on a probe gap names each scenario's probe count. *(Adopted 2026-12-26 by the maintainer, before
+the K1 key removals leave scenarios with two to five probes.)*
 
 **Known problem K3, recorded 2026-12-04, not fixed.** The probe gap can credit an answer from the wrong document.
 One judge sees the expected answers and every draft in its panel, then reports only a count per draft, so a fact
@@ -279,7 +285,9 @@ open choices in ADR 0096, each with the default stated here.
   question phrased in the treatment's own vocabulary.
 - **Never mentions the template or its section names.** That leaks structure into the control arm.
 - **Carries distractor facts** that do not belong in a good document, so completeness cannot be scored by
-  including everything.
+  including everything. A scenario whose distractors a review run has removed may be used without any until an
+  isolated blind author writes new ones. Its judges are then told nothing about distractors, and the report names
+  it. *(The exception was adopted 2026-12-26 by the maintainer.)*
 - **Comes in three difficulties**: standard, messy (conflicting facts), and sparse (thin facts). Domains
   vary deliberately, which doubles as a probe: a template that only lifts in one domain is a finding.
 
