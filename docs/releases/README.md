@@ -23,6 +23,7 @@ The process that produces them is [`release-process.md`](../internal/release-pro
 
 **Newest first**, matching [`RELEASE-NOTES.md`](../../RELEASE-NOTES.md). Stated because it was not: entries through `v0.7.0` were appended in ascending order and everything from `v0.8.0` was inserted at the top, so the list disagreed with itself for four releases.
 
+- [`v0.31.0.md`](v0.31.0.md) - stricter fill checks and an expanded efficacy evaluation harness
 - [`v0.30.1.md`](v0.30.1.md) - a patch: the plugin no longer declares a quality tier
 - [`v0.30.0.md`](v0.30.0.md) - two bundles: the Business Model Canvas, the 60th, and the Value Proposition Canvas, the 61st
 - [`v0.29.0.md`](v0.29.0.md) - the skills split into four by family group, and a diary block in the user research plan

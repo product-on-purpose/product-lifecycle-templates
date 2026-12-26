@@ -12,6 +12,10 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-25
+
+A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).
+
 ### Added
 
 - **A blind review run, built and launched once, gives each of the three disputed scenario keys (K1) an outcome**
@@ -3958,7 +3962,8 @@ Named here because the release is `beta` and the gaps are the reason:
 - **The gate cannot check citation truth.** It proves a citation resolves, never that the source
   supports the claim. The 28 defects above were all invisible to it.
 
-[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.1...HEAD
+[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.1...v0.29.0
