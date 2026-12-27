@@ -959,6 +959,11 @@ whether the brief settles the question, and a checker judges whether the brief s
 differ. The rules act on either count, so R1 removes both probes. One split fell below the threshold:
 `prd-001` probe 4 drew one reviewer's "not settled" vote, and it stands under R4.
 
+*(Done 2026-12-26. The scoring amendment came first, then these removals, and `LISTED_COLLISIONS` is empty. A test
+applies the rules again to the published votes and holds each scenario file to the ballot's file less exactly what
+they remove. The ballot's six files are kept in `evals/harness/fixtures/k1-ballot/`. K1 is closed. The paragraph
+below is as written on 2026-12-07.)*
+
 **What this does not do.** No scenario file changes here. K1 closes only when a later pull request applies these
 outcomes, and section 5 names what that pull request needs first. A scoring contract has to read the probe count
 from the scenario, since two scenarios keep two probes. And `LISTED_COLLISIONS` in `eval-lib.mjs` has to drop all

@@ -113,7 +113,7 @@ or a review run. On
 2026-12-05 the maintainer decided to keep it provisional until the four problems below are fixed. **Second, the
 four known problems** that
 [the fix plan](../docs/internal/eval-harness-fix-plan.md) names K1 to K4: scenario keys, gate calculations, the
-probe measure and the blind author. Each blocks a sixth run.
+probe measure and the blind author. K1, the scenario keys, is fixed. Each of the others blocks a sixth run.
 
 **The blind review run, for K1.** Changing a scenario key changes the scoring instrument, and protocol section 6
 lets only a blind author do that. A review run gives the job to isolated reviewers:
@@ -128,7 +128,10 @@ its check and its raw digest all pass, and applies the rules fixed in
 of its three checkers find its key not fully supported. **One review run has launched,
 [`2026-12-07_k1-review`](reviews/), and it was admitted.** It passed all 14 rules of the check on its first attempt.
 Its rules remove 10 of the 30 probes and 4 distractors, and each of the three K1 disputes reaches an outcome under a
-rule. The keys change only in a later pull request, and the plan's section 10 records the outcome probe by probe.
+rule. The plan's section 10 records the outcome probe by probe. **The removals were applied on 2026-12-26, which
+closes K1.** The scenarios now hold two to five probes, and `prd-001` and `incident-postmortem-001` hold no
+distractor. The six files as the ballot read them are kept in
+[`harness/fixtures/k1-ballot/`](harness/fixtures/k1-ballot/), and a test holds today's files to them.
 The maintainer accepted the plan's five decisions on 2026-12-06, and two more Codex reviews preceded the launch.
 The web-enabled
 `blind-probe-author` is still not isolated (K4b), so it must not author or change any scoring instrument.

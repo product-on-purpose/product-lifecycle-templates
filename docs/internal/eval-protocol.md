@@ -333,7 +333,7 @@ blinding by instruction, the kind this section rejects. From version 2 the build
 inside the prompt, and writers have no tools, so the probes and distractors cannot reach them
 ([ADR 0096](decisions/0096-the-eval-harness-controls-every-agents-inputs.md)).
 
-**Known problem K1, not fixed.** Three scenario keys reward answers their briefs do not support, in `prd-001`,
+**Known problem K1, fixed on 2026-12-26.** Three scenario keys rewarded answers their briefs do not support, in `prd-001`,
 `incident-postmortem-001` and `acceptance-criteria-002`. Changing a key changes the scoring instrument, so an
 isolated blind reviewer settles them before any sixth run. *(2026-12-05: the review run that does this is built
 and waits for the maintainer's decisions. See [the blind review plan](eval-blind-review-plan.md).)* *(2026-12-06:
@@ -342,7 +342,9 @@ against its brief, and the run launches only on the maintainer's go, after one m
 the review run `2026-12-07_k1-review` ran once, on the maintainer's go, and was admitted. Its rules remove 10 of the
 30 probes and 4 distractors, and each of the three disputed keys reaches an outcome, recorded in
 [the blind review plan](eval-blind-review-plan.md), section 10. K1 stays open until a later pull request changes the
-keys.)*
+keys.)* *(2026-12-26: the removals are applied, exactly as the rules called for them, and a test holds the scenario
+files to the published votes. The scenarios now hold two to five probes. `prd-001` and `incident-postmortem-001`
+hold no distractor.)*
 
 **Known problem K4, partly fixed on 2026-12-05.** `blind-probe-author` is not isolated either. A 2026-12-04 test
 showed that it has the advisor, and its definition does not keep the instruction files out. The part K1 needs is
