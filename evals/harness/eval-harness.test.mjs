@@ -8,6 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -116,9 +117,12 @@ test('AC-4: C and T+ are sent byte-identical bullets and none of the files\' rat
 test('AC-3: a judge prompt holds the projected rubric and four sections, and none of the rubric notes', () => {
   for (const s of INPUTS.scenarios) {
     const t = INPUTS.types[s.type]
-    const p = lib.judgePrompt({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario, shown: [{ label: 'A', text: 'x' }] })
+    const p = lib.judgePrompt({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario, probes: s.probes, distractors: s.distractors, shown: [{ label: 'A', text: 'x' }] })
     assert.ok(p.indexOf(t.rubric) >= 0)
-    for (const section of lib.JUDGE_SECTIONS) assert.ok(p.indexOf('## ' + section) >= 0, s.id + ' lacks ' + section)
+    for (const section of lib.JUDGE_SECTIONS) {
+      const wanted = section !== 'Distractors' || s.distractors > 0
+      assert.equal(p.indexOf('## ' + section) >= 0, wanted, s.id + ' / ' + section)
+    }
     for (const banned of ['effectively been told', 'Absence evidence', 'Authoring notes', 'appear in neither', '_template-full.md', '_guide.md', 'Read templates', 'circularity', 'E:/', 'evals/rubrics']) {
       assert.ok(p.indexOf(banned) < 0, s.id + ' judge prompt holds "' + banned + '"')
     }
@@ -594,6 +598,142 @@ test('AC-3: the build refuses a probe section with no table, or with a second ta
   }
 })
 
+// ---------------------------------------------------------------------------------------------------------------
+// The scoring amendment of 2026-12-26 (eval-protocol.md sections 3 and 6): a scenario may hold any number of probes and
+// no distractor at all, and a probe score is a share.
+
+const NOTE = '> Not shown to any writing arm.\n\n'
+
+function scenarioText(nProbes, distractors) {
+  const rows = Array.from({ length: nProbes }, (_, i) => '| Question ' + (i + 1) + '? | Answer ' + (i + 1) + ' |')
+  return ['## The ask', '', 'Write it.', '', '## What you know', '', '- A fact.', '',
+    '## Retrieval probes', '', NOTE + ['| Question | Expected |', '|---|---|'].concat(rows).join('\n'), '',
+    '## Distractors', '', NOTE + distractors.map((d) => '- ' + d).join('\n')].join('\n')
+}
+
+// A copy of the build's inputs whose acceptance-criteria-001 is the given text.
+function withScenario(text, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'share-'))
+  try {
+    const id = 'acceptance-criteria-001'
+    for (const f of ['evals/harness/control-prompt.md', 'evals/harness/treatment-prompt.md', 'templates/acceptance-criteria/acceptance-criteria_template-full.md', 'templates/acceptance-criteria/acceptance-criteria_guide.md', 'evals/rubrics/acceptance-criteria.md']) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true })
+      writeFileSync(join(dir, f), readFileSync(join(REPO, f), 'utf8'))
+    }
+    mkdirSync(join(dir, 'evals/scenarios'), { recursive: true })
+    writeFileSync(join(dir, 'evals/scenarios/' + id + '.md'), text)
+    return fn(() => buildInputs({ repo: dir, scenarios: [id], smoke: true, generations: 1 }).scenarios[0])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+// The same copy, committed, because buildRun records the commit it builds from.
+async function withScenarioAsync(text, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'share-run-'))
+  try {
+    for (const f of ['evals/harness/control-prompt.md', 'evals/harness/treatment-prompt.md', 'templates/acceptance-criteria/acceptance-criteria_template-full.md', 'templates/acceptance-criteria/acceptance-criteria_guide.md', 'evals/rubrics/acceptance-criteria.md']) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true })
+      writeFileSync(join(dir, f), readFileSync(join(REPO, f), 'utf8'))
+    }
+    mkdirSync(join(dir, 'evals/scenarios'), { recursive: true })
+    writeFileSync(join(dir, 'evals/scenarios/acceptance-criteria-001.md'), text)
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false'].concat(a), { cwd: dir, stdio: 'pipe' })
+    git('init', '-q')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'fixture')
+    return await fn(dir)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+test('A3: the build counts each scenario\'s probes and distractors, and the judge is told that probe count', () => {
+  for (const s of INPUTS.scenarios) {
+    const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
+    assert.equal(s.probes, lib.probeRows(parsed).length, s.id)
+    assert.equal(s.distractors, lib.distractorLines(parsed).length, s.id)
+  }
+  const head = (n) => lib.judgeHead({ type: 'prd', rubric: 'R', scenario: 'S', probes: n, distractors: 1 })
+  assert.ok(head(2).indexOf("how many of the scenario's 2 probes you could answer correctly FROM THAT DOCUMENT ALONE") >= 0)
+  assert.ok(head(5).indexOf("how many of the scenario's 5 probes you could answer correctly FROM THAT DOCUMENT ALONE") >= 0)
+  assert.ok(head(2).indexOf('five probes') < 0)
+  for (const bad of [undefined, 0, -1, 2.5, '3']) assert.throws(() => head(bad), /probe count/, String(bad))
+})
+
+test('A3: a judge\'s schema and the answer check both stop at the scenario\'s own probe count', () => {
+  const of = (n) => lib.scoreSchema(['A', 'B'], n).properties.artifacts.items.properties.probesAnswered
+  assert.equal(of(2).maximum, 2)
+  assert.equal(of(5).maximum, 5)
+  assert.match(of(2).description, /of the 2 probes/)
+  const v = { artifacts: [{ label: 'A', rubricMean: 3, heldOutMean: 3, probesAnswered: 3, overall: 3, notes: 'n' }], strongest: 'A', rationale: 'r' }
+  assert.equal(lib.verdictProblem(v, ['A'], 3), null)
+  assert.match(lib.verdictProblem(v, ['A'], 2), /probe count/)
+  for (const bad of [undefined, 0, 2.5]) {
+    assert.throws(() => lib.scoreSchema(['A'], bad), /probe count/, String(bad))
+    assert.throws(() => lib.verdictProblem(v, ['A'], bad), /probe count/, String(bad))
+  }
+})
+
+test('A2: a scenario with no distractor sends judges no distractor section and no instruction about one', () => {
+  const none = lib.parseScenario(scenarioText(2, []), 'none')
+  const some = lib.parseScenario(scenarioText(2, ['A stray fact.']), 'some')
+  assert.ok(!/distractor/i.test(lib.judgeScenario(none)))
+  assert.ok(lib.judgeScenario(some).indexOf('- A stray fact.') >= 0)
+  const head = (parsed) => lib.judgeHead({ type: 'prd', rubric: 'R', scenario: lib.judgeScenario(parsed), probes: 2, distractors: lib.distractorLines(parsed).length })
+  assert.ok(!/distractor/i.test(head(none)), 'the head still speaks of distractors')
+  assert.ok(!/Penalise it/.test(head(none)))
+  assert.match(head(some), /contains DISTRACTOR facts/)
+  // Apart from the section and the instruction, the two heads are the same.
+  const strip = (h) => h.replace(/\n\n## Distractors[\s\S]*?(?=\n===== END SCENARIO)/, '').replace(/The scenario contains DISTRACTOR[^\n]*\n\n/, '')
+  assert.equal(strip(head(some)), head(none))
+  assert.throws(() => lib.judgeHead({ type: 'prd', rubric: 'R', scenario: 'S', probes: 2 }), /distractor count/)
+})
+
+test('A2: the build accepts an empty distractor list, and refuses a line it would drop or a probe row it would skip', () => {
+  withScenario(scenarioText(3, []), (build) => {
+    const s = build()
+    assert.deepEqual([s.probes, s.distractors], [3, 0])
+    assert.ok(!/distractor/i.test(s.judgeScenario))
+  })
+  // A distractor in another list style would be read as none, and the judge would never be told of it.
+  withScenario(scenarioText(3, []) + '* A stray fact.\n', (build) => assert.throws(build, /Distractors section holds a line/))
+  // The count now reaches the judge, so a table row the parser skips would tell the judge a wrong number.
+  withScenario(scenarioText(3, ['x']).replace('| Question 3? |', ' | Question 3? |'), (build) => assert.throws(build, /flush-left table row/))
+  withScenario(scenarioText(3, ['x']).replace('| Question 3? |', '| -5 C or lower triggers what? |'), (build) => assert.throws(build, /holds 3 rows and the parser read 2/))
+})
+
+test('A1: rows carry the probes asked, and every probe number in the summary is a share', async () => {
+  const run = async (n) => withScenarioAsync(scenarioText(n, []), async (dir) => {
+    const built = buildRun({ smoke: true, repo: dir })
+    return dryRun(built.script, {
+      agent: async (prompt, opts) => {
+        if (!opts.schema || !opts.schema.properties.artifacts) return undefined
+        const item = opts.schema.properties.artifacts.items.properties
+        assert.equal(item.probesAnswered.maximum, n)
+        const labels = item.label.enum
+        return { artifacts: labels.map((l) => ({ label: l, rubricMean: 3, heldOutMean: 3, probesAnswered: 1, overall: 3, notes: 'n' })), strongest: labels[0], rationale: 'r' }
+      },
+    })
+  })
+  const { result } = await run(2)
+  assert.equal(result.summary.complete, true, JSON.stringify(result.meta.problems))
+  assert.ok(result.rows.every((r) => r.probes === 1 && r.probesAsked === 2))
+  assert.equal(result.summary.byArm.Tplus.probeShare, 0.5)
+  assert.ok(!('probes' in result.summary.byArm.Tplus), 'a raw count average is still reported')
+  assert.equal(result.summary.gaps.matched.probeGap, 0)
+  assert.equal(result.summary.perScenario['acceptance-criteria-001'].probesAsked, 2)
+  assert.equal(result.summary.perScenario['acceptance-criteria-001'].distractors, 0)
+})
+
+test('A1: probeShare divides by the probes asked and refuses a row that cannot give a share', () => {
+  assert.equal(lib.probeShare({ probes: 1, probesAsked: 2 }), 0.5)
+  assert.equal(lib.probeShare({ probes: 0, probesAsked: 4 }), 0)
+  for (const bad of [{ probes: 1 }, { probes: 3, probesAsked: 2 }, { probes: -1, probesAsked: 2 }, { probes: 1, probesAsked: 0 }, { probes: '1', probesAsked: 2 }]) {
+    assert.throws(() => lib.probeShare(bad), /probe/, JSON.stringify(bad))
+  }
+})
+
 test('AC-9: a run given args stops', async () => {
   const built = buildRun({ smoke: true })
   const s = stubs()
@@ -616,17 +756,17 @@ test('the judge order shows each position equally often across two drafts', () =
 test('verdictProblem accepts a clean verdict and names each defect', () => {
   const ok = { artifacts: [{ label: 'A', rubricMean: 1, heldOutMean: 5, probesAnswered: 0, overall: 2.5, notes: 'thin' }, { label: 'B', rubricMean: 4, heldOutMean: 4, probesAnswered: 5, overall: 4, notes: 'solid' }], strongest: 'B', rationale: 'B states the metric.' }
   const withArt = (i, patch) => Object.assign({}, ok, { artifacts: ok.artifacts.map((a, j) => (j === i ? Object.assign({}, a, patch) : a)) })
-  assert.equal(lib.verdictProblem(ok, ['A', 'B']), null)
-  assert.match(lib.verdictProblem(Object.assign({}, ok, { artifacts: ok.artifacts.slice(0, 1) }), ['A', 'B']), /scored 1 of 2/)
-  assert.match(lib.verdictProblem(withArt(1, { label: 'D' }), ['A', 'B']), /unknown label/)
-  assert.match(lib.verdictProblem(withArt(1, { overall: 6 }), ['A', 'B']), /out of range/)
-  assert.match(lib.verdictProblem(withArt(1, { probesAnswered: 2.5 }), ['A', 'B']), /probe count/)
-  assert.match(lib.verdictProblem(withArt(0, { notes: '  ' }), ['A', 'B']), /no notes for A/)
-  assert.match(lib.verdictProblem(Object.assign({}, ok, { artifacts: [null, ok.artifacts[1]] }), ['A', 'B']), /not an object/)
-  assert.match(lib.verdictProblem(Object.assign({}, ok, { strongest: 'Z' }), ['A', 'B']), /strongest names "Z"/)
-  assert.match(lib.verdictProblem(Object.assign({}, ok, { rationale: '' }), ['A', 'B']), /no rationale/)
-  assert.match(lib.verdictProblem(null, ['A']), /no artifacts/)
-  const schema = lib.scoreSchema(['A', 'B'])
+  assert.equal(lib.verdictProblem(ok, ['A', 'B'], 5), null)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { artifacts: ok.artifacts.slice(0, 1) }), ['A', 'B'], 5), /scored 1 of 2/)
+  assert.match(lib.verdictProblem(withArt(1, { label: 'D' }), ['A', 'B'], 5), /unknown label/)
+  assert.match(lib.verdictProblem(withArt(1, { overall: 6 }), ['A', 'B'], 5), /out of range/)
+  assert.match(lib.verdictProblem(withArt(1, { probesAnswered: 2.5 }), ['A', 'B'], 5), /probe count/)
+  assert.match(lib.verdictProblem(withArt(0, { notes: '  ' }), ['A', 'B'], 5), /no notes for A/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { artifacts: [null, ok.artifacts[1]] }), ['A', 'B'], 5), /not an object/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { strongest: 'Z' }), ['A', 'B'], 5), /strongest names "Z"/)
+  assert.match(lib.verdictProblem(Object.assign({}, ok, { rationale: '' }), ['A', 'B'], 5), /no rationale/)
+  assert.match(lib.verdictProblem(null, ['A'], 5), /no artifacts/)
+  const schema = lib.scoreSchema(['A', 'B'], 5)
   assert.deepEqual(schema.properties.strongest.enum, ['A', 'B'])
   assert.equal(schema.properties.rationale.minLength, 1)
   assert.equal(schema.properties.artifacts.items.properties.notes.minLength, 1)

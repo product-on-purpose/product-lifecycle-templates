@@ -12,6 +12,15 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Changed
+
+- **An eval's probe score is now the share of a scenario's probes a document answers, not a count out of five.**
+  The K1 key removals will leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
+  Each judge is asked about its own scenario's number of probes, and cannot report more than that. A scenario with no
+  distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
+  would skip. Published results keep their counts, and their analysis output is unchanged. No scenario file changes
+  here. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
+
 ## [0.31.0] - 2026-12-25
 
 A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).

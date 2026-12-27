@@ -107,6 +107,17 @@ export function checkProbeSection(parsed, id) {
   return rows
 }
 
+// A distractor is a line that opens with "- " at the margin. Any other line but the section's quoted note would be read
+// as no distractor, and in a scenario with no other the judge would be told nothing about it. So the build refuses one.
+export function checkDistractorSection(parsed, id) {
+  for (const l of parsed['Distractors'].split('\n')) {
+    if (l.trim() !== '' && !/^>/.test(l) && !/^- \S/.test(l)) {
+      throw new Error('scenario ' + id + ': the Distractors section holds a line that is neither its note nor a "- " item, so it would be dropped')
+    }
+  }
+  return lib.distractorLines(parsed)
+}
+
 export function buildInputs(opts) {
   const repo = opts.repo || REPO
   const digests = {}
@@ -145,7 +156,11 @@ export function buildInputs(opts) {
   }
   const built = scenarios.map((s) => {
     const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
-    checkProbeSection(parsed, s.id)
+    // The judge's prompt, schema and share all use this count, so a row the parser skips would put a wrong number in
+    // each. The stricter table check refuses such a row.
+    const probes = checkProbeSection(parsed, s.id).length
+    checkProbeColumns(parsed, s.id, probes)
+    const distractors = checkDistractorSection(parsed, s.id).length
     const brief = lib.writerBrief(parsed)
     return {
       id: s.id,
@@ -153,6 +168,8 @@ export function buildInputs(opts) {
       hollow: s.hollow,
       brief: brief,
       judgeScenario: lib.judgeScenario(parsed),
+      probes: probes,
+      distractors: distractors,
       names: [...lib.briefNames(brief)].sort(),
     }
   })
@@ -243,7 +260,7 @@ export function expectedPrompts(inputs) {
         }))
       }
     }
-    judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario }))
+    judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario, probes: s.probes, distractors: s.distractors }))
   }
   return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads }
 }
