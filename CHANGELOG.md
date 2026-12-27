@@ -27,6 +27,13 @@ people who want every change, release notes are for people who want to know what
   distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
   would skip. Published results keep their counts, and their analysis output is unchanged. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
 
+### Fixed
+
+- **The eval transcript check no longer fails a clean full run for its judges' answer schemas.** Judges on panels of
+  two and three documents get different schemas, and so do judges of scenarios with different probe counts. The check
+  compared them all with each other. Now the build records each judge's schema and the check compares each judge with
+  its own. A run built before this is checked as it was.
+
 ## [0.31.0] - 2026-12-25
 
 A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).

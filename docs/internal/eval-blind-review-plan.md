@@ -345,7 +345,9 @@ answer schema than a judge on a panel of two. Every full measured run has both k
 fail the tools rule. The smoke run used one hollow scenario, so it could not show this. A probe of the self-test's
 eval fixture, with one judge on each kind of panel, fails exactly the tools rule. The fix would follow this plan's
 design: set the schema aside and pin each judge's to its panel. That changes how eval runs are checked, so it is the
-maintainer's decision, and a sixth run needs it.
+maintainer's decision, and a sixth run needs it. *(Fixed 2026-12-26, on the maintainer's yes. The build records each
+judge's schema under its label, and the check holds the judge to it. A build with no such record is compared as
+before, so earlier runs' reports do not move. The gaps listed next stay open.)*
 
 **Eval-side analogues of Codex's second and third reviews, recorded and not fixed here.** Codex's second and third
 reviews found gaps in the review branch, and section 10 records the fixes. Each fix applies to review runs only,
