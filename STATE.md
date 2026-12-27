@@ -11,6 +11,9 @@
 applied: 10 of the 30 probes and 4 of the 17 distractors. A probe score is now the share of a scenario's own probes, by
 a protocol amendment the maintainer approved. K2, K3 and K4b still block a sixth run, which also needs a new smoke
 run, because the judge's prompt and schema changed. Unreleased.)
+
+The previous entry read: 2026-12-25 (**v0.31.0 tightens fill completion and ships the expanded eval harness**). The CLI and MCP now reject uppercase and mixed-case placeholders and unterminated guidance. The number of bundles and their variants stays the same. See [the release note](docs/releases/v0.31.0.md).
+
 The previous entry read: 2026-12-25 (**`v0.30.1` removes the plugin's quality tier**, as a patch release cut from the
 `v0.30.0` tag. `library.json` declares no tier and moves to Standard 0.18, and CI clones agent-skills-toolkit
 v1.24.0. It checks the 13 core rules, with U4 kept as an error, plus the house rules G4, S3 and S8 that

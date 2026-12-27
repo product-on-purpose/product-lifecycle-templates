@@ -12,6 +12,32 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Changed
+
+- **The disputed scenario keys (K1) are settled: 10 of the 30 probes and 4 of the 17 distractors are removed.** The
+  blind review run of 2026-12-07 called for each removal under rules fixed before it ran. A test applies those rules
+  again to the published votes and holds the scenario files to the result. Every writer's brief is unchanged. Two
+  scenarios keep only two probes, so their probe scores are coarse, and `prd-001` and `incident-postmortem-001` keep
+  no distractor. Three known problems still block a sixth run: the gate calculations (K2), the probe measure (K3) and
+  the web-enabled blind author (K4b).
+
+- **An eval's probe score is now the share of a scenario's probes a document answers, not a count out of five.**
+  The K1 key removals leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
+  Each judge is asked about its own scenario's number of probes, and cannot report more than that. A scenario with no
+  distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
+  would skip. Published results keep their counts, and their analysis output is unchanged. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
+
+### Fixed
+
+- **The eval transcript check no longer fails a clean full run for its judges' answer schemas.** Judges on panels of
+  two and three documents get different schemas, and so do judges of scenarios with different probe counts. The check
+  compared them all with each other. Now the build records each judge's schema and the check compares each judge with
+  its own. A run built before this is checked as it was.
+
+## [0.31.0] - 2026-12-25
+
+A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).
+
 ### Added
 
 - **A blind review run, built and launched once, gives each of the three disputed scenario keys (K1) an outcome**
@@ -66,19 +92,6 @@ people who want every change, release notes are for people who want to know what
 
 ### Changed
 
-- **The disputed scenario keys (K1) are settled: 10 of the 30 probes and 4 of the 17 distractors are removed.** The
-  blind review run of 2026-12-07 called for each removal under rules fixed before it ran. A test applies those rules
-  again to the published votes and holds the scenario files to the result. Every writer's brief is unchanged. Two
-  scenarios keep only two probes, so their probe scores are coarse, and `prd-001` and `incident-postmortem-001` keep
-  no distractor. Three known problems still block a sixth run: the gate calculations (K2), the probe measure (K3) and
-  the web-enabled blind author (K4b).
-
-- **An eval's probe score is now the share of a scenario's probes a document answers, not a count out of five.**
-  The K1 key removals leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
-  Each judge is asked about its own scenario's number of probes, and cannot report more than that. A scenario with no
-  distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
-  would skip. Published results keep their counts, and their analysis output is unchanged. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
-
 - **The efficacy eval harness is rebuilt as version 2, and each run must now prove what its agents received**
   ([ADR 0096](docs/internal/decisions/0096-the-eval-harness-controls-every-agents-inputs.md), proposed). A build
   step embeds each role's inputs in the run script, so writers no longer read files and cannot reach the answer
@@ -117,10 +130,6 @@ people who want every change, release notes are for people who want to know what
 
 ### Fixed
 
-- **The eval transcript check no longer fails a clean full run for its judges' answer schemas.** Judges on panels of
-  two and three documents get different schemas, and so do judges of scenarios with different probe counts. The check
-  compared them all with each other. Now the build records each judge's schema and the check compares each judge with
-  its own. A run built before this is checked as it was.
 - **Fill checks catch uppercase and mixed-case placeholders and unterminated guidance comments.**
   The CLI and MCP identify the unfinished name or the comment's source line. Stripping refuses before
   writing either file. A partial save with well-formed guidance preserves the draft bytes and adds no
@@ -3975,7 +3984,8 @@ Named here because the release is `beta` and the gaps are the reason:
 - **The gate cannot check citation truth.** It proves a citation resolves, never that the source
   supports the claim. The 28 defects above were all invisible to it.
 
-[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.1...HEAD
+[Unreleased]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/product-on-purpose/product-lifecycle-templates/compare/v0.28.1...v0.29.0
