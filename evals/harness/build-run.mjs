@@ -107,6 +107,17 @@ export function checkProbeSection(parsed, id) {
   return rows
 }
 
+// A distractor is a line that opens with "- " at the margin. Any other line but the section's quoted note would be read
+// as no distractor, and in a scenario with no other the judge would be told nothing about it. So the build refuses one.
+export function checkDistractorSection(parsed, id) {
+  for (const l of parsed['Distractors'].split('\n')) {
+    if (l.trim() !== '' && !/^>/.test(l) && !/^- \S/.test(l)) {
+      throw new Error('scenario ' + id + ': the Distractors section holds a line that is neither its note nor a "- " item, so it would be dropped')
+    }
+  }
+  return lib.distractorLines(parsed)
+}
+
 export function buildInputs(opts) {
   const repo = opts.repo || REPO
   const digests = {}
@@ -145,7 +156,11 @@ export function buildInputs(opts) {
   }
   const built = scenarios.map((s) => {
     const parsed = lib.parseScenario(read('evals/scenarios/' + s.id + '.md'), s.id)
-    checkProbeSection(parsed, s.id)
+    // The judge's prompt, schema and share all use this count, so a row the parser skips would put a wrong number in
+    // each. The stricter table check refuses such a row.
+    const probes = checkProbeSection(parsed, s.id).length
+    checkProbeColumns(parsed, s.id, probes)
+    const distractors = checkDistractorSection(parsed, s.id).length
     const brief = lib.writerBrief(parsed)
     return {
       id: s.id,
@@ -153,6 +168,8 @@ export function buildInputs(opts) {
       hollow: s.hollow,
       brief: brief,
       judgeScenario: lib.judgeScenario(parsed),
+      probes: probes,
+      distractors: distractors,
       names: [...lib.briefNames(brief)].sort(),
     }
   })
@@ -215,6 +232,7 @@ export function buildRun(opts) {
     judgeArtifactMark: lib.ARTIFACT_MARK,
     writerPromptHashes: expected.writers,
     judgeHeadHashes: expected.judgeHeads,
+    judgeSchemas: expected.judgeSchemas,
     expectedRowKeys: lib.expectedRowKeys(inputs.scenarios, inputs.generations),
   }
   return { script: script, roster: roster, record: record }
@@ -227,6 +245,7 @@ export function buildRun(opts) {
 export function expectedPrompts(inputs) {
   const writers = {}
   const judgeHeads = {}
+  const judgeSchemas = {}
   for (const s of inputs.scenarios) {
     const t = inputs.types[s.type]
     for (let gen = 1; gen <= inputs.generations; gen++) {
@@ -243,9 +262,17 @@ export function expectedPrompts(inputs) {
         }))
       }
     }
-    judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario }))
+    judgeHeads[s.id] = sha256(lib.judgeHead({ type: s.type, rubric: t.rubric, scenario: s.judgeScenario, probes: s.probes, distractors: s.distractors }))
   }
-  return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads }
+  // A judge's answer schema lists its panel's labels and stops at its scenario's probe count, so judges do not all share
+  // one. The check compares each judge's with this, and never with another judge's.
+  for (const e of lib.rosterFor(inputs.scenarios, inputs.generations)) {
+    if (e.role !== 'judge') continue
+    const s = inputs.scenarios.find((x) => x.id === e.scenario)
+    const panel = lib.sessionArms(s, lib.SESSIONS.find((x) => x.id === e.session))
+    judgeSchemas[e.label] = lib.scoreSchema(lib.LABELS.slice(0, panel.length), s.probes)
+  }
+  return { preflight: sha256(lib.PREFLIGHT_PROMPT), writers: writers, judgeHeads: judgeHeads, judgeSchemas: judgeSchemas }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

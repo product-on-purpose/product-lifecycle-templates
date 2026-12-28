@@ -242,8 +242,9 @@ def tool_names(tools):
 
 def tool_definitions(tools, set_aside_answer_schema=False):
     """A hash of the tool definitions one record offered, descriptions and schemas included, since a description is
-    text the model reads. The advisor is left out, because offering it is the advisor rule's failure. For a reviewer,
-    the answer schema is set aside, because its lengths differ by scenario; the check pins it on its own."""
+    text the model reads. The advisor is left out, because offering it is the advisor rule's failure. For an agent
+    whose schema the build records, the answer schema is set aside, because it differs by scenario and by panel; the
+    check pins it on its own."""
     kept = [t for t in (tools if isinstance(tools, list) else [tools] if tools else []) if not (isinstance(t, dict) and t.get("name") == "advisor")]
     if set_aside_answer_schema:
         kept = [without_answer_schema(t) for t in kept]
@@ -1103,9 +1104,11 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         system_prompts = []
         offered, wire_offers = set(), []
         tool_defs, wire_defs = set(), set()
-        # A reviewer's or a checker's answer schema differs by scenario, so it is set aside from the group comparison and
-        # pinned to its scenario's schema for its role instead. Every other agent's tool definitions are compared whole.
-        pin_schema = review and role in REVIEW_ROLES
+        # A reviewer's or a checker's answer schema differs by scenario, and a judge's by scenario and by panel, so it is
+        # set aside from the group comparison and pinned to the one its build recorded instead. Every other agent's tool
+        # definitions are compared whole. So are a judge's when the build is older than its recorded schemas, or there is
+        # no build: that reading is stricter, so a build that lost the record passes nothing it would not have.
+        pin_schema = role in REVIEW_ROLES if review else role == "judge" and build is not None and "judgeSchemas" in build
         schemas_offered = []
         calls, tool_results = [], []
         call_index, call_input, answer_models = {}, {}, {}
@@ -1392,12 +1395,13 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
         if tool_defs:
             tool_groups.setdefault(role, {}).setdefault(sha256(json.dumps(sorted(tool_defs))), []).append(label)
         if pin_schema and entry is not None:
-            # Every answer schema the reviewer was offered, in a snapshot or on the wire, is the one the build
-            # computed for its scenario and its role. A wire request that offered the return records its schema, so
-            # none is a gap. A reviewer off the roster has no scenario to pin to, and has already failed the roster rule.
-            schema_key = REVIEW_ROLES[role]["schemas"]
+            # Every answer schema the agent was offered, in a snapshot or on the wire, is the one the build computed for
+            # it: for a reviewer or a checker, its scenario's for its role, and for a judge, the one under its own label.
+            # A wire request that offered the return records its schema, so none is a gap. An agent off the roster has
+            # nothing to pin to, and has already failed the roster rule.
+            schema_key, schema_of = (REVIEW_ROLES[role]["schemas"], entry.get("scenario")) if review else ("judgeSchemas", real_label)
             schemas = build.get(schema_key) if build is not None and isinstance(build.get(schema_key), dict) else {}
-            want_schema = schemas.get(entry.get("scenario"))
+            want_schema = schemas.get(schema_of)
             if not isinstance(want_schema, dict):
                 rep.fail("tools", "the build records no answer schema for %s" % label)
             elif not schemas_offered:
@@ -1405,7 +1409,7 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
             elif any(s is None for s in schemas_offered):
                 rep.fail("tools", "%s was offered the answer tool in a record that holds no schema for it" % label)
             elif any(not same(s, want_schema) for s in schemas_offered):
-                rep.fail("tools", "%s was offered an answer schema other than its scenario's" % label)
+                rep.fail("tools", "%s was offered an answer schema other than its %s's" % (label, "scenario" if review else "panel"))
         if review and len(wire_defs) > 1:
             # The group comparison reads each agent's definitions as a set, which loses their order. In a review run
             # every wire request of one agent must offer the same definitions, so no request before an answer differs.
@@ -1532,7 +1536,8 @@ def _check_run(session_dir, build_dir, workflow_id, legacy, launch, agents_def, 
                     rep.fail("system-prompt", "%s agents on %s ran with %d different system prompts" % (role, shown_word(model) if model else "their model", len(signatures)))
     rep.current = None
     # Agents of one role are offered one set of tool definitions. Both smoke runs offered every judge, on either
-    # model, the same StructuredOutput definition, so a description or schema only some agents got fails all of them.
+    # model, the same StructuredOutput definition, so a description only some agents got fails all of them. So does a
+    # schema, except one pinned above to what the build recorded for that agent.
     for role, signatures in sorted(tool_groups.items()):
         if len(signatures) > 1:
             for labels in signatures.values():

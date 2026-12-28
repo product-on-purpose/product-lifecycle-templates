@@ -345,7 +345,9 @@ answer schema than a judge on a panel of two. Every full measured run has both k
 fail the tools rule. The smoke run used one hollow scenario, so it could not show this. A probe of the self-test's
 eval fixture, with one judge on each kind of panel, fails exactly the tools rule. The fix would follow this plan's
 design: set the schema aside and pin each judge's to its panel. That changes how eval runs are checked, so it is the
-maintainer's decision, and a sixth run needs it.
+maintainer's decision, and a sixth run needs it. *(Fixed 2026-12-26, on the maintainer's yes. The build records each
+judge's schema under its label, and the check holds the judge to it. A build with no such record is compared as
+before, so earlier runs' reports do not move. The gaps listed next stay open.)*
 
 **Eval-side analogues of Codex's second and third reviews, recorded and not fixed here.** Codex's second and third
 reviews found gaps in the review branch, and section 10 records the fixes. Each fix applies to review runs only,
@@ -531,6 +533,12 @@ before admission is not caught. Swapping the code a report process runs is an ed
   its two disputed ones, needs a scoring contract that reads the count from the scenario.
 - A regression test holds every listed probe and distractor collision, `LISTED_COLLISIONS` in `eval-lib.mjs`, to
   the current bank. Removing either member of a collision means updating that list in the same change.
+
+*(Done for the first, 2026-12-26: the maintainer approved the scoring amendment. A judge is asked about its own
+scenario's number of probes, its schema and the answer check stop at that number, and a probe score is a share.
+[The protocol](eval-protocol.md), sections 3 and 6, holds the text. The amendment also covers a case this list
+missed: R2 leaves `prd-001` and `incident-postmortem-001` with no distractor, so their judges are told nothing
+about distractors.)*
 
 Both belong to the later pull request and the sixth run, not to this one. Section 1c predicts that R8 makes the
 first of them larger than the three disputes alone would.
@@ -880,7 +888,10 @@ file, and the report reads it as JSON, so a fresh checkout gives the identical r
 
 **The table below is the record.** The report holds the six scenario files and `docs/internal/catalog.md` to the
 digests the ballot was built from, so any later edit to one of those seven files makes it refuse this run. It
-reproduces at `02cd2203`, the commit that published the run. A count is how many of the three seats cast that vote.
+reproduces at `02cd2203`, the commit that published the run. *(2026-12-26: use `2e06a1e1` instead, the merge of that
+pull request into `main`. The merge was a squash, so `02cd2203` is on no branch, and the seven files and both
+libraries are the same at both commits. The scoring amendment edits `eval-lib.mjs`, so from then on the report refuses
+this run at any later commit, as section 5 intends.)* A count is how many of the three seats cast that vote.
 
 | Scenario | Probe | Not settled (R1) | Needs a kept distractor (R3) | Key not fully supported (R8) | Outcome |
 |---|---|---|---|---|---|
@@ -949,6 +960,11 @@ settled" votes and no checker's. `prd-001` probe 3 drew three reviewers' votes a
 whether the brief settles the question, and a checker judges whether the brief supports the key, so the two can
 differ. The rules act on either count, so R1 removes both probes. One split fell below the threshold:
 `prd-001` probe 4 drew one reviewer's "not settled" vote, and it stands under R4.
+
+*(Done 2026-12-26. The scoring amendment came first, then these removals, and `LISTED_COLLISIONS` is empty. A test
+applies the rules again to the published votes and holds each scenario file to the ballot's file less exactly what
+they remove. The ballot's six files are kept in `evals/harness/fixtures/k1-ballot/`. K1 is closed. The paragraph
+below is as written on 2026-12-07.)*
 
 **What this does not do.** No scenario file changes here. K1 closes only when a later pull request applies these
 outcomes, and section 5 names what that pull request needs first. A scoring contract has to read the probe count

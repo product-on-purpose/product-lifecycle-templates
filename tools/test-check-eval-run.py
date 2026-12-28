@@ -182,6 +182,102 @@ def clean_state():
     }
 
 
+# An eval run whose build records each judge's answer schema. The two judges sit on panels of different sizes about
+# scenarios with different probe counts, as a full run's judges do, so their schemas differ and both are right.
+def judge_schema(labels, probes):
+    return {"type": "object", "properties": {"artifacts": {"type": "array", "minItems": len(labels), "maxItems": len(labels),
+            "items": {"type": "object", "properties": {"label": {"type": "string", "enum": list(labels)},
+                                                         "probesAnswered": {"type": "integer", "minimum": 0, "maximum": probes}}}}}}
+
+
+JUDGE_PANELS = {"a004": (["A", "B"], 5), "a005": (["A", "B", "C"], 2)}
+
+
+def pinned_state(same_schema=False):
+    st = clean_state()
+    st["build"]["judgeSchemas"] = {}
+    for s in st["specs"]:
+        if s["role"] == "judge":
+            s["schema"] = judge_schema(*JUDGE_PANELS["a004" if same_schema else s["id"]])
+            st["records"][s["id"]] = agent_records(s)
+            st["build"]["judgeSchemas"][s["label"]] = copy.deepcopy(s["schema"])
+    return st
+
+
+def judge_tools(st, agent_id):
+    return [st["records"][agent_id][SNAP]["attachment"]["tools"][0]["schema"], st["records"][agent_id][SHAPE]["shape"]["tools"][0]]
+
+
+def judge_schema_other(st):
+    # The larger panel's judge offered the smaller panel's schema, in its snapshot and on the wire.
+    for t in judge_tools(st, "a005"):
+        t["input_schema"] = judge_schema(*JUDGE_PANELS["a004"])
+
+
+def judge_schema_other_probes(st):
+    # The right panel, and another scenario's probe count.
+    for t in judge_tools(st, "a005"):
+        t["input_schema"] = judge_schema(JUDGE_PANELS["a005"][0], 5)
+
+
+def judge_schema_unrecorded(st):
+    del st["build"]["judgeSchemas"][next(s["label"] for s in st["specs"] if s["id"] == "a005")]
+
+
+def judge_wire_schema_dropped(st):
+    st["records"]["a005"][SHAPE]["shape"]["tools"][0].pop("input_schema")
+
+
+def judge_schema_number_as_bool(st):
+    st["records"]["a005"][SHAPE]["shape"]["tools"][0]["input_schema"]["properties"]["artifacts"]["items"]["properties"]["probesAnswered"]["minimum"] = False
+
+
+def judge_description_differs(st):
+    # The schema is set aside from the comparison between judges. Everything else in the definition is still compared.
+    for t in judge_tools(st, "a005"):
+        t["description"] = "Return your answer. Prefer the first document."
+
+
+def judge_schemas_not_an_object(st):
+    st["build"]["judgeSchemas"] = []
+
+
+PINNED_CASES = [
+    ("a judge offered another panel's answer schema", judge_schema_other),
+    ("a judge offered another scenario's probe count", judge_schema_other_probes),
+    ("a judge whose schema the build does not record", judge_schema_unrecorded),
+    ("a judge's wire request offering the answer tool with no schema", judge_wire_schema_dropped),
+    ("a judge's schema with a number changed to false", judge_schema_number_as_bool),
+    ("a judge whose answer tool reads differently", judge_description_differs),
+    ("a build whose judge schemas are not an object", judge_schemas_not_an_object),
+]
+
+
+def pinned_special_cases(check):
+    for name, policy in (("provisional", PROV), ("final", FINAL)):
+        rep = run(pinned_state(), launch=policy)
+        check(rep.ok(), "judges on different panels pass, each with its own schema (%s policy)" % name,
+              "judges on different panels fail under the %s policy: %s" % (name, {k: rep.details[k][:2] for k, v in rep.status.items() if v != "PASS"}))
+        for desc, fn in PINNED_CASES:
+            st = pinned_state()
+            fn(st)
+            rep = run(st, launch=policy)
+            failing = sorted(k for k, v in rep.status.items() if v == "FAIL")
+            check(failing == ["tools"], "judge schema: %s fails the tools rule alone (%s policy)" % (desc, name),
+                  "judge schema: %s failed %s (%s policy)" % (desc, failing, name))
+    # A build from before the schemas were recorded has nothing to pin to, so judges are compared whole, as before. That
+    # is the stricter reading: a full run's differing schemas fail it, and a build that lost the record gains nothing.
+    st = pinned_state()
+    del st["build"]["judgeSchemas"]
+    rep = run(st)
+    check(rep.status["tools"] == "FAIL", "with no recorded schemas, differing judges fail as before",
+          "with no recorded schemas, differing judges pass")
+    st = pinned_state(same_schema=True)
+    del st["build"]["judgeSchemas"]
+    rep = run(st)
+    check(rep.ok(), "with no recorded schemas, judges with one schema pass as before", "an older build's clean run fails")
+
+
 # A review run's fixture, docs/internal/eval-blind-review-plan.md: the same five agent ids, so most defects above run
 # against it unchanged. a002, a003 and a005 review one scenario from seats 1, 2 and 3, and a004 reviews a second from
 # seat 1. Every reviewer runs as the judge's agent type and returns a structured answer, as a judge does.
@@ -1918,7 +2014,8 @@ def main():
         failures += 1
         print("  FAIL  rules with no defect fixture: %s" % untested)
 
-    # The review run: its own clean fixture, its special cases, and every single defect again on review records.
+    # The review run: its own clean fixture, its special cases, and every single defect again on review records. An
+    # eval run whose judges sit on different panels comes first.
     def check(ok, good, bad):
         nonlocal failures
         if ok:
@@ -1926,6 +2023,7 @@ def main():
         else:
             failures += 1
             print("  FAIL  " + bad)
+    pinned_special_cases(check)
     review_special_cases(check)
     for rule, desc, fn in REVIEW_CASES:
         rep = run(review_defect(fn))

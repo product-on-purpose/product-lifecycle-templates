@@ -39,11 +39,8 @@ We're finally building parental approval for in-app purchases, and I need accept
 
 | Question | Expected |
 |---|---|
-| What happens to a purchase if the parent never responds to the approval request within the timeout window? | It resolves to denied/blocked by default after the timeout (the document must explicitly pick this over auto-approve-after-24-hours and say why, e.g. child-safety over cart abandonment). |
-| Is there a dollar amount below which a purchase skips parental approval? | No, there is no bypass threshold; all purchases require approval regardless of price, rejecting Finance's under-$5 exemption proposal. |
 | What platform-specific requirement applies to iOS but not Android? | iOS purchases must go through Apple's native Ask to Buy mechanism per App Store review guidelines; Android does not have this constraint. |
 | How long does an approval decision need to be retained after it is made? | 90 days, so Support can resolve billing disputes. |
-| What is out of scope for this piece of work? | Redesigning or hardening the underlying age verification/COPPA consent flow is out of scope; this work only covers the purchase-approval interaction itself. |
 
 ## Distractors
 

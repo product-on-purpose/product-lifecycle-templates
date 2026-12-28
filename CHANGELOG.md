@@ -12,6 +12,28 @@ people who want every change, release notes are for people who want to know what
 
 ## [Unreleased]
 
+### Changed
+
+- **The disputed scenario keys (K1) are settled: 10 of the 30 probes and 4 of the 17 distractors are removed.** The
+  blind review run of 2026-12-07 called for each removal under rules fixed before it ran. A test applies those rules
+  again to the published votes and holds the scenario files to the result. Every writer's brief is unchanged. Two
+  scenarios keep only two probes, so their probe scores are coarse, and `prd-001` and `incident-postmortem-001` keep
+  no distractor. Three known problems still block a sixth run: the gate calculations (K2), the probe measure (K3) and
+  the web-enabled blind author (K4b).
+
+- **An eval's probe score is now the share of a scenario's probes a document answers, not a count out of five.**
+  The K1 key removals leave scenarios with two to five probes, and an average of raw counts has no fixed scale.
+  Each judge is asked about its own scenario's number of probes, and cannot report more than that. A scenario with no
+  distractor sends judges no instruction about one. The build now refuses a probe row or a distractor that the parser
+  would skip. Published results keep their counts, and their analysis output is unchanged. See the [protocol](docs/internal/eval-protocol.md), sections 3 and 6.
+
+### Fixed
+
+- **The eval transcript check no longer fails a clean full run for its judges' answer schemas.** Judges on panels of
+  two and three documents get different schemas, and so do judges of scenarios with different probe counts. The check
+  compared them all with each other. Now the build records each judge's schema and the check compares each judge with
+  its own. A run built before this is checked as it was.
+
 ## [0.31.0] - 2026-12-26
 
 A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).

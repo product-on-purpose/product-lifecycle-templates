@@ -111,7 +111,7 @@ Never one number. Three, always together.
 |---|---|---|
 | **Rubric gap** | T minus C on the bundle's own rubric criteria | The headline, and the most gameable |
 | **Held-out gap** | T minus C on 3 to 4 decision-usefulness criteria that appear in **neither** the template nor the guide | The circularity control |
-| **Probe gap** | T minus C on per-scenario retrieval probes answered from the document alone | Format-insensitive, hardest to game |
+| **Probe gap** | T minus C on the share of each scenario's retrieval probes answered from the document alone | Format-insensitive, hardest to game |
 
 **A large rubric gap beside a null held-out gap is the circularity signature.** The treatment arm has read
 the answer key: it can win by *mentioning* rubric items rather than by being better. That pattern is
@@ -122,6 +122,12 @@ the document.
 practitioner would not touch; solid, shippable-with-a-nitpick work is a 4. Judges score conservatively and
 break ties downward. The scale is hardened because the sibling's first proof of concept hit a perfect 5.0
 and left no headroom to detect a regression.
+
+**A probe score is a share, not a count.** Scenarios hold different numbers of probes, so a document's probe score is
+the number it answers divided by the number its scenario asks. Every scenario then counts equally. Results published
+before this rule used counts out of five, and they are not restated. A scenario with two probes moves by 0.50 for one
+answer, so a report on a probe gap names each scenario's probe count. *(Adopted 2026-12-26 by the maintainer, before
+the K1 key removals leave scenarios with two to five probes.)*
 
 **Known problem K3, recorded 2026-12-04, not fixed.** The probe gap can credit an answer from the wrong document.
 One judge sees the expected answers and every draft in its panel, then reports only a count per draft, so a fact
@@ -279,7 +285,9 @@ open choices in ADR 0096, each with the default stated here.
   question phrased in the treatment's own vocabulary.
 - **Never mentions the template or its section names.** That leaks structure into the control arm.
 - **Carries distractor facts** that do not belong in a good document, so completeness cannot be scored by
-  including everything.
+  including everything. A scenario whose distractors a review run has removed may be used without any until an
+  isolated blind author writes new ones. Its judges are then told nothing about distractors, and the report names
+  it. *(The exception was adopted 2026-12-26 by the maintainer.)*
 - **Comes in three difficulties**: standard, messy (conflicting facts), and sparse (thin facts). Domains
   vary deliberately, which doubles as a probe: a template that only lifts in one domain is a finding.
 
@@ -325,7 +333,7 @@ blinding by instruction, the kind this section rejects. From version 2 the build
 inside the prompt, and writers have no tools, so the probes and distractors cannot reach them
 ([ADR 0096](decisions/0096-the-eval-harness-controls-every-agents-inputs.md)).
 
-**Known problem K1, not fixed.** Three scenario keys reward answers their briefs do not support, in `prd-001`,
+**Known problem K1, fixed on 2026-12-26.** Three scenario keys rewarded answers their briefs do not support, in `prd-001`,
 `incident-postmortem-001` and `acceptance-criteria-002`. Changing a key changes the scoring instrument, so an
 isolated blind reviewer settles them before any sixth run. *(2026-12-05: the review run that does this is built
 and waits for the maintainer's decisions. See [the blind review plan](eval-blind-review-plan.md).)* *(2026-12-06:
@@ -334,7 +342,9 @@ against its brief, and the run launches only on the maintainer's go, after one m
 the review run `2026-12-07_k1-review` ran once, on the maintainer's go, and was admitted. Its rules remove 10 of the
 30 probes and 4 distractors, and each of the three disputed keys reaches an outcome, recorded in
 [the blind review plan](eval-blind-review-plan.md), section 10. K1 stays open until a later pull request changes the
-keys.)*
+keys.)* *(2026-12-26: the removals are applied, exactly as the rules called for them, and a test holds the scenario
+files to the published votes. The scenarios now hold two to five probes. `prd-001` and `incident-postmortem-001`
+hold no distractor.)*
 
 **Known problem K4, partly fixed on 2026-12-05.** `blind-probe-author` is not isolated either. A 2026-12-04 test
 showed that it has the advisor, and its definition does not keep the instruction files out. The part K1 needs is

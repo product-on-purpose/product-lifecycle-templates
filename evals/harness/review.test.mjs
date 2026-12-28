@@ -26,6 +26,19 @@ function scenario(id) {
   return lib.parseScenario(read('evals/scenarios/' + id + '.md'), id)
 }
 
+// The six scenario files as the 2026-12-07 review run's ballot was built from them, before its rules removed 10 probes
+// and 4 distractors. The rules are tested on the files they were written for, so a later key change moves no expected
+// value here. They end in .txt because their relative links hold only in evals/scenarios. The K1 test at the end of this
+// file holds each one to the digest the published run recorded.
+const BALLOT_DIR = join(REPO, 'evals', 'harness', 'fixtures', 'k1-ballot')
+const ballotFile = (id) => lib.normalizeEol(readFileSync(join(BALLOT_DIR, id + '.txt'), 'utf8'))
+const ballotScenario = (id) => lib.parseScenario(ballotFile(id), id)
+// A file reader that answers for each scenario path with the ballot's file, and for any other path with the file itself.
+function ballotRead(abs) {
+  const m = String(abs).split('\\').join('/').match(/\/evals\/scenarios\/([a-z0-9-]+)\.md$/)
+  return m ? ballotFile(m[1]) : readFileSync(abs, 'utf8')
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // R-5: what each reviewer is sent
 
@@ -286,8 +299,8 @@ test('R-11: the distractor map places each distractor as a whole fact, part of a
   assert.deepEqual(m.map((d) => [d.place, d.fact]), [['whole', 1], ['part', 2], ['unmatched', null]])
 })
 
-test('R-11: the scenario bank places 12 of its 17 distractors as whole facts', () => {
-  const places = lib.SCENARIO_BANK.flatMap((s) => rlib.distractorMap(scenario(s.id)).map((d) => d.place))
+test('R-11: the ballot\'s scenarios place 12 of their 17 distractors as whole facts', () => {
+  const places = lib.SCENARIO_BANK.flatMap((s) => rlib.distractorMap(ballotScenario(s.id)).map((d) => d.place))
   assert.equal(places.length, 17)
   assert.equal(places.filter((x) => x === 'whole').length, 12)
 })
@@ -308,7 +321,7 @@ test('R-11: R1 removes a probe two reviewers call not settled, and keeps one onl
 })
 
 test('R-11: R2 removes a whole-fact distractor two reviewers mark include; R5 reports unlisted excludes', () => {
-  const p = scenario('prd-001')
+  const p = ballotScenario('prd-001')
   const nQ = lib.probeRows(p).length
   const nF = rlib.briefFacts(p).length
   const map = rlib.distractorMap(p)
@@ -415,9 +428,9 @@ const RULE_NAMES = [...CHECK_SRC.match(/^RULES = \[\n([\s\S]*?)\n\]/m)[1].matchA
 
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 
-function publishedReview(edit) {
+function publishedReview(edit, readText) {
   const dir = mkdtempSync(join(tmpdir(), 'review-report-test-'))
-  const inputs = buildReviewInputs({})
+  const inputs = buildReviewInputs({ readText: readText })
   const rows = []
   const checks = []
   for (const s of inputs.scenarios) {
@@ -606,8 +619,8 @@ test('Codex R2: a distractor held by two facts is placed as shared, and the revi
   const repo = scratchRepo()
   try {
     const p = join(repo, 'evals', 'scenarios', 'prd-001.md')
-    const text = readFileSync(p, 'utf8')
-    const parsed = lib.parseScenario(lib.normalizeEol(text), 'prd-001')
+    const text = ballotFile('prd-001')
+    const parsed = lib.parseScenario(text, 'prd-001')
     const whole = rlib.distractorMap(parsed).find((d) => d.place === 'whole')
     const line = '- ' + whole.text
     const at = text.indexOf(line)
@@ -782,7 +795,7 @@ test('R-14: every checker prompt holds its brief and each of its keys, and no ca
 })
 
 test('R-14: the build refuses a checker prompt that misses a key or holds the distractor note or word', () => {
-  const p = scenario('prd-001')
+  const p = ballotScenario('prd-001')
   const rows = lib.probeRows(p)
   const good = rlib.checkPrompt({ brief: lib.writerBrief(p), keyed: rows })
   assert.doesNotThrow(() => assertCheckerPrompt(good, rows, 'prd-001'))
@@ -878,7 +891,7 @@ test('R-15: the review build records each checker prompt hash, each scenario\'s 
 })
 
 test('R-15: the reviewer half of the review build is unchanged from the build before the key check', () => {
-  const r = buildReview({}).record
+  const r = buildReview({ readText: ballotRead }).record
   const half = { reviewerPromptHashes: r.reviewerPromptHashes, reviewSchemas: r.reviewSchemas, expectedRowKeys: r.expectedRowKeys, preflightPromptSha256: r.preflightPromptSha256 }
   assert.equal(nodeSha(canon(half)), REVIEWER_HALF_SHA256)
 })
@@ -929,7 +942,7 @@ test('R-14: a malformed or missing checker answer voids the review run', async (
 })
 
 test('R-17: R8 removes a probe two checkers find not fully supported, and keeps one only one checker does', () => {
-  const p = scenario('prd-001')
+  const p = ballotScenario('prd-001')
   const nQ = lib.probeRows(p).length
   const nF = rlib.briefFacts(p).length
   const rows = rows3('prd-001', () => answerFor(nQ, nF))
@@ -977,9 +990,9 @@ test('R-17: the review report applies R8 to the published checks and prints R8\'
       if (c.scenario === 'prd-002' && c.seat !== 3) c.answer.answers[2].fully = false
       if (c.scenario === 'prd-002' && c.seat === 3) c.answer.answers[4].fully = false
     }
-  })
+  }, ballotRead)
   try {
-    const rep = reviewReport('r', { dir: dir })
+    const rep = reviewReport('r', { dir: dir, readText: ballotRead })
     assert.deepEqual(rep.scenarios['prd-002'].probes.map((x) => [x.removed, x.notFullyVotes]), [[null, 0], [null, 0], ['R8', 2], [null, 0], [null, 1]])
     const text = renderReport(rep)
     assert.match(text, /probe 3 removed by R8: 2 of 3 checkers found its key not fully supported by the brief, 0 of 3 reviewers found it not settled, and 0 of 3 settled reviewers needed a surviving distractor/)
@@ -1095,4 +1108,39 @@ test('Codex R4: the build refuses a note line in the probe section that opens a 
   const quoted = { 'Retrieval probes': '> Not shown to any writing arm.\n\n| Question | Expected |\n|---|---|\n| What day? | Monday |\n\n> | Question | Expected |\n> |---|---|\n> | -5 C or lower triggers which action? | Stop |' }
   assert.equal(lib.probeRows(quoted).length, 1, 'the shared parser skips the quoted table')
   assert.throws(() => checkProbeColumns(quoted, 't', 1), /note line that opens a table row/)
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+// K1: the key change of 2026-12-26
+
+// Nobody chose which keys to remove. This applies the rules again to the published votes and holds each scenario file to
+// the ballot's file less exactly what they remove, so a removal the rules did not call for fails, and so does a missed
+// one. When an isolated blind author later adds a probe or a distractor, that change revises this test and says why.
+test('K1: each scenario file is the ballot\'s file less exactly what the rules remove', () => {
+  const raw = JSON.parse(read('evals/reviews/2026-12-07_k1-review_raw.json'))
+  assert.equal(nodeSha(read('evals/harness/review-lib.mjs')), raw.meta.build.reviewLibSha256, 'the rules are the ones the ballot was built with')
+  const removed = { probes: 0, distractors: 0 }
+  for (const s of lib.SCENARIO_BANK) {
+    const path = 'evals/scenarios/' + s.id + '.md'
+    const before = ballotFile(s.id)
+    assert.equal(nodeSha(before), raw.meta.inputDigests[path], s.id + ': the saved copy is not the file the ballot read')
+    const parsed = lib.parseScenario(before, s.id)
+    const of = (list) => list.filter((r) => r.scenario === s.id)
+    const out = rlib.applyRules(parsed, of(raw.rows), qs(parsed), of(raw.checks))
+    const probes = new Set(out.probes.filter((x) => x.removed).map((x) => x.question))
+    const distractors = new Set(out.distractors.filter((x) => x.removed).map((x) => x.text))
+    removed.probes += probes.size
+    removed.distractors += distractors.size
+    const lines = before.split('\n')
+    const start = lines.indexOf('## Distractors')
+    const want = lines.filter((l, i) => {
+      if (l.indexOf('|') === 0 && probes.has(l.split('|')[1].trim())) return false
+      // Only the listed copy goes. The same fact stays in the brief, which every writer receives.
+      return !(i > start && l.indexOf('- ') === 0 && distractors.has(l.slice(2).trim()))
+    })
+    const now = read(path)
+    assert.equal(now.trimEnd(), want.join('\n').trimEnd(), s.id)
+    assert.equal(lib.writerBrief(lib.parseScenario(now, s.id)), lib.writerBrief(parsed), s.id + ': the brief moved')
+  }
+  assert.deepEqual(removed, { probes: 10, distractors: 4 })
 })

@@ -191,11 +191,14 @@ const perScenario = await pipeline(
           type: scenario.type,
           rubric: t.rubric,
           scenario: scenario.judgeScenario,
+          probes: scenario.probes,
+          distractors: scenario.distractors,
           shown: shown.map((a) => ({ label: a.label, text: a.draft.view.text })),
         }),
-        { label: label, phase: 'Judge', schema: scoreSchema(labels), model: job.seat.model, effort: 'high', agentType: 'eval-judge' }
+        { label: label, phase: 'Judge', schema: scoreSchema(labels, scenario.probes), model: job.seat.model, effort: 'high', agentType: 'eval-judge' }
       ).then((v) => ({
         scenarioId: scenario.id,
+        probesAsked: scenario.probes,
         gen: job.gen,
         session: job.session,
         judge: job.seat.id,
@@ -222,7 +225,7 @@ for (const scenarioResult of (perScenario || [])) {
       problems.push({ stage: 'judge', label: null, problem: 'a judge job returned nothing' })
       continue
     }
-    const why = verdictProblem(r.verdict, r.labels)
+    const why = verdictProblem(r.verdict, r.labels, r.probesAsked)
     if (why) {
       problems.push({ stage: 'judge', label: r.label, problem: why })
       continue
@@ -232,7 +235,7 @@ for (const scenarioResult of (perScenario || [])) {
       const d = r.shown[position].draft
       rows.push({
         scenario: r.scenarioId, gen: r.gen, session: r.session, judge: r.judge, judgeModel: r.judgeModel, arm: d.arm,
-        rubric: a.rubricMean, heldOut: a.heldOutMean, probes: a.probesAnswered, overall: a.overall,
+        rubric: a.rubricMean, heldOut: a.heldOutMean, probes: a.probesAnswered, probesAsked: r.probesAsked, overall: a.overall,
         notes: a.notes,
         position: position + 1,
         originalWords: d.view.originalWords, cleanedWords: d.view.cleanedWords, shownWords: d.view.shownWords,
@@ -252,7 +255,7 @@ if (gotKeys.join('\n') !== wantKeys.join('\n')) {
 const expectedJudges = ROSTER.filter((e) => e.role === 'judge').length
 const judgedLabels = new Set()
 for (const scenarioResult of (perScenario || [])) {
-  for (const r of (scenarioResult || [])) if (r && !verdictProblem(r.verdict, r.labels)) judgedLabels.add(r.label)
+  for (const r of (scenarioResult || [])) if (r && !verdictProblem(r.verdict, r.labels, r.probesAsked)) judgedLabels.add(r.label)
 }
 if (judgedLabels.size !== expectedJudges) {
   problems.push({ stage: 'roster', label: null, problem: 'usable verdicts from ' + judgedLabels.size + ' of ' + expectedJudges + ' rostered judges' })
@@ -269,18 +272,19 @@ const stdev = (xs) => {
 }
 
 // Session-scoped selection. Every gap below is computed WITHIN a session, never across one, because a
-// cross-session gap would compare documents judged in different comparison sets.
+// cross-session gap would compare documents judged in different comparison sets. The probe score is read as a share
+// of the probes its scenario asks, never as a count, because scenarios ask different numbers (protocol section 3).
 const sel = (arm, field, opts = {}) => rows
   .filter((r) => r.arm === arm)
   .filter((r) => (opts.session ? r.session === opts.session : true))
   .filter((r) => (opts.scenario ? r.scenario === opts.scenario : true))
-  .map((r) => r[field])
+  .map((r) => (field === 'probeShare' ? probeShare(r) : r[field]))
 
 const armBlock = (arm, session) => ({
   n: sel(arm, 'overall', { session }).length,
   rubric: mean(sel(arm, 'rubric', { session })),
   heldOut: mean(sel(arm, 'heldOut', { session })),
-  probes: mean(sel(arm, 'probes', { session })),
+  probeShare: mean(sel(arm, 'probeShare', { session })),
   overall: mean(sel(arm, 'overall', { session })),
 })
 
@@ -309,7 +313,7 @@ summary.gaps = {
   matched: {
     rubricGap: gapOn('Tplus', 'B', 'rubric'),
     heldOutGap: gapOn('Tplus', 'B', 'heldOut'),
-    probeGap: gapOn('Tplus', 'B', 'probes'),
+    probeGap: gapOn('Tplus', 'B', 'probeShare'),
     overallGap: gapOn('Tplus', 'B', 'overall'),
   },
   // Session A: the unmatched treatment against the same control. The key keeps its version 1 name so analyze.mjs
@@ -317,7 +321,7 @@ summary.gaps = {
   pilotComparable: {
     rubricGap: gapOn('T', 'A', 'rubric'),
     heldOutGap: gapOn('T', 'A', 'heldOut'),
-    probeGap: gapOn('T', 'A', 'probes'),
+    probeGap: gapOn('T', 'A', 'probeShare'),
     overallGap: gapOn('T', 'A', 'overall'),
   },
   // What one paragraph of generic advice buys ON TOP of a template. Cross-session by necessity, and flagged as
@@ -367,6 +371,9 @@ if (!complete) {
 
 for (const s of SCENARIOS) {
   summary.perScenario[s.id] = {
+    // A report on a probe gap names each scenario's probe count, and any scenario with no distractor.
+    probesAsked: s.probes,
+    distractors: s.distractors,
     T: mean(sel('T', 'overall', { session: 'A', scenario: s.id })),
     Tplus: mean(sel('Tplus', 'overall', { session: 'B', scenario: s.id })),
     C_A: mean(sel('C', 'overall', { session: 'A', scenario: s.id })),

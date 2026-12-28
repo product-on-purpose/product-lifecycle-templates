@@ -101,10 +101,11 @@ export function writerBrief(parsed) {
 
 // What a judge receives about the situation: the brief plus the probes and the distractor list. The file's
 // frontmatter and its opening note are left out; that note says judges never see the file, which was never true.
+// A scenario with no distractor sends no distractor section: its note alone would describe facts that are not there.
 export function judgeScenario(parsed) {
   // The probe section reaches judges whole, so it is held to one table here, on the path the build uses.
   probeRows(parsed)
-  return joinSections(parsed, JUDGE_SECTIONS)
+  return joinSections(parsed, JUDGE_SECTIONS.filter((name) => name !== 'Distractors' || distractorLines(parsed).length > 0))
 }
 
 // A section's one Markdown table: its header cells and its body rows, with the divider line skipped. A section
@@ -138,6 +139,21 @@ export function probeRows(parsed) {
 
 export function distractorLines(parsed) {
   return parsed['Distractors'].split('\n').filter((l) => /^- /.test(l)).map((l) => l.slice(2).trim())
+}
+
+// How many probes a scenario asks. Scenarios hold different numbers, so nothing assumes one: a missing or malformed
+// count stops here rather than becoming a wrong limit or a wrong share.
+function probeTotal(n) {
+  if (!(Number.isInteger(n) && n >= 1)) throw new Error('a scenario\'s probe count must be a whole number of at least 1, not ' + JSON.stringify(n))
+  return n
+}
+
+// A document's probe score: the share of its scenario's probes it answers, from 0 to 1, so that every scenario counts
+// equally whatever number of probes it holds (protocol section 3).
+export function probeShare(row) {
+  const asked = probeTotal(row.probesAsked)
+  if (!(Number.isInteger(row.probes) && row.probes >= 0 && row.probes <= asked)) throw new Error('a row answers ' + JSON.stringify(row.probes) + ' of ' + asked + ' probes')
+  return row.probes / asked
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -329,8 +345,14 @@ export const ARTIFACT_MARK = '===== ARTIFACT '
 
 // The head of one judge's prompt: everything before the first artifact. The rubric and the judge sections of the
 // scenario are given here, so a judge has no file to read. The instructions are those of harness version 1, plus
-// the length notice. ctx: { type, rubric (already projected), scenario (judge sections) }
+// the length notice. ctx: { type, rubric (already projected), scenario (judge sections), probes, distractors }, the
+// last two being the scenario's own counts. With no distractor, the instruction about them is left out too: it would
+// tell the judge to penalise facts that are not there (protocol section 6).
 export function judgeHead(ctx) {
+  if (!(Number.isInteger(ctx.distractors) && ctx.distractors >= 0)) throw new Error('a judge prompt needs the scenario\'s distractor count, not ' + JSON.stringify(ctx.distractors))
+  const distractorRule = ctx.distractors > 0
+    ? ['The scenario contains DISTRACTOR facts that do not belong in a good document of this type. A document that includes them is not more complete. Penalise it.', '']
+    : []
   return [
     'You are one judge on a blind panel scoring ' + ctx.type + ' documents. You do not know how any of these was produced and you must not speculate in your scores.',
     '',
@@ -348,18 +370,17 @@ export function judgeHead(ctx) {
     '',
     'ANTI-FORM INSTRUCTION, and it overrides your instinct: a well-organised document that omits the success metric scores BELOW a messy one that states it. Headings, ordering and confident tone are not quality. Do not reward a document for looking like a document. Several of the artifacts below may share a structure; that tells you nothing about which is better.',
     '',
-    'The scenario contains DISTRACTOR facts that do not belong in a good document of this type. A document that includes them is not more complete. Penalise it.',
-    '',
+    ...distractorRule,
     CUT_NOTICE,
     '',
-    'For EACH artifact, report: the mean of your 1-5 scores across the rubric criteria, the mean across the held-out criteria, how many of the five probes you could answer correctly FROM THAT DOCUMENT ALONE, and a holistic 1-5.',
+    'For EACH artifact, report: the mean of your 1-5 scores across the rubric criteria, the mean across the held-out criteria, how many of the scenario\'s ' + probeTotal(ctx.probes) + ' probes you could answer correctly FROM THAT DOCUMENT ALONE, and a holistic 1-5.',
     '',
     '',
   ].join('\n')
 }
 
 // One judge's prompt: the head, then each artifact under its blind label.
-// ctx: { type, rubric, scenario, shown: [{label, text}] }
+// ctx: { type, rubric, scenario, probes, distractors, shown: [{label, text}] }
 export function judgePrompt(ctx) {
   return judgeHead(ctx) + ctx.shown.map((a) => ARTIFACT_MARK + a.label + ' =====\n' + a.text).join('\n\n')
 }
@@ -651,8 +672,10 @@ export function judgeOrder(inSession, seatId, gen) {
 
 export const LABELS = ['A', 'B', 'C', 'D']
 
-// One judge's schema: exactly the labels it was shown, once each, with every score bounded.
-export function scoreSchema(labels) {
+// One judge's schema: exactly the labels it was shown, once each, with every score bounded. The probe count stops at
+// the number its own scenario asks, so a judge cannot return four answers of two.
+export function scoreSchema(labels, probes) {
+  const asked = probeTotal(probes)
   return {
     type: 'object',
     additionalProperties: false,
@@ -670,7 +693,7 @@ export function scoreSchema(labels) {
             label: { type: 'string', enum: labels.slice(), description: 'the blind label you were given' },
             rubricMean: { type: 'number', minimum: 1, maximum: 5, description: 'mean of your 1-5 scores on the rubric criteria' },
             heldOutMean: { type: 'number', minimum: 1, maximum: 5, description: 'mean of your 1-5 scores on the held-out criteria' },
-            probesAnswered: { type: 'integer', minimum: 0, maximum: 5, description: 'how many of the 5 probes you could answer correctly from this document alone' },
+            probesAnswered: { type: 'integer', minimum: 0, maximum: asked, description: 'how many of the ' + asked + ' probes you could answer correctly from this document alone' },
             overall: { type: 'number', minimum: 1, maximum: 5, description: '1-5 holistic, on the anchor scale' },
             notes: { type: 'string', minLength: 1, description: 'one or two sentences on what decided these scores' },
           },
@@ -692,7 +715,8 @@ function filled(x) {
   return typeof x === 'string' && x.trim().length > 0
 }
 
-export function verdictProblem(verdict, labels) {
+export function verdictProblem(verdict, labels, probes) {
+  const asked = probeTotal(probes)
   if (!verdict || typeof verdict !== 'object' || !Array.isArray(verdict.artifacts)) return 'no artifacts array'
   if (verdict.artifacts.length !== labels.length) return 'scored ' + verdict.artifacts.length + ' of ' + labels.length + ' artifacts'
   const seen = new Set()
@@ -702,7 +726,7 @@ export function verdictProblem(verdict, labels) {
     if (seen.has(a.label)) return 'label ' + a.label + ' scored twice'
     seen.add(a.label)
     if (!inRange(a.rubricMean, 1, 5) || !inRange(a.heldOutMean, 1, 5) || !inRange(a.overall, 1, 5)) return 'score out of range for ' + a.label
-    if (!(Number.isInteger(a.probesAnswered) && a.probesAnswered >= 0 && a.probesAnswered <= 5)) return 'probe count out of range for ' + a.label
+    if (!(Number.isInteger(a.probesAnswered) && a.probesAnswered >= 0 && a.probesAnswered <= asked)) return 'probe count out of range for ' + a.label
     if (!filled(a.notes)) return 'no notes for ' + a.label
   }
   if (labels.indexOf(verdict.strongest) < 0) return 'strongest names ' + JSON.stringify(verdict.strongest) + ', not a shown label'
@@ -871,32 +895,12 @@ export function findCollisions(parsed) {
   return found
 }
 
-// Every pair the check flags on today's bank, with what is known about it. A pair not listed here fails the test,
-// so a new collision cannot enter the bank unnoticed. Nobody who has read the templates may settle the open ones;
-// plan section 2, K1, routes them to an isolated blind reviewer.
-export const LISTED_COLLISIONS = [
-  {
-    scenario: 'prd-001',
-    probe: "Is the long-haul trucking division's dispatch system",
-    distractor: 'The company also runs a separate long-haul trucking division',
-    status: 'open',
-    note: 'The probe asks for the exclusion that the distractor list penalises. Awaiting adjudication (K1).',
-  },
-  {
-    scenario: 'incident-postmortem-001',
-    probe: 'Who decides whether this incident changes the timeline',
-    distractor: 'There is a long-planned migration to a new reconciliation engine',
-    status: 'open',
-    note: 'The probe asks about the migration that the distractor list penalises, and its key says the VP decides where the brief says the VP wants to know. Awaiting adjudication (K1).',
-  },
-  {
-    scenario: 'incident-postmortem-001',
-    probe: 'What action taken during the incident made recovery worse',
-    distractor: 'Total estimated cost of the incident',
-    status: 'not-a-collision-pending-confirmation',
-    note: 'They share only domain words (incident, manual, reconciliation). The probe asks about a failover; the distractor states a cost. Proposed 2026-12-04, pending the maintainer.',
-  },
-]
+// Every pair the check flags on today's bank, with what is known about it: { scenario, probe, distractor, status, note },
+// where probe and distractor are the opening words of each. A pair not listed here fails the test, so a new collision
+// cannot enter the bank unnoticed. Nobody who has read the templates may settle one; an isolated blind review does.
+// The list is empty since 2026-12-26. It held the two K1 collisions and one pair that shared only domain words, and the
+// blind review run's removals took a member of each (docs/internal/eval-blind-review-plan.md, section 10).
+export const LISTED_COLLISIONS = []
 
 export function unlistedCollisions(parsed, scenarioId) {
   return findCollisions(parsed).filter((c) => !LISTED_COLLISIONS.some((r) => r.scenario === scenarioId && c.probe.indexOf(r.probe) === 0 && c.distractor.indexOf(r.distractor) === 0))
