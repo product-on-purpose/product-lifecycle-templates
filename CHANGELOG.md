@@ -34,7 +34,7 @@ people who want every change, release notes are for people who want to know what
   compared them all with each other. Now the build records each judge's schema and the check compares each judge with
   its own. A run built before this is checked as it was.
 
-## [0.31.0] - 2026-12-25
+## [0.31.0] - 2026-12-26
 
 A minor release with stricter fill checks and an expanded efficacy evaluation harness. See [the release note](docs/releases/v0.31.0.md).
 
